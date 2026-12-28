@@ -125,7 +125,7 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .cat { flex: none; color: var(--tone); }
 
 /* 6. 코스 히어로 카드 */
-.heroes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 9px; }
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 9px; }
 .hero {
   --hero: var(--hero-shanghai);
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 340px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-hero);
@@ -133,6 +133,9 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 }
 .hero[data-city='dalian'] { --hero: var(--hero-dalian); }
 .hero[data-city='yantai'] { --hero: var(--hero-yantai); }
+.hero[data-city='beijing'] { --hero: var(--hero-beijing); }
+.hero[data-city='qingdao'] { --hero: var(--hero-qingdao); }
+.hero[data-city='guangzhou'] { --hero: var(--hero-guangzhou); }
 .hero::after { content: ''; position: absolute; inset: 0; background: var(--on-fill); opacity: 0; transition: opacity var(--fast); pointer-events: none; }
 .hero:active::after { opacity: .12; }
 .hero-map { flex: 1 1 200px; width: 100%; min-height: 0; }
@@ -164,13 +167,12 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 #start h1 { margin-top: var(--s-16); font-size: 1.75rem; line-height: 1.3; }
 .start-lead { margin-top: var(--s-8); color: var(--text-sub); }
 #start h2 { margin-top: var(--s-30); }
-.start-cities { display: grid; gap: var(--s-8); margin-top: var(--s-12); }
+.start-cities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-8); margin-top: var(--s-12); }
 .start-city {
-  display: flex; align-items: center; gap: var(--s-12); width: 100%; padding: var(--s-12) var(--s-12) var(--s-12) var(--s-16); border: 1px solid var(--line-control); border-radius: var(--r-field);
+  display: block; width: 100%; height: 100%; padding: var(--s-12); border: 1px solid var(--line-control); border-radius: var(--r-field);
   background: var(--bg); text-align: left; cursor: pointer; transition: background-color var(--fast);
 }
 .start-city:active { background: var(--bg-subtle); }
-.start-city > .icon { color: var(--text-sub); }
 .examples { margin-bottom: var(--s-8); }
 .examples > p { font: var(--type-sub); font-weight: 600; color: var(--accent); }
 .examples-row { display: flex; flex-wrap: wrap; gap: var(--s-6); margin-top: var(--s-6); }
@@ -423,8 +425,9 @@ details[open] > summary::before { rotate: 45deg; }
   .mast-inner { padding-top: 0; }
   .brand { flex: 1 0 100%; padding-top: var(--s-12); }
   body:not([data-view='find']) .brand { display: none; }
-  .cities { order: 1; margin-top: var(--s-10); }
-  .cities button { font-size: 1.25rem; }
+  .cities { order: 1; flex: none; width: calc(100% + var(--gutter) * 2); margin: var(--s-10) calc(var(--gutter) * -1) 0; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .cities button { flex: none; font-size: 1.25rem; }
+  .cities button:focus-visible { outline-offset: -2px; }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
   body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) .mast { display: none; }
@@ -444,7 +447,7 @@ details[open] > summary::before { rotate: 45deg; }
   .menu button:focus-visible { outline-offset: -3px; }
   .menu .icon { display: block; }
   .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
-  .heroes { grid-auto-flow: row; gap: var(--s-10); }
+  .heroes { grid-template-columns: minmax(0, 1fr); gap: var(--s-10); }
   .hero { height: 300px; }
   .hero-text { padding: var(--s-8) var(--s-20) var(--s-20); }
     .filter-row .pills { margin-right: 0; padding-right: var(--s-8); }

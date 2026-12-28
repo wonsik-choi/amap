@@ -1,9 +1,9 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.join(__dirname, '..'), w = {};
-for (const f of ['data.js','destinations.js']) vm.runInNewContext(fs.readFileSync(path.join(root, f), 'utf8'), { window:w }, { filename:f });
+for (const f of ['data.js','destinations.js','cities.js']) vm.runInNewContext(fs.readFileSync(path.join(root, f), 'utf8'), { window:w }, { filename:f });
 const hanzi = /\p{Script=Han}/u;
-const box = { shanghai:[120.8,122.2,30.6,31.9], dalian:[120.9,123.6,38.6,40.2], yantai:[119.5,122.0,36.5,38.4] };
+const box = { shanghai:[120.8,122.2,30.6,31.9], dalian:[120.9,123.6,38.6,40.2], yantai:[119.5,122.0,36.5,38.4], beijing:[115.4,117.5,39.4,41.1], qingdao:[119.5,121.0,35.5,37.2], guangzhou:[112.9,114.1,22.5,24.0] };
 
 test('장소 id는 겹치지 않고 한국어 이름에는 한자가 없다', () => {
   assert.equal(new Set(w.PLACES.map(p => p.id)).size, w.PLACES.length);

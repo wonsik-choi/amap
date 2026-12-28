@@ -12,7 +12,7 @@ const home = path.resolve(process.env.CHINA_TRIP_DATA || path.dirname(root));
 const dir = path.join(home, '.china-trip-reviews');
 const port = Number(process.argv[2] || 8787);
 const catalog = {};
-for(const file of ['data.js','destinations.js']) require('node:vm').runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),{window:catalog},{filename:file});
+for(const file of ['data.js','destinations.js','cities.js']) require('node:vm').runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),{window:catalog},{filename:file});
 const accounts = require('./accounts.cjs').createAccounts({dbPath:path.join(home,'.china-trip-accounts/accounts.sqlite'),places:catalog.PLACES});
 const { createReports, sqliteStore } = require('./reports.cjs');
 const reportsDir = path.join(home,'.china-trip-reports'), store = sqliteStore(path.join(reportsDir,'reports.sqlite'));
@@ -24,7 +24,7 @@ function deskPassword() {
   return fs.readFileSync(f,'utf8').trim();
 }
 const reports = createReports({store,places:catalog.PLACES,password:deskPassword()});
-const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','reviews.js','report-rules.js','reports.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','reviews.js','report-rules.js','reports.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
 const mime = {'.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const idRE = /^[a-f0-9]{32}$/;
 const placeRE = /^[\p{L}\p{N}_-]{1,80}$/u;

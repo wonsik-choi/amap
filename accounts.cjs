@@ -193,7 +193,7 @@ module.exports = { createAccounts, privateFile, body };
 // API-only local entry point. The UI server can instead await handle() before static routing.
 if (require.main === module) {
   const window = {};
-  for (const name of ['data.js','destinations.js']) {
+  for (const name of ['data.js','destinations.js','cities.js']) {
     require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,name),'utf8'), { window }, { filename: name });
   }
   const api = createAccounts({ dbPath: path.resolve(__dirname,'../.china-trip-accounts/accounts.sqlite'), places: window.PLACES });

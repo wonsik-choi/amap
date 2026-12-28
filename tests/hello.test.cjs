@@ -23,7 +23,7 @@ test('다른 앱 안에서 열린 화면을 알아보고 보던 주소를 그대
   assert.equal(outside(url,'other','ios'),null); assert.equal(outside(url,'kakao','ios'),'kakaotalk://web/openExternal?url=' + encodeURIComponent(url));
 });
 test('예시로 든 장소가 모두 자료에 있고 그 이름으로 불린다', () => {
-  const w = {}; for (const f of ['data.js','destinations.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{ window:w });
+  const w = {}; for (const f of ['data.js','destinations.js','cities.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{ window:w });
   for (const [city,list] of Object.entries(EXAMPLES)) for (const [id,name] of list) { const p = w.PLACES.find(p => p.id === id); assert.ok(p,id); assert.equal(p.city || 'shanghai',city); assert.ok(p.ko.includes(name),name); assert.ok(Number.isFinite(p.lon),id); }
   assert.match(STORES.ios,/^https:\/\/apps\.apple\.com\//); assert.match(STORES.android,/^https:\/\/play\.google\.com\//);
 });

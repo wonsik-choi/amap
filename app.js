@@ -5,9 +5,9 @@
   const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
   const places = Array.isArray(window.PLACES) ? window.PLACES : [], byId = new Map(places.map(p => [p.id,p]));
   const courses = Array.isArray(window.COURSES) ? window.COURSES : [];
-  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이']]), cityKey = 'china.fieldnotes.city.v1';
+  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우']]), cityKey = 'china.fieldnotes.city.v1';
   // 화면에는 쓰지 않는다. 다른 표기나 한자로 도시를 찾을 때만 본다.
-  const cityWords = { shanghai: ['上海'], dalian: ['大连','대련'], yantai: ['烟台','연태'] };
+  const cityWords = { shanghai: ['上海','상해'], dalian: ['大连','대련'], yantai: ['烟台','연태'], beijing: ['北京','북경'], qingdao: ['青岛','청도'], guangzhou: ['广州','광주'] };
   const cityOf = entity => entity.city === undefined ? 'shanghai' : entity.city;
   const cityName = p => cities.get(cityOf(p));
   const wide = matchMedia('(min-width: 1000px)');
@@ -115,7 +115,7 @@
     for (const code of Object.keys(Hello.EXAMPLES)) {
       const li = el('li'), b = button('',() => { switchCity(code); go('/find',true); },'start-city'), text = el('span',null,'names');
       text.append(el('strong',`${cities.get(code)} ${places.filter(p => cityOf(p) === code).length}곳`),el('span',Hello.EXAMPLES[code].slice(0,2).map(e => e[1]).join(', '),'sub'));
-      b.append(text); b.insertAdjacentHTML('beforeend',svg('<path d="m9 5 7 7-7 7"/>')); li.append(b); list.append(li);
+      b.append(text); li.append(b); list.append(li);
     }
     $('start').replaceChildren(face,title,el('p','한국어로 찾고 길찾기만 누르세요.','start-lead'),ask,list);
   }
@@ -443,7 +443,7 @@
     return a;
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
-  const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台' };
+  const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州' };
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
     const app = phoneOS();
@@ -1020,11 +1020,17 @@
   }
 
   /* 도시, 계정, 연결 상태 */
+  // 휴대폰에서는 도시가 한 줄에 다 들어가지 않아 옆으로 민다. 고른 도시가 가려지지 않게 가운데로 옮긴다.
+  function showCity() {
+    const box = $('cities'), on = box.querySelector('[aria-pressed="true"]');
+    if (on) box.scrollLeft += on.getBoundingClientRect().left + on.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
+  }
   function switchCity(next, remember = true) {
     if (!cities.has(next)) return;
     city = next;
     if (remember) try { localStorage.setItem(cityKey,city); } catch { notice('이 기기에 도시 선택을 저장할 수 없어요.'); }
     for (const b of $('cities').children) b.setAttribute('aria-pressed',String(b.dataset.city === city));
+    showCity();
     $('query').value = ''; filter = '전체'; area = ''; editing = false; way = null;
     renderFind(); renderTrip();
     $('save-warning').textContent = tripsOf(city).canSave ? '' : '저장된 일정을 읽지 못했어요. 원본은 덮어쓰지 않으며, 지금 바꾼 내용은 저장되지 않아요.';
