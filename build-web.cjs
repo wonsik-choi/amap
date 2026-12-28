@@ -2,7 +2,7 @@
 // node build-web.cjs : 인터넷 배포용 사본을 dist에 만든다. Vercel도 이 명령을 쓴다(vercel.json). 계정, 후기와 제보 서버, 설계 문서는 넣지 않는다.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const out = path.join(__dirname, 'dist');
-const files = ['index.html','tokens.css','styles.css','map.js','hello.js','app.js','owner.js','reviews.js','data.js','destinations.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2','assets/Pretendard-LICENSE.txt'];
+const files = ['index.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','reviews.js','data.js','destinations.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2','assets/Pretendard-LICENSE.txt'];
 const edits = {
   'index.html': [
     ['<title>', '<meta name="robots" content="noindex">\n  <title>'],

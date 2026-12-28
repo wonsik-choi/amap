@@ -352,6 +352,17 @@ body[data-view='walk'] > #toast { bottom: calc(152px + env(safe-area-inset-botto
 .after { margin-top: var(--s-8); }
 .gap { margin-top: var(--s-16); }
 
+/* 제로콜라 한 잔 사 주기 */
+.can { flex: none; display: inline-flex; }
+.can-body { fill: var(--toast); }
+.can-rim { stroke: var(--line-control); }
+.can-zero { fill: none; stroke: var(--cola); stroke-width: 3; }
+.cola-row { display: flex; align-items: center; gap: var(--s-16); width: 100%; margin-top: var(--section); padding: var(--s-16); border: 1px solid var(--line-box); border-radius: var(--r-cover); background: var(--bg); text-align: left; cursor: pointer; }
+.cola-row:active { background: var(--bg-subtle); }
+#note-backup:not(:empty) + div > .cola-row { margin-top: var(--s-8); }
+.cola-after { margin-top: var(--s-24); padding-top: var(--s-20); border-top: 1px solid var(--line); }
+.cola-after > .btn-line { gap: var(--s-8); margin-top: var(--s-12); }
+
 /* 12. 후기, 계정, 양식 */
 .reviews > section + section, .reviews > section + details { margin-top: var(--s-24); padding-top: var(--s-24); border-top: 1px solid var(--line); }
 .entry { padding-block: var(--s-16); }
@@ -456,7 +467,7 @@ details[open] > summary::before { rotate: 45deg; }
   .btn-danger:hover:not(:disabled) { color: var(--danger); }
   .menu button:hover, .place:hover .names strong { color: var(--accent); }
   .cities button:hover { color: var(--text); }
-  .start-city:hover { background: var(--bg-subtle); }
+  :is(.start-city, .cola-row):hover { background: var(--bg-subtle); }
   .pills button:hover::before { background: var(--bg-subtle); }
   .pills [aria-pressed='true']:hover::before { background: var(--accent-strong); }
   .hero:hover:not(:active)::after { opacity: .06; }
