@@ -343,12 +343,21 @@
   async function copy(text) { try { await navigator.clipboard.writeText(text); notice('복사했어요.'); } catch { const body = sheet('직접 복사하기'), [label,t] = textField('아래 내용을 길게 눌러 복사하세요.',text,true); body.append(label); t.focus(); t.select(); } }
 
   /* 장소 상세. 맞는 곳인가, 갈까, 지난번엔 어땠나 순서로 읽는다. */
-  // from이 없으면 고덕지도가 현재 위치에서 출발한다.
-  function amap(p,text,cls,{ from, via, mode = 'car' } = {}) {
-    const a = el('a',text,cls), u = new URL('https://uri.amap.com/navigation');
+  // from이 없으면 고덕지도가 현재 위치에서 출발한다. via는 순서대로 들르는 곳이다.
+  // 웹 링크(m.amap.com)는 휴대폰에서 빈 화면으로 남아서, 휴대폰에서는 고덕지도 앱을 바로 연다. AMap Global도 같은 앱이다.
+  function amap(p,text,cls,{ from, via = [], mode = 'car' } = {}) {
     // 가까운 곳의 위치를 빌린 숙소는 그곳 이름으로 보낸다.
-    const point = p => { const at = p.near ? spot(p.near) || p : p; return `${p.lon},${p.lat},${(at.cn || at.ko).replace(/,/g,' ')}`; };
-    u.search = new URLSearchParams({ ...(from && { from:point(from) }),...(via && { via:point(via) }),to:point(p),mode,coordinate:'gaode',callnative:'1' });
+    const label = p => { const at = p.near ? spot(p.near) || p : p; return (at.cn || at.ko).replace(/[,|]/g,' '); };
+    const a = el('a',text,cls), app = phoneOS();
+    if (app) {
+      const all = f => via.map(f).join('|');
+      const query = { sourceApplication:'webapp',...(from && { slat:from.lat, slon:from.lon, sname:label(from) }),dlat:p.lat, dlon:p.lon, dname:label(p), dev:0, t:{ car:0, bus:1, walk:2, ride:3 }[mode],...(via.length && { vian:via.length, vialons:all(p => p.lon), vialats:all(p => p.lat), vianames:all(label) }) };
+      a.href = (app === 'ios' ? 'iosamap://path?' : 'amapuri://route/plan/?') + Object.entries(query).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+      return appLink(a);
+    }
+    if (via.length > 1) return null; // 웹 링크는 경유지를 한 곳만 받는다.
+    const u = new URL('https://uri.amap.com/navigation'), point = p => `${p.lon},${p.lat},${label(p)}`;
+    u.search = new URLSearchParams({ ...(from && { from:point(from) }),...(via.length && { via:point(via[0]) }),to:point(p),mode,coordinate:'gaode',callnative:'1' });
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
   }
   const phoneOS = () => { const ua = navigator.userAgent; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null; };
@@ -371,15 +380,8 @@
     u.search = new URLSearchParams({ keyword:p.cn,city:CN_CITY[cityOf(p)],view:'list' });
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
   }
-  // 여러 곳을 순서대로 들르는 길. 웹 링크는 경유지를 한 곳만 받아서, 넘으면 휴대폰의 고덕지도 앱을 바로 연다. PC에서는 null.
-  function amapRoute(ps,text,cls) {
-    if (ps.length <= 3) return amap(ps.at(-1),text,cls,{ from:ps[0], via:ps.length === 3 ? ps[1] : null });
-    const app = phoneOS(), ios = app === 'ios'; if (!app) return null;
-    const label = p => { const at = p.near ? spot(p.near) || p : p; return (at.cn || at.ko).replace(/\|/g,' '); }, mid = ps.slice(1,-1), first = ps[0], last = ps.at(-1), all = f => mid.map(f).join('|');
-    const query = { sourceApplication:'webapp', slat:first.lat, slon:first.lon, sname:label(first), dlat:last.lat, dlon:last.lon, dname:label(last), dev:0, t:0, vian:mid.length, vialons:all(p => p.lon), vialats:all(p => p.lat), vianames:all(label) };
-    const a = el('a',text,cls); a.href = (ios ? 'iosamap://path?' : 'amapuri://route/plan/?') + Object.entries(query).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-    return appLink(a);
-  }
+  // 여러 곳을 순서대로 들르는 길. PC에서 4곳부터는 null.
+  const amapRoute = (ps,text,cls) => amap(ps.at(-1),text,cls,{ from:ps[0], via:ps.slice(1,-1) });
   const photo = (src,alt) => { const img = el('img'); img.src = src; img.alt = alt; img.loading = 'lazy'; return img; };
   const safePhoto = v => typeof v.photo === 'string' && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(v.photo);
   const spent = v => [v.party,/^\d+(\.\d+)?$/.test(v.price || '') ? `${v.price}위안` : v.price].filter(Boolean).join(', ');
