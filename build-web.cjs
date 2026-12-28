@@ -1,7 +1,7 @@
 'use strict';
-// node build-web.cjs : 인터넷 배포용 사본을 ../china-trip-web에 만든다. 계정, 후기 서버, 설계 문서는 넣지 않는다.
+// node build-web.cjs : 인터넷 배포용 사본을 dist에 만든다. Vercel도 이 명령을 쓴다(vercel.json). 계정, 후기 서버, 설계 문서는 넣지 않는다.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const out = path.resolve(__dirname, '../china-trip-web');
+const out = path.join(__dirname, 'dist');
 const files = ['index.html','tokens.css','styles.css','map.js','app.js','owner.js','reviews.js','data.js','destinations.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2','assets/Pretendard-LICENSE.txt'];
 const edits = {
   'index.html': [
@@ -27,9 +27,5 @@ for (const [re, to] of [[/prefix\+'\d+'/, `prefix+'web-${hash.digest('hex').slic
   sw = sw.replace(re, () => to);
 }
 bytes.set('sw.js', Buffer.from(sw));
-bytes.set('vercel.json', Buffer.from(JSON.stringify({ framework: null, buildCommand: '', installCommand: '', outputDirectory: '.', headers: [
-  { source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex' }] },
-  { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-] }, null, 2) + '\n'));
 for (const [f, b] of bytes) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), b); }
 console.log(`${bytes.size}개 파일을 ${out}에 만들었어요.`);

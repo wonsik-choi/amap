@@ -3,6 +3,7 @@ ridi.md
 
 # 자동으로 생기는 것
 node_modules/
+dist/
 .vercel/
 .playwright-mcp/
 .env*
