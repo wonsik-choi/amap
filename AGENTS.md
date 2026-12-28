@@ -61,7 +61,7 @@
 | `reports.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |
 | `data.js`, `destinations.js` | 상하이 / 다롄·옌타이의 장소, 코스, 역·공항(`HUBS`), 호텔(`HOTELS`) |
 | `tokens.css`, `styles.css` | 디자인 값, 모양. 색은 토큰으로만 쓴다 |
-| `sw.js` | 오프라인 저장. 앱 파일을 바꾸면 `version`의 숫자를 올린다. 새 파일은 목록에 더한다 |
+| `sw.js` | 오프라인 저장. 앱 파일을 바꾸면 `version`의 숫자를 올린다. 새 파일은 목록에 더한다. 열자마자 새 버전을 받으면 `app.js`가 한 번 새로 연다 |
 | `build-web.cjs` | 배포본 `dist/`를 만든다. 새 앱 파일은 목록에 더한다 |
 | `server.cjs`, `accounts.cjs`, `reports.cjs` | 로컬 시험용 서버, 계정, 제보. 배포되지 않는다 |
 

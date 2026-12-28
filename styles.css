@@ -32,7 +32,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .mast { padding-top: env(safe-area-inset-top); }
 .mast-inner { display: flex; flex-wrap: wrap; align-items: center; padding-top: 14px; }
-.brand { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s-12); align-items: center; white-space: nowrap; }
+.brand { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: var(--s-12); align-items: center; white-space: nowrap; }
 .brand > img { grid-row: 1 / 3; }
 .wordmark { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
 .tagline { font: var(--type-caption); color: var(--text-sub); }

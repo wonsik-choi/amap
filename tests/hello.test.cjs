@@ -11,9 +11,9 @@ test('처음 온 사람은 안내를 각각 한 번만 본다. 도시를 고른 
   const b = memory(() => s); assert.ok(!b.fresh('start')); assert.ok(b.fresh('map'));
   assert.deepEqual(JSON.parse(s.getItem(KEY)),{ seen:['start'] });
 });
-test('쓰던 자료가 있거나 안내 기록이 깨졌으면 아무 안내도 보이지 않는다', () => {
-  for (const k of ['china.fieldnotes.city.v1','dalian.fieldnotes.itineraries.v1','china.fieldnotes.choices.v1']) { const s = box({ [k]:'x' }); assert.ok(!memory(() => s).fresh('start'),k); assert.equal(s.getItem(KEY),null); }
-  assert.ok(!memory(() => box({ [KEY]:'{' })).fresh('home')); assert.ok(memory(() => box({ other:'1' })).fresh('start'));
+test('이미 쓰던 사람은 첫 화면만 한 번 보고, 안내 기록이 깨졌으면 아무것도 보지 않는다', () => {
+  for (const k of ['china.fieldnotes.city.v1','dalian.fieldnotes.itineraries.v1','china.fieldnotes.choices.v1']) { const s = box({ [k]:'x' }), m = memory(() => s); assert.ok(m.fresh('start'),k); for (const n of ['examples','map','home','browser']) assert.ok(!m.fresh(n),n); m.see('start'); const again = memory(() => s); assert.ok(!again.fresh('start') && !again.fresh('map')); assert.equal(s.getItem(k),'x'); }
+  for (const n of ['start','home']) assert.ok(!memory(() => box({ [KEY]:'{' })).fresh(n)); assert.ok(memory(() => box({ other:'1' })).fresh('start'));
 });
 test('저장이 막혀도 이번 방문에는 한 번만 보인다', () => { const m = memory(() => { throw Error(); }); assert.ok(m.fresh('map')); m.see('map'); assert.ok(!m.fresh('map')); });
 test('다른 앱 안에서 열린 화면을 알아보고 보던 주소를 그대로 넘긴다', () => {

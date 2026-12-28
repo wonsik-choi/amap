@@ -263,6 +263,7 @@
   document.querySelectorAll('.menu [data-view]').forEach(b => b.onclick = () => { if (here.name === b.dataset.view) window.scrollTo(0,0); if (here.path !== '/' + b.dataset.view) go('/' + b.dataset.view); });
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = goBack);
   $('settings-open').onclick = () => go('/settings');
+  $('home').onclick = () => { if (here.name !== 'start') go('/start'); };
 
   /* 찾기 */
   let showCourses = false;
@@ -1040,5 +1041,13 @@
   });
   else $('account-open').onclick = () => { $('account-status').classList.add('is-error'); $('account-status').textContent = '회원 기능을 불러올 수 없어요. 온라인 서버에서 다시 열어 주세요.'; $('account').showModal(); };
   readPersonal(); switchCity(city,false); route();
-  if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => notice('오프라인 준비를 완료하지 못했어요.'));
+  if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
+    // 저장해 둔 예전 버전으로 열렸고 그사이 새 버전을 받았으면 바로 새로 연다. 열고 나서 10초가 지났거나 쓰는 중이면 다음에 열 때 바뀐다.
+    let old = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange',() => {
+      if (old && performance.now() < 10000 && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea, select')) location.reload();
+      old = true;
+    });
+    navigator.serviceWorker.register('./sw.js').catch(() => notice('오프라인 준비를 완료하지 못했어요.'));
+  }
 })();

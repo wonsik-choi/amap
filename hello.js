@@ -10,15 +10,17 @@
   };
   const STORES = { ios:'https://apps.apple.com/kr/app/id461703208', android:'https://play.google.com/store/apps/details?id=com.autonavi.minimap' };
   // 안내는 start(첫 화면), examples(예시), map(고덕지도 앱), home(홈 화면), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
+  // 이미 쓰던 사람에게는 첫 화면만 한 번 보여 주고 나머지 안내는 건너뛴다.
+  const HINTS = ['examples','map','home','browser'];
   function memory(storage) {
-    let old = false, seen = [];
+    let seen = [];
     const save = () => { try { storage().setItem(KEY,JSON.stringify({ seen })); } catch { /* 저장이 막혀도 이번 방문에는 기억한다. */ } };
     try {
       const s = storage(), raw = s.getItem(KEY);
-      if (raw === null) { old = Array.from({ length:s.length },(_,i) => s.key(i)).some(k => MINE.test(k)); if (!old) save(); }
-      else try { seen = JSON.parse(raw).seen.filter(v => typeof v === 'string'); } catch { old = true; }
+      if (raw === null) { if (Array.from({ length:s.length },(_,i) => s.key(i)).some(k => MINE.test(k))) seen = [...HINTS]; save(); }
+      else try { seen = JSON.parse(raw).seen.filter(v => typeof v === 'string'); } catch { seen = ['start',...HINTS]; }
     } catch { /* 저장소를 읽지 못하면 처음 온 사람으로 본다. */ }
-    return { fresh:name => !old && !seen.includes(name), see(name) { if (!old && !seen.includes(name)) { seen.push(name); save(); } } };
+    return { fresh:name => !seen.includes(name), see(name) { if (!seen.includes(name)) { seen.push(name); save(); } } };
   }
   // 인스타그램처럼 다른 앱 안에서 열린 화면인지 본다.
   const inside = ua => /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram|Barcelona|FBAN|FBAV|NAVER\(inapp|\bLine\//.test(ua) ? 'other' : null;
