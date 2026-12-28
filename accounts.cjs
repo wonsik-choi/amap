@@ -188,7 +188,7 @@ function createAccounts({ dbPath, places }) {
   }
   return { handle, close: () => db.close() };
 }
-module.exports = { createAccounts };
+module.exports = { createAccounts, privateFile, body };
 
 // API-only local entry point. The UI server can instead await handle() before static routing.
 if (require.main === module) {

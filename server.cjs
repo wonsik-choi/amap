@@ -7,12 +7,24 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const readline = require('node:readline');
 const root = fs.realpathSync(__dirname);
-const dir = path.join(path.dirname(root), '.china-trip-reviews');
+// 자료는 저장소 바로 위 폴더에 둔다. 시험할 때는 CHINA_TRIP_DATA로 빈 폴더를 준다.
+const home = path.resolve(process.env.CHINA_TRIP_DATA || path.dirname(root));
+const dir = path.join(home, '.china-trip-reviews');
 const port = Number(process.argv[2] || 8787);
 const catalog = {};
 for(const file of ['data.js','destinations.js']) require('node:vm').runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),{window:catalog},{filename:file});
-const accounts = require('./accounts.cjs').createAccounts({dbPath:path.resolve(root,'../.china-trip-accounts/accounts.sqlite'),places:catalog.PLACES});
-const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','app.js','owner.js','membership.js','data.js','destinations.js','reviews.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const accounts = require('./accounts.cjs').createAccounts({dbPath:path.join(home,'.china-trip-accounts/accounts.sqlite'),places:catalog.PLACES});
+const { createReports, sqliteStore } = require('./reports.cjs');
+const reportsDir = path.join(home,'.china-trip-reports'), store = sqliteStore(path.join(reportsDir,'reports.sqlite'));
+// 운영자 비밀번호. 정해 두지 않았으면 이 PC에서만 쓰는 비밀번호를 한 번 만들어 자료 폴더에 적어 둔다.
+function deskPassword() {
+  if(process.env.DESK_PASSWORD) return process.env.DESK_PASSWORD;
+  const f=path.join(reportsDir,'desk-password.txt');
+  try { fs.writeFileSync(f,crypto.randomBytes(12).toString('base64url'),{mode:0o600,flag:'wx'}); } catch(e) { if(e.code!=='EEXIST') throw e; }
+  return fs.readFileSync(f,'utf8').trim();
+}
+const reports = createReports({store,places:catalog.PLACES,password:deskPassword()});
+const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','app.js','owner.js','membership.js','data.js','destinations.js','reviews.js','report-rules.js','reports.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
 const mime = {'.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const idRE = /^[a-f0-9]{32}$/;
 const placeRE = /^[\p{L}\p{N}_-]{1,80}$/u;
@@ -84,7 +96,7 @@ async function handle(req,res) {
   if(![`127.0.0.1:${localPort}`,`localhost:${localPort}`].includes(host)) fail(403);
   const u=new URL(req.url,'http://'+host), p=u.pathname;
   if(u.host!==host) fail(403);
-  if(await accounts.handle(req,res,u)) return;
+  if(await accounts.handle(req,res,u) || await reports.handle(req,res,u)) return;
   if(req.method==='GET' || req.method==='HEAD') {
     if(p==='/api/reviews') {
       const place=u.searchParams.get('place'); assert(place && placeRE.test(place));
@@ -124,8 +136,11 @@ const server=http.createServer({requestTimeout:15000,headersTimeout:10000},(req,
   res.setHeader('Referrer-Policy','no-referrer'); res.setHeader('X-Frame-Options','DENY');
   handle(req,res).catch(e=>{ if(!res.headersSent) res.writeHead(e.status || 500,{'Content-Type':'application/json'}); res.end('{"error":true}'); });
 });
-server.once('close',accounts.close);
-server.listen(port,'127.0.0.1',()=>console.log(`로컬 데모 http://127.0.0.1:${server.address().port} | list, inspect ID, approve ID, remove ID`));
+server.once('close',()=>{ accounts.close(); reports.close(); });
+server.listen(port,'127.0.0.1',()=>{
+  console.log(`로컬 데모 http://127.0.0.1:${server.address().port} | list, inspect ID, approve ID, remove ID`);
+  console.log(`제보 확인 http://127.0.0.1:${server.address().port}/#/desk | 비밀번호: ${process.env.DESK_PASSWORD?'DESK_PASSWORD':path.join(reportsDir,'desk-password.txt')}`);
+});
 readline.createInterface({input:process.stdin}).on('line',line=>{
   const [cmd,id]=line.trim().split(/\s+/), r=records.get(id);
   if(cmd==='list') { for(const x of records.values()) console.log(x.id,x.state,x.placeId); }

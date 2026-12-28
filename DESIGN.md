@@ -261,6 +261,12 @@
 - 오류: 테두리 `--danger`, 아래 14px `--danger` 문구, `aria-invalid`와 `aria-describedby`. 색 외에 문구가 반드시 있다.
 - 체크상자 24×24, `accent-color: var(--accent)`, 라벨 전체가 누르는 영역. 파일 입력은 같은 테두리 안에 `.btn-line` 모양 선택 버튼.
 
+### 8.2-1 한 줄 제보
+
+- 제보 한 건은 `.entry`: 종류(14px 600), 글, 상태 한 줄(`.help`), 아래줄 `.entry-foot`(왼쪽 확인한 달, 오른쪽 글자 버튼). 1px `--line`으로 나눈다.
+- `.warn-line`: 문 닫음과 신고 알림. `--type-sub` 600, `--danger`. 바탕색은 넣지 않는다.
+- 쓰는 칸 `.one-line`은 높이 80px, 오른쪽 아래에 글자 수 `.count`. 80자를 넘으면 `--danger`.
+
 ### 8.3 초점, 알림, 진행
 
 - **초점:** 모든 조작 요소에 `outline: 3px solid var(--text); outline-offset: 2px`. 어두운 카드에서도 바깥쪽 흰 바탕 위에 그려진다. 가로 레일은 윤곽이 잘리지 않도록 위아래 6px 여백을 둔다.

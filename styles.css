@@ -53,7 +53,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .cities button { min-width: 44px; min-height: 44px; padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 600; color: var(--text-sub); cursor: pointer; }
 .cities button:first-child { margin-left: calc(var(--s-8) * -1); }
 .cities [aria-pressed='true'] { color: var(--text); font-weight: 700; }
-body:not([data-base='find'], [data-base='trip']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='way']) .cities { display: none; }
+body:not([data-base='find'], [data-base='trip']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) .cities { display: none; }
 .alerts > :first-child:not(:empty) { margin-top: var(--s-16); }
 main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .section { margin-top: var(--section); }
@@ -339,6 +339,14 @@ body[data-view='walk'] > #toast { bottom: calc(152px + env(safe-area-inset-botto
 .entry p { margin-top: var(--s-4); }
 .entry img { margin-top: var(--s-12); }
 .entry .btn-text { min-width: 44px; padding-inline: 0; }
+.entry > strong { display: block; }
+.entry-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); }
+.entry-foot .actions { gap: var(--s-20); }
+.entry:has(.entry-foot) { padding-bottom: var(--s-4); }
+.warn-line { margin-top: var(--s-8); font: var(--type-sub); font-weight: 600; color: var(--danger); }
+.field .one-line { min-height: 80px; resize: none; }
+.count { justify-self: end; font-variant-numeric: tabular-nums; }
+.count.is-over { color: var(--danger); }
 summary { display: flex; align-items: center; gap: var(--s-8); min-height: 44px; font: var(--type-title); color: var(--accent); cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ''; width: 8px; height: 8px; margin: 0 var(--s-4); border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; }
@@ -386,8 +394,8 @@ details[open] > summary::before { rotate: 45deg; }
   .cities button { font-size: 1.25rem; }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='way']) .mast { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) .mast { display: none; }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
   body:is([data-view='place'], [data-view='walk'], [data-view='way']) main.wrap { padding-bottom: 0; }
   #detail, #walk, #way { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top)); }
   #way > .dock { margin-top: auto; }

@@ -26,7 +26,7 @@
 | `PRODUCT.md` | 누구를 위해 왜 만드나 | 방향이 바뀔 때 |
 | `SCREENS.md` | 화면 구성과 흐름 | 화면이나 동작을 바꿀 때 |
 | `DESIGN.md` | 색, 글자, 간격, 부품의 확정값 | 모양을 바꿀 때 |
-| `REPORTS.md` | 한 줄 제보 설계 (아직 만들지 않음) | 제보 기능을 바꿀 때 |
+| `REPORTS.md` | 한 줄 제보 설계 (로컬 시험판까지 만듦) | 제보 기능을 바꿀 때 |
 | `SERVICE.md` | 이 PC용 서버, 계정, 제휴 자료 구조 | 서버나 운영 방식을 바꿀 때 |
 | `wireframes.html`, `design-guide.html` | 화면 그림, 디자인 견본 | 크게 바뀔 때 |
 
@@ -57,11 +57,12 @@
 | `owner.js` | 내 기록, 등록한 장소, 가볼 곳, 숙소의 저장과 백업(`china.fieldnotes.backup.v4`) |
 | `map.js` | 앱 안의 간단한 지도 그림 |
 | `reviews.js`, `membership.js` | 후기와 계정. 로컬 서버가 있을 때만 동작 |
+| `reports.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |
 | `data.js`, `destinations.js` | 상하이 / 다롄·옌타이의 장소, 코스, 역·공항(`HUBS`), 호텔(`HOTELS`) |
 | `tokens.css`, `styles.css` | 디자인 값, 모양. 색은 토큰으로만 쓴다 |
 | `sw.js` | 오프라인 저장. 앱 파일을 바꾸면 `version`의 숫자를 올린다. 새 파일은 목록에 더한다 |
 | `build-web.cjs` | 배포본 `dist/`를 만든다. 새 앱 파일은 목록에 더한다 |
-| `server.cjs`, `accounts.cjs` | 로컬 시험용 서버. 배포되지 않는다 |
+| `server.cjs`, `accounts.cjs`, `reports.cjs` | 로컬 시험용 서버, 계정, 제보. 배포되지 않는다 |
 
 - 장소 한 줄: `place(도시, id, 한국어 이름, 중국어 이름, 주소, 동네, 분류, 경도, 위도, 설명, 중국어 발음, [다른 이름])`. 상하이(`data.js`)는 도시 칸이 없다. `id`는 저장된 일정이 참조하므로 바꾸지 않는다.
 - 휴대폰에서는 고덕지도 앱을 바로 연다(`amapuri://`, `iosamap://`). 웹 링크는 휴대폰에서 빈 화면에 멈춘다. PC에서만 웹 링크를 쓴다.
@@ -73,14 +74,15 @@
 Node 24 이상이 필요하다.
 
 ```
-node server.cjs                    로컬 앱 http://127.0.0.1:8787 (계정과 후기 포함)
+node server.cjs                    로컬 앱 http://127.0.0.1:8787 (계정, 후기, 한 줄 제보 포함)
 node --test                        자동 시험
 node build-web.cjs                 배포본 dist/ 만들기
 node tools/serve-dist.cjs          배포본 보기 http://web.localhost:8828
 node --use-system-ca tools/check-live.mjs    푸시한 뒤 실제 주소가 dist와 같은지 확인
 ```
 
-- `server.cjs`는 저장소의 바로 위 폴더에 `.china-trip-accounts`, `.china-trip-reviews`를 만들어 자료를 둔다. 사용자의 자료가 있을 수 있으니 지우거나 시험용 글을 넣지 않는다. 화면 시험은 `dist`로 한다.
+- `server.cjs`는 저장소의 바로 위 폴더에 `.china-trip-accounts`, `.china-trip-reviews`, `.china-trip-reports`를 만들어 자료를 둔다. 사용자의 자료가 있을 수 있으니 지우거나 시험용 글을 넣지 않는다. 화면 시험은 `dist`로 하고, 서버가 필요한 시험은 환경 변수 `CHINA_TRIP_DATA`에 빈 폴더를, `DESK_PASSWORD`에 시험용 비밀번호를 주고 다른 포트로 켠다.
+- 제보 확인은 `#/desk`. 로컬 비밀번호는 처음 켤 때 만들어지며 `.china-trip-reports/desk-password.txt`에 있다.
 - 화면을 바꾸면 320, 375, 768, 1100px에서 넘침과 콘솔 오류를 보고, 오프라인에서도 열리는지 확인한다.
 - 푸시하기 전에 `node --test`와 `node build-web.cjs`가 성공해야 한다.
 

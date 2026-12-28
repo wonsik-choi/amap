@@ -20,7 +20,7 @@ for (let i = 0; i < 4 && files.length; i++) {
 }
 console.log(`파일 ${total}개 중 ${total - files.length}개가 같아요.`, files.length ? '다른 파일: ' + files.join(', ') : '');
 
-const hidden = ['server.cjs','accounts.cjs','membership.js','AGENTS.md','STATUS.md','REPORTS.md','SERVICE.md','tests/data.test.cjs','tools/check-live.mjs','.git/config','.env'];
+const hidden = ['server.cjs','accounts.cjs','membership.js','reports.cjs','reports.js','report-rules.js','AGENTS.md','STATUS.md','REPORTS.md','SERVICE.md','tests/data.test.cjs','tools/check-live.mjs','.git/config','.env'];
 const open = (await Promise.all(hidden.map(async p => [p, (await get(p)).status]))).filter(([, s]) => s !== 404);
 console.log(open.length ? '열리면 안 되는 파일: ' + open.join(' ') : '배포하지 않는 파일은 모두 막혀 있어요.');
 process.exitCode = live === want && !files.length && !open.length ? 0 : 1;

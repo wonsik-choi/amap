@@ -107,7 +107,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { find:'찾기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', place:'장소', show:'중국어로 보여주기' };
+  const TITLES = { find:'찾기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -134,12 +134,12 @@
     let place;
     if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && [...cities.keys()].map(stayOf).find(s => s?.id === a)); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
-    else if (!['find','trip','walk','notes','settings','way'].includes(name)) return go('/find',true);
+    else if (!['find','trip','walk','notes','settings','way'].includes(name) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
     if (['find','trip','notes'].includes(name)) { base = name; basePath = path; }
-    else if (name === 'settings') { base = 'notes'; basePath = '/notes'; }
+    else if (name === 'settings' || name === 'desk') { base = 'notes'; basePath = '/notes'; }
     else if (name === 'walk') { base = 'trip'; basePath = '/trip'; }
     if (name !== 'trip' && name !== 'place') editing = false;
     if (name === 'find') { showCourses = a === 'courses'; renderFind(); }
@@ -148,6 +148,7 @@
     if (name === 'way') renderWay();
     if (name === 'notes') renderNotes(a);
     if (name === 'settings') window.OwnerGuide.mount($('backup-mount'),{ mode:'backup', resolvePlace:id => byId.get(id) });
+    if (name === 'desk') window.Reports.desk($('desk'),{ find:id => byId.get(id), cityName, goPlace:p => go('/place/' + p.id), notice });
     if (name === 'course') renderCourse(courseAt(a,b));
     if (name === 'place') {
       if (base === 'find' && !was.path && cityOf(place) !== city) switchCity(cityOf(place),false);
@@ -168,7 +169,7 @@
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
-    for (const id of ['settings','course','walk','way']) $(id).hidden = id !== name;
+    for (const id of ['settings','course','walk','way','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; $('show').hidden = name !== 'show'; $('main').hidden = name === 'show';
     document.querySelector('.mast').hidden = name === 'show';
     $('main').classList.toggle('with-detail',side);
@@ -393,14 +394,15 @@
     if (safePhoto(v)) card.append(photo(v.photo,`${p.ko} 방문 사진`));
     if (AGAIN[answers[v.id]]) card.append(el('p',AGAIN[answers[v.id]],'again'));
     const acts = el('div',null,'actions'), edit = button('고치기',() => writeVisit(p,v.id),'btn-text'); edit.setAttribute('aria-label',`${dateText(v.date)} 기록 고치기`); acts.append(edit);
-    if (!isMine(p) && window.Reviews?.usable) { const ask = button(request(v.id) ? '공개 상태' : '후기로 공개 요청',() => askPublic(p,v),'btn-text'); ask.setAttribute('aria-haspopup','dialog'); acts.append(ask); }
+    if (!isMine(p) && window.Reviews?.usable && (!window.Reports || request(v.id))) { const ask = button(request(v.id) ? '공개 상태' : '후기로 공개 요청',() => askPublic(p,v),'btn-text'); ask.setAttribute('aria-haspopup','dialog'); acts.append(ask); }
     card.append(acts); return card;
   }
   // 이름이 이미 중국어 발음이면 되풀이하지 않는다.
   const spoken = p => p.say && !p.ko.replace(/\s/g,'').includes(p.say.replace(/\s/g,''));
+  const leftReviews = p => { try { return window.Reviews.all().some(r => r.placeId === p.id && (r.key || !r.visitId)); } catch { return true; } };
   function renderDetail(place) {
     let p = place;
-    const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), others = el('section',null,'part'), dock = el('div',null,'dock');
+    const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), reports = el('section',null,'part'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
     const back = button('',closeDetail,'btn-text back'); back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}<span class="when-narrow">뒤로</span><span class="when-wide">닫기</span>`;
     function paint() {
       p = find(place.id) || p;
@@ -410,7 +412,7 @@
       if (!typing) {
         const c = choice(p), pair = el('div',null,'choices');
         info.replaceChildren(el('h1',p.ko)); if (p.cn && p.cn !== p.ko) info.append(paren(p.cn,'sub')); if (spoken(p)) info.append(el('p',`중국어 발음 ${p.say}`,'sub'));
-        info.append(el('p',where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''),'place-where'));
+        info.append(el('p',where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''),'place-where'),warn);
         if (isMine(p)) info.append(button('장소 정보 고치기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-text undo'));
         for (const [state,text] of [['want','가볼 곳'],['skip','안 갈 곳']]) {
           const b = button(text,() => choose(p,c?.state === state ? null : state,c?.state === state ? '' : c?.why),'btn-line'); b.dataset.choice = state; b.setAttribute('aria-pressed',String(c?.state === state)); pair.append(b);
@@ -443,12 +445,16 @@
       paths.append(el('p',bed ? `${bed.ko}${bed.near ? ' 근처' : ''}에서 직선거리 ${far(km)}${km <= NEAR ? `, 걸어서 약 ${walkMinutes(km)}분` : ''}` : '숙소를 한 번 등록하면 바로 길을 찾아요.','sub paths-note'));
     }
     others.append(el('h2','여행자 후기'));
-    const content = el('div',null,'detail-body'); content.append(info,paths,records,about,others);
+    // 제보가 있으면 후기 칸은 이 기기에 예전 후기가 남은 장소에만 둔다.
+    const report = !isMine(p) && window.Reports, reviews = !report || leftReviews(p);
+    const content = el('div',null,'detail-body'); content.append(info,paths,...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
+    warn.hidden = true;
     if (isMine(p)) others.append(el('p','직접 등록한 장소에는 공개 후기가 없어요.','none'));
     else {
+      if (report) report.mount(reports,{ place:p, city:cityOf(p), warn, openSheet:sheet, closeSheet:() => $('sheet').close(), notice, copy });
       const host = el('div'); others.append(host);
-      try { window.Reviews.mount(host,p.id,id => visits.some(v => v.id === id)); } catch { host.replaceChildren(el('p','여행자 후기를 읽을 수 없어요.','status is-error')); }
+      if (reviews) try { window.Reviews.mount(host,p.id,id => visits.some(v => v.id === id)); } catch { host.replaceChildren(el('p','여행자 후기를 읽을 수 없어요.','status is-error')); }
       window.Membership?.offers(content,p.id);
     }
     openPlace = { id:p.id, paint }; paint();
