@@ -1,0 +1,34 @@
+'use strict';
+// 처음 들어온 사람인지, 어떤 안내를 이미 봤는지 기억한다. 설계는 SCREENS.md 4.0.
+(() => {
+  const KEY = 'china.fieldnotes.hello.v1', MINE = /^(china|shanghai|dalian|yantai)\.fieldnotes\./;
+  // 도시마다 먼저 눌러 볼 만한 곳 [장소 id, 부르는 이름]. 첫 화면은 앞의 두 곳만 쓴다.
+  const EXAMPLES = {
+    dalian: [['dl-venice','동방수성'],['dl-xinghai-square','성해광장'],['dl-russian-street','러시아거리']],
+    yantai: [['yt-chaoyang','조양가'],['yt-hill','연태산'],['yt-fisher','해창 어인부두']],
+    shanghai: [['bund','와이탄'],['yuyuan','예원'],['wukang-road','우캉루']]
+  };
+  const STORES = { ios:'https://apps.apple.com/kr/app/id461703208', android:'https://play.google.com/store/apps/details?id=com.autonavi.minimap' };
+  // 안내는 start(첫 화면), examples(예시), map(고덕지도 앱), home(홈 화면), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
+  function memory(storage) {
+    let old = false, seen = [];
+    const save = () => { try { storage().setItem(KEY,JSON.stringify({ seen })); } catch { /* 저장이 막혀도 이번 방문에는 기억한다. */ } };
+    try {
+      const s = storage(), raw = s.getItem(KEY);
+      if (raw === null) { old = Array.from({ length:s.length },(_,i) => s.key(i)).some(k => MINE.test(k)); if (!old) save(); }
+      else try { seen = JSON.parse(raw).seen.filter(v => typeof v === 'string'); } catch { old = true; }
+    } catch { /* 저장소를 읽지 못하면 처음 온 사람으로 본다. */ }
+    return { fresh:name => !old && !seen.includes(name), see(name) { if (!old && !seen.includes(name)) { seen.push(name); save(); } } };
+  }
+  // 인스타그램처럼 다른 앱 안에서 열린 화면인지 본다.
+  const inside = ua => /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram|Barcelona|FBAN|FBAV|NAVER\(inapp|\bLine\//.test(ua) ? 'other' : null;
+  // 평소 쓰는 브라우저로 여는 주소. 여는 방법이 없으면 null이고 주소 복사로 안내한다.
+  function outside(url, app, os) {
+    if (app === 'kakao') return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+    const m = /^(https?):\/\/(.+)$/.exec(url);
+    return os === 'android' && m ? `intent://${m[2]}#Intent;scheme=${m[1]};action=android.intent.action.VIEW;end` : null;
+  }
+  const parts = { EXAMPLES, STORES, memory, inside, outside };
+  if (typeof module === 'object') module.exports = parts;
+  else window.Hello = Object.freeze({ ...parts, ...memory(() => window.localStorage), app:inside(navigator.userAgent) });
+})();

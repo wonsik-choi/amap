@@ -55,6 +55,7 @@
 | `index.html` | 화면 틀 |
 | `app.js` | 화면 이동, 찾기, 상세, 가는 법, 숙소, 일정, 걷기, 공유. 고덕지도 링크는 `amap`, `amapFind`, `appLink` |
 | `owner.js` | 내 기록, 등록한 장소, 가볼 곳, 숙소의 저장과 백업(`china.fieldnotes.backup.v4`) |
+| `hello.js` | 처음 온 사람인지와 이미 본 안내를 기억(`china.fieldnotes.hello.v1`), 도시별 예시 장소, 다른 앱 안에서 열렸는지 확인. 화면은 `app.js`가 그린다 |
 | `map.js` | 앱 안의 간단한 지도 그림 |
 | `reviews.js`, `membership.js` | 후기와 계정. 로컬 서버가 있을 때만 동작 |
 | `reports.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |

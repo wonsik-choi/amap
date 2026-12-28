@@ -106,8 +106,70 @@
     catch (e) { notice(e.message || '저장하지 못했어요.'); return false; }
   }
 
+  /* 처음 온 사람. 안내는 필요한 순간에 한 번씩만 나온다. 무엇을 봤는지는 hello.js가 기억한다. */
+  const Hello = window.Hello;
+  let landed = null; // 링크로 바로 들어온 장소. 이때만 앱 소개 한 줄을 붙인다.
+  function renderStart() {
+    const face = el('img',null,'start-face'), title = el('h1','중국어 몰라도 고덕지도로 바로 가요'), ask = el('h2','어디로 가세요?'), list = el('ul',null,'start-cities');
+    face.src = 'icon.svg'; face.width = face.height = 64; face.alt = '고답이'; title.id = 'start-title';
+    for (const code of Object.keys(Hello.EXAMPLES)) {
+      const li = el('li'), b = button('',() => { switchCity(code); go('/find',true); },'start-city'), text = el('span',null,'names');
+      text.append(el('strong',`${cities.get(code)} ${places.filter(p => cityOf(p) === code).length}곳`),el('span',Hello.EXAMPLES[code].slice(0,2).map(e => e[1]).join(', '),'sub'));
+      b.append(text); b.insertAdjacentHTML('beforeend',svg('<path d="m9 5 7 7-7 7"/>')); li.append(b); list.append(li);
+    }
+    $('start').replaceChildren(face,title,el('p','한국어로 찾고 길찾기만 누르세요.','start-lead'),ask,list);
+  }
+  function renderExamples(show) {
+    const box = $('examples'); box.hidden = !(show && Hello.fresh('examples')); box.replaceChildren(); if (box.hidden) return;
+    const title = el('p','이렇게 찾아 보세요'), row = el('div',null,'examples-row'); title.id = 'examples-title';
+    row.append(...Hello.EXAMPLES[city].filter(([id]) => byId.has(id)).map(([id,name]) => button(name,() => openDetail(byId.get(id)),'btn-line btn-small')));
+    box.append(title,row);
+  }
+  const link = (text,href,cls) => { const a = el('a',text,cls); a.href = href; return a; };
+  const stack = (...nodes) => { const n = el('div',null,'stack'); n.append(...nodes); return n; };
+  // 다른 앱 안에서 열렸을 때 평소 쓰는 브라우저로 옮긴다. 보던 장소나 도시를 그대로 연다.
+  function outside(p,title,text,stay) {
+    Hello.see('browser');
+    const at = p && byId.has(p.id) ? p : here.name === 'place' && byId.get(here.path.split('/')[2]), url = new URL(location.href);
+    url.search = ''; url.hash = at ? '/place/' + at.id : '/find/' + city;
+    const body = sheet(title), open = Hello.outside(url.href,Hello.app,phoneOS());
+    body.append(el('p',text));
+    if (!open) body.append(el('p','화면 위쪽이나 아래쪽의 ··· 메뉴에서 ‘외부 브라우저에서 열기’를 누르세요. 메뉴가 없으면 주소를 복사해 사파리에 붙여 넣으세요.','after'));
+    body.append(stack(open ? link('브라우저에서 열기',open,'btn-fill btn-big') : button('주소 복사',() => copy(url.href),'btn-fill btn-big'),stay));
+  }
+  // 고덕지도 링크를 처음 누를 때만 묻는다. 물었으면 true.
+  function askFirst(a) {
+    const inside = Hello.app && Hello.fresh('browser');
+    if (!inside && (Hello.app || !Hello.fresh('map'))) return false;
+    const same = (text,cls) => { const b = link(text,a.href,cls); if (a.target) b.target = a.target; return appLink(b); };
+    if (inside) { outside(null,'브라우저에서 열어 주세요','브라우저에서 열면 고덕지도로 바로 이어져요. 여기서는 고덕지도가 열리지 않을 수 있어요.',same('여기서 그대로 열기','btn-line btn-big')); return true; }
+    Hello.see('map');
+    const store = link('아직 없어요, 설치하기',Hello.STORES[phoneOS()],'btn-line btn-big'); store.target = '_blank'; store.rel = 'noopener noreferrer';
+    sheet('고덕지도 앱이 있나요?').append(el('p','길찾기는 고덕지도 앱에서 열려요. 다음부터는 묻지 않고 바로 열어요.'),stack(same('있어요, 열기','btn-fill btn-big'),store));
+    return true;
+  }
+  // 처음 담은 순간에만 오래 두고 쓰는 법을 알린다. 알렸으면 true.
+  function keptFirst(p) {
+    const os = phoneOS(), later = button('나중에',() => $('sheet').close(),'btn-line btn-big');
+    if (!os || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return false;
+    if (Hello.app) {
+      if (!Hello.fresh('browser')) return false;
+      outside(p,'가볼 곳에 담았어요','지금 담은 곳은 이 앱 안에만 남아요. 평소 쓰는 브라우저에서 열고 담으면 계속 볼 수 있어요.',later); return true;
+    }
+    if (!Hello.fresh('home')) return false;
+    Hello.see('home');
+    const body = sheet('가볼 곳에 담았어요');
+    const how = () => {
+      const steps = el('ol',null,'steps'), ok = button('알겠어요',() => $('sheet').close(),'btn-fill btn-big');
+      steps.append(...(os === 'ios' ? ['사파리의 공유 버튼을 누르세요. 안 보이면 ··· 메뉴 안에 있어요.','‘홈 화면에 추가’를 누르세요.','홈 화면의 고답이를 열고 이곳을 다시 담으세요. 아이폰은 사파리와 따로 저장해요.'] : ['브라우저의 메뉴(⋮)를 누르세요.','‘홈 화면에 추가’나 ‘앱 설치’를 누르세요.','홈 화면의 고답이를 열면 담은 곳이 그대로 있어요.']).map(t => el('li',t)));
+      $('sheet-title').textContent = '홈 화면에 추가하는 법'; body.replaceChildren(steps,stack(ok)); ok.focus();
+    };
+    body.append(el('p','떠나기 전에 홈 화면에 추가해 두세요. 인터넷이 끊겨도 담은 곳을 볼 수 있어요.'),stack(button('추가하는 법',how,'btn-fill btn-big'),later));
+    return true;
+  }
+
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { find:'찾기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
+  const TITLES = { start:'어디로 가세요?', find:'찾기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -128,20 +190,24 @@
     const open = [...document.querySelectorAll('dialog[open]')];
     if (!s?.k || (s.sheet && !open.length)) { s = { k:s?.k || ++seq, d:s?.d || 0 }; history.replaceState(s,''); }
     if (!s.sheet) open.forEach(d => d.close());
-    const path = raw.slice(1) || '/find';
+    const path = raw.slice(1) || '/find', first = here.k === null;
+    if (first && path === '/find' && Hello.fresh('start')) return go('/start',true);
     if (s.k === here.k && path === here.path) return;
     const [,name,a,b] = path.split('/'), was = here, wasBase = base;
     let place;
     if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && [...cities.keys()].map(stayOf).find(s => s?.id === a)); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
-    else if (!['find','trip','walk','notes','settings','way'].includes(name) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
+    else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
+    else if (!['start','find','trip','walk','notes','settings','way'].includes(name) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
-    if (['find','trip','notes'].includes(name)) { base = name; basePath = path; }
+    if (['find','trip','notes'].includes(name)) { base = name; basePath = path; Hello.see('start'); }
+    else if (name === 'start') { base = 'find'; basePath = '/find'; }
     else if (name === 'settings' || name === 'desk') { base = 'notes'; basePath = '/notes'; }
     else if (name === 'walk') { base = 'trip'; basePath = '/trip'; }
     if (name !== 'trip' && name !== 'place') editing = false;
+    if (name === 'start') renderStart();
     if (name === 'find') { showCourses = a === 'courses'; renderFind(); }
     if (name === 'trip') renderTrip();
     if (name === 'walk') renderWalk();
@@ -152,6 +218,8 @@
     if (name === 'course') renderCourse(courseAt(a,b));
     if (name === 'place') {
       if (base === 'find' && !was.path && cityOf(place) !== city) switchCity(cityOf(place),false);
+      if (first && Hello.fresh('start')) landed = a;
+      if (!first) { Hello.see('examples'); $('examples').hidden = true; }
       if (openPlace?.id !== a) renderDetail(place);
     }
     if (name === 'show') renderShow(place);
@@ -169,7 +237,7 @@
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
-    for (const id of ['settings','course','walk','way','desk']) if ($(id)) $(id).hidden = id !== name;
+    for (const id of ['start','settings','course','walk','way','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; $('show').hidden = name !== 'show'; $('main').hidden = name === 'show';
     document.querySelector('.mast').hidden = name === 'show';
     $('main').classList.toggle('with-detail',side);
@@ -216,7 +284,7 @@
     return [n && `${n}번 다녀왔어요`,n && AGAIN[answers[mine[0].id]],choice(p)?.state === 'skip' && '안 갈 곳'].filter(Boolean).join(', ');
   }
   function keepButton(p) {
-    const on = choice(p)?.state === 'want', b = button('',() => { choose(p,on ? null : 'want') && notice(on ? '가볼 곳에서 뺐어요.' : '가볼 곳에 담았어요.'); },'btn-icon keep');
+    const on = choice(p)?.state === 'want', b = button('',() => { if (choose(p,on ? null : 'want') && (on || !keptFirst(p))) notice(on ? '가볼 곳에서 뺐어요.' : '가볼 곳에 담았어요.'); },'btn-icon keep');
     b.innerHTML = svg('<path d="M6 3.5h12V21l-6-4.5L6 21z"/>'); b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${p.ko} 가볼 곳`); b.dataset.keep = p.id; return b;
   }
   const where = p => [`${cityName(p)} ${p.area || ''}`.trim(),p.category].filter(Boolean).join(', ');
@@ -254,6 +322,7 @@
     const areas = byArea(rows), split = !q && !showCourses && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
     $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
+    renderExamples(!q && !showCourses);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
       $('area').replaceChildren(option('',`모든 동네 ${rows.length}`),...[...byArea(found).keys()].filter(a => a === area || areas.has(a)).map(a => option(a,`${a} ${areas.get(a)?.length || 0}`))); $('area').value = area;
@@ -365,7 +434,11 @@
   // 고덕지도 앱을 바로 여는 링크. 미리보기 틀 안에서는 새 창으로만 앱을 열 수 있다.
   function appLink(a) {
     if (window.top !== window) a.target = '_blank';
-    a.onclick = () => setTimeout(() => { if (!document.hidden) notice('고덕지도 앱이 열리지 않으면 앱을 설치했는지 확인하세요.'); },2500);
+    a.onclick = e => {
+      if (askFirst(a)) { e.preventDefault(); return; }
+      // 물어보는 창에서 눌렀으면 창은 앱이 열린 뒤에 닫는다. 먼저 닫으면 기록 이동이 앱 열기를 막을 수 있다.
+      setTimeout(() => { if ($('sheet').contains(a)) $('sheet').close(); if (!document.hidden) notice('고덕지도 앱이 열리지 않으면 앱을 설치했는지 확인하세요.'); },2500);
+    };
     return a;
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
@@ -415,7 +488,7 @@
         info.append(el('p',where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''),'place-where'),warn);
         if (isMine(p)) info.append(button('장소 정보 고치기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-text undo'));
         for (const [state,text] of [['want','가볼 곳'],['skip','안 갈 곳']]) {
-          const b = button(text,() => choose(p,c?.state === state ? null : state,c?.state === state ? '' : c?.why),'btn-line'); b.dataset.choice = state; b.setAttribute('aria-pressed',String(c?.state === state)); pair.append(b);
+          const b = button(text,() => choose(p,c?.state === state ? null : state,c?.state === state ? '' : c?.why) && state === 'want' && c?.state !== state && keptFirst(p),'btn-line'); b.dataset.choice = state; b.setAttribute('aria-pressed',String(c?.state === state)); pair.append(b);
         }
         pair.setAttribute('role','group'); pair.setAttribute('aria-label','내 결정'); info.append(pair);
         if (c?.state === 'skip') {
@@ -447,7 +520,9 @@
     others.append(el('h2','여행자 후기'));
     // 제보가 있으면 후기 칸은 이 기기에 예전 후기가 남은 장소에만 둔다.
     const report = !isMine(p) && window.Reports, reviews = !report || leftReviews(p);
-    const content = el('div',null,'detail-body'); content.append(info,paths,...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
+    const content = el('div',null,'detail-body');
+    if (landed === place.id) { const intro = el('p',null,'landed'); intro.append(el('span','중국여행 장소를 한국어로 찾는 앱, 고답이'),button('다른 곳도 보기',() => go('/find'),'btn-text')); content.append(intro); }
+    content.append(info,paths,...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
     warn.hidden = true;
     if (isMine(p)) others.append(el('p','직접 등록한 장소에는 공개 후기가 없어요.','none'));
