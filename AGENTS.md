@@ -58,7 +58,7 @@
 | `hello.js` | 처음 온 사람인지와 이미 본 안내를 기억(`china.fieldnotes.hello.v1`), 도시별 예시 장소, 다른 앱 안에서 열렸는지 확인. 화면은 `app.js`가 그린다 |
 | `cola.js` | 제로콜라 한 잔 사 주기(후원)의 문구, 캔 그림, 송금 링크(`LINK`). 링크가 비어 있으면 로컬 데모에서만 보인다 |
 | `map.js` | 앱 안의 간단한 약도 그림 |
-| `terrain.js` | 약도 바탕의 강, 바다, 공원, 큰길, 지하철(OpenStreetMap, GCJ-02로 바꿈). 지금은 상하이만 있고, 없는 도시는 격자로 그린다 |
+| `terrain.js` | 약도 바탕의 강, 바다, 공원, 큰길, 지하철(OpenStreetMap, GCJ-02로 바꿈). `tools/terrain.cjs`가 만들며 손으로 고치지 않는다. 약도의 가운데가 이 범위 밖이면 격자로 그린다 |
 | `reviews.js`, `membership.js` | 후기와 계정. 로컬 서버가 있을 때만 동작 |
 | `reports.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |
 | `data.js`, `destinations.js` | 상하이 / 다롄·옌타이의 장소, 코스, 역·공항(`HUBS`), 호텔(`HOTELS`) |
@@ -69,7 +69,7 @@
 | `server.cjs`, `accounts.cjs`, `reports.cjs` | 로컬 시험용 서버, 계정, 제보. 배포되지 않는다 |
 
 - 장소 한 줄: `place(도시, id, 한국어 이름, 중국어 이름, 주소, 동네, 분류, 경도, 위도, 설명, 중국어 발음, [다른 이름])`. 상하이(`data.js`)는 도시 칸이 없고, `cities.js`에는 상하이도 도시 칸을 적는다. `id`는 저장된 일정이 참조하므로 바꾸지 않는다.
-- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`.
+- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`, `tools/terrain.cjs`의 `CITIES`(약도 지형).
 - OpenStreetMap에서 이름으로 위치를 찾으면 같은 이름의 다른 지점이 잡힐 수 있다. 구와 길 이름까지 맞는지 확인하고, 맞지 않으면 `null`로 둔다.
 - 휴대폰에서는 고덕지도 앱을 바로 연다(`amapuri://`, `iosamap://`). 웹 링크는 휴대폰에서 빈 화면에 멈춘다. PC에서만 웹 링크를 쓴다.
 - 사용자가 쓴 글은 `textContent`로만 화면에 넣는다.

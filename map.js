@@ -24,24 +24,27 @@ window.WalkMap = (() => {
     while (i < s.length) { x += next(); y += next(); out.push([x / 1e4,y / 1e4]); }
     return out;
   }
-  const LAYERS = ['park','water','small','mid','big','metro'], opened = new Map();
+  const LAYERS = ['sea','park','water','small','mid','big','metro'], opened = new Map();
   function terrainAt([lon,lat]) {
     const t = Object.values(window.TERRAIN || {}).find(({ box:[w,s,e,n] }) => lon > w && lon < e && lat > s && lat < n);
     if (t && !opened.has(t)) opened.set(t,{ ...Object.fromEntries(LAYERS.map(k => [k,t[k].map(unpack)])), names:t.names.map(([name,s]) => [name,unpack(s)]) });
     return t && opened.get(t);
   }
   function ground(svg,land,project,scale,W,H,hero) {
+    let metro = false;
     for (const layer of LAYERS) {
       // 넓게 볼 때 작은 길까지 그리면 뭉개진다.
       if (layer === 'small' && scale < 60 || layer === 'mid' && scale < 14 || layer === 'metro' && hero) continue;
-      const fill = layer === 'park' || layer === 'water'; let d = '';
+      const fill = ['sea','park','water'].includes(layer); let d = '';
       for (const line of land[layer]) {
         const ps = line.map(([lon,lat]) => project(lon,lat)), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
         if (Math.max(...xs) < 0 || Math.min(...xs) > W || Math.max(...ys) < 0 || Math.min(...ys) > H) continue;
         d += 'M' + ps.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L') + (fill ? 'Z' : '');
       }
       if (d) svg.append(shape('path',fill ? { d, 'fill-rule':'evenodd' } : { d },`map-${layer}${scale < 40 ? ' is-far' : ''}`));
+      if (d && layer === 'metro') metro = true;
     }
+    return metro;
   }
   // 겹치는 번호는 밀어내고, 원래 위치와는 가는 선으로 잇는다.
   function spread(points,W,H,gap) {
@@ -67,7 +70,8 @@ window.WalkMap = (() => {
     const svg = shape('svg',{viewBox:`0 0 ${W} ${H}`}), extra = [];
     const cell = CELLS.find(c => c * scale >= 40) || CELLS.at(-1), step = cell * scale;
     const land = terrainAt(mid);
-    if (land) ground(svg,land,project,scale,W,H,hero);
+    let metro = false;
+    if (land) metro = ground(svg,land,project,scale,W,H,hero);
     else {
       for (let x = W/2 % step; x < W; x += step) svg.append(shape('path',{d:`M${x} 0V${H}`},'map-grid'));
       for (let y = H/2 % step; y < H; y += step) svg.append(shape('path',{d:`M0 ${y}H${W}`},'map-grid'));
@@ -100,7 +104,7 @@ window.WalkMap = (() => {
       svg.append(bar);
     }
     canvas.replaceChildren(svg,...extra);
-    return { cell, land };
+    return { cell, land, metro };
   }
   // 목록이 같은 장소를 모두 제공하므로 그림은 보조기술에서 숨긴다.
   function render(host,rows,options = {}) {
@@ -117,10 +121,10 @@ window.WalkMap = (() => {
     const paint = () => {
       const drawn = draw(canvas,rows,options);
       if (!drawn || !note) return;
-      const { cell, land } = drawn;
+      const { cell, land, metro } = drawn;
       const size = document.createElement('b');
       size.textContent = `${land ? '막대' : '한 칸'} ${cell < 1 ? `${cell*1000}m` : `${cell}km`}, 걸어서 약 ${Math.ceil(cell*15)}분`;
-      note.replaceChildren(size, options.route ? ' · 위쪽이 북쪽, 선은 직선 연결이에요.' : far ? ` · 숫자는 장소 수예요. 먼 동네 ${far}곳은 위에서 고르세요.` : ' · 위쪽이 북쪽, 핀은 대략적인 위치예요.', land ? ' 보라색 선은 지하철이에요. © OpenStreetMap' : '');
+      note.replaceChildren(size, options.route ? ' · 위쪽이 북쪽, 선은 직선 연결이에요.' : far ? ` · 숫자는 장소 수예요. 먼 동네 ${far}곳은 위에서 고르세요.` : ' · 위쪽이 북쪽, 핀은 대략적인 위치예요.', metro ? ' 보라색 선은 지하철이에요.' : '', land ? ' © OpenStreetMap' : '');
     };
     host.watch = new ResizeObserver(paint); host.watch.observe(canvas);
   }

@@ -24,7 +24,7 @@ test('지형은 도시 상자 안에 있고 앱 파일 목록에도 들어 있�
   const unpack = s => { const out = []; let i = 0, x = 0, y = 0; const next = () => { let v = 0, b = 0, c; do { c = s.charCodeAt(i++) - 63; v |= (c & 31) << b; b += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; }; while (i < s.length) { x += next(); y += next(); out.push([x/1e4,y/1e4]); } return out; };
   for (const [city,land] of Object.entries(t.TERRAIN)) {
     assert.ok(box[city],city); const [a,b,c,d] = box[city];
-    for (const k of ['water','park','big','mid','small','metro']) { assert.ok(land[k].length,k); for (const s of land[k]) for (const [lon,lat] of unpack(s)) assert.ok(lon > a - .2 && lon < b + .2 && lat > c - .2 && lat < d + .2,`${city} ${k} ${lon},${lat}`); }
+    for (const k of ['sea','water','park','big','mid','small','metro']) { assert.ok(land[k].length || k === 'metro' && city === 'yantai' || k === 'sea' && ['beijing','guangzhou'].includes(city),`${city} ${k}`); for (const s of land[k]) for (const [lon,lat] of unpack(s)) assert.ok(lon > a - .2 && lon < b + .2 && lat > c - .2 && lat < d + .2,`${city} ${k} ${lon},${lat}`); }
     for (const [name,s] of land.names) { assert.doesNotMatch(name,hanzi); assert.ok(unpack(s).length,name); }
   }
   for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/terrain\.js/,f);
