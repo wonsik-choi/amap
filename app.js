@@ -155,7 +155,7 @@
     }
     if (name === 'show') renderShow(place);
     paintFrame(name);
-    document.title = `${place ? place.ko : TITLES[name]} · 중국 산책장`;
+    document.title = `${place ? place.ko : TITLES[name]} · 고답이`;
     const side = [name,was.name].every(n => n === 'place' || n === base) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;

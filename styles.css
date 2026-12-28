@@ -32,7 +32,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .mast { padding-top: env(safe-area-inset-top); }
 .mast-inner { display: flex; flex-wrap: wrap; align-items: center; padding-top: 14px; }
-.wordmark { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+.brand > span { display: block; white-space: nowrap; }
+.wordmark { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+.tagline { font: var(--type-caption); color: var(--text-sub); }
 .menu { display: flex; gap: var(--s-6); margin-left: var(--s-16); }
 .menu button { min-width: 44px; min-height: 44px; padding: 0 var(--s-8); border: 0; background: none; font: var(--type-tab); white-space: nowrap; cursor: pointer; }
 .menu .icon { display: none; }
@@ -377,7 +379,8 @@ details[open] > summary::before { rotate: 45deg; }
 @media (max-width: 767px) {
   main.wrap { padding-top: var(--s-16); padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .mast-inner { padding-top: 0; }
-  .wordmark { display: none; }
+  .brand { flex: 1 0 100%; padding-top: var(--s-12); }
+  body:not([data-view='find']) .brand { display: none; }
   .cities { order: 1; margin-top: var(--s-10); }
   .cities button { font-size: 1.25rem; }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
