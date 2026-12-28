@@ -733,7 +733,7 @@
       }
       if (days.length) box.append(ul); else none('아직 다녀온 기록이 없어요','장소에서 ‘기록 쓰기’를 누르면 먹은 것과 느낀 점이 날짜순으로 모여요.','장소 찾기',() => go('/find'));
     }
-    if (window.Cola.usable && !$('note-cola').firstChild) $('note-cola').append(window.Cola.row(cola));
+    if (window.Cola?.usable && !$('note-cola').firstChild) $('note-cola').append(window.Cola.row(cola));
     const foot = $('note-backup'); foot.replaceChildren();
     try {
       const s = window.OwnerGuide.backupState();
@@ -960,7 +960,7 @@
         ul.append(item(p,{ line:`${dateText(d.date)} 도착`, end }));
       }
       content.append(title(`${done.length}곳을 모두 걸었어요`),el('p',blankOnes ? `기록 안 쓴 곳 ${blankOnes}곳` : '모두 기록했어요.','gap'),ul,button('처음부터 다시 걷기',() => step(x => { x.done = []; x.here = null; }),'btn-text undo'));
-      if (window.Cola.usable) content.append(window.Cola.after(cola));
+      if (window.Cola?.usable) content.append(window.Cola.after(cola));
       dock.append(button('일정으로',goBack,'btn-fill btn-big'));
     }
     const acts = [...dock.children].filter(n => n.matches('a, button:not(.all)')); if (acts.length === 1) acts[0].classList.add('all');

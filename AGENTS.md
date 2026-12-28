@@ -76,7 +76,7 @@
 Node 24 이상이 필요하다.
 
 ```
-node server.cjs                    로컬 앱 http://127.0.0.1:8787 (계정, 후기, 한 줄 제보 포함)
+node server.cjs                    로컬 앱 http://127.0.0.1:8787 (계정, 후기, 한 줄 제보 포함). 새 파일을 만들었으면 껐다 켠다
 node --test                        자동 시험
 node build-web.cjs                 배포본 dist/ 만들기
 node tools/serve-dist.cjs          배포본 보기 http://web.localhost:8828
