@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-labelledby="t">
+  <title id="t">노을 속 동방명주와 황푸강</title>
+  <path fill="#f5d7ae" d="M0 0h320v200H0z"/><circle cx="216" cy="66" r="38" fill="#e77e59"/>
+  <path fill="#bb9690" d="M0 143v-38h26v14h16V93h18v-8h20v48h21v-32h21v31h27V91h20v47h31v-31h15V88h18v42h26V78h26v42h35v30z"/>
+  <g fill="#344c56"><path d="m75 148 13-46h8l-6 46zm23-46h8l14 46h-14zM94 93V46h6v47zM96 35l2-27 2 27z"/><circle cx="98" cy="94" r="16"/><circle cx="98" cy="42" r="8"/>
+    <path d="M159 150V90l15-13 15 13v60zm44 0V59l22-16 7 107zm50 0V89l10-8 10-34 9 103z"/></g>
+  <path fill="#48838a" d="M0 146q68-9 143-2t177-2v58H0z"/><path d="M0 162h63m14 0h34m84-10h46m-75 23h60m26-10h68M22 185h83" fill="none" stroke="#b3d4bd" stroke-width="3"/>
+  <path fill="#283f48" d="M127 162h32l-6 6h-20z"/><path fill="#fff0ce" d="m144 145 1 15h-12z"/>
+</svg>

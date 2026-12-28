@@ -1,0 +1,357 @@
+'use strict';
+(() => {
+  const KEY = 'china.fieldnotes.owner.v1';
+  const CHOICES = 'china.fieldnotes.choices.v1', SAVED = 'china.fieldnotes.backup-state.v1', AGAIN = 'china.fieldnotes.again.v1', STAYS = 'china.fieldnotes.stays.v1', BACKUP = 'china.fieldnotes.backup.v4', BACKUP3 = 'china.fieldnotes.backup.v3', BACKUP2 = 'china.fieldnotes.backup.v2';
+  const LIMIT = 2 * 1024 * 1024; // UTF-16 저장 크기 상한: 4 MiB
+  const PHOTO = 240000, EDGE = 1200;
+  const cities = { shanghai: '상하이', dalian: '다롄', yantai: '옌타이' };
+  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+  const ownId = new RegExp(`^owner-${uuid}$`), visitId = new RegExp(`^visit-${uuid}$`);
+  const pFields = { ko: 120, cn: 120, address: 400, area: 100, category: 60, tip: 2000 };
+  const eFields = { date: 10, menu: 300, price: 120, party: 120, advice: 2000, text: 4000 };
+  const labels = { ko: '한국어 이름', cn: '중국어 이름', address: '현지 주소', area: '동네', category: '분류', tip: '장소 메모', date: '방문일', menu: '먹은 것', price: '지출', party: '동행', advice: '방문 팁', text: '한 줄 기록' };
+  function newId(prefix) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+    return `${prefix}-${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+  const empty = () => ({ format: KEY, places: [], entries: [] });
+  const fail = message => { throw new Error(message); };
+  const check = (ok, message) => { if (!ok) fail(message || '개인 자료 형식이 올바르지 않아요.'); };
+  const shape = (obj, keys) => check(obj && !Array.isArray(obj) && typeof obj === 'object' && Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k)));
+  const string = (s, n) => typeof s === 'string' && s.length <= n && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s);
+  const strings = (obj, fields) => Object.entries(fields).forEach(([k, n]) => check(string(obj[k], n), `${labels[k]} 값이나 길이를 확인하세요.`));
+  function validate(doc) {
+    shape(doc, ['format', 'places', 'entries']);
+    check(doc.format === KEY && Array.isArray(doc.places) && Array.isArray(doc.entries), '지원하지 않는 개인 백업 형식이에요.');
+    check(doc.places.length <= 500 && doc.entries.length <= 2000, '한도는 개인 장소 500곳, 방문 기록 2,000건이에요.');
+    const ids = new Set();
+    function unique(id, pattern) {
+      check(typeof id === 'string' && pattern.test(id) && !ids.has(id), '잘못되었거나 중복된 ID가 있어요.'); ids.add(id);
+    }
+    for (const p of doc.places) {
+      shape(p, ['id','city', ...Object.keys(pFields), 'lon','lat','art','aliases']);
+      unique(p.id, ownId); strings(p, pFields);
+      check(Object.hasOwn(cities, p.city) && typeof p.city === 'string' && p.ko.trim() && p.art === '', '도시와 한국어 이름을 확인하세요.');
+      check(Array.isArray(p.aliases) && p.aliases.length <= 20 && p.aliases.every(a => string(a, 120) && a.trim()) && new Set(p.aliases).size === p.aliases.length, '별칭은 중복 없이 20개까지, 각각 120자까지 입력하세요.');
+      check((p.lon === null && p.lat === null) || (Number.isFinite(p.lon) && p.lon >= 73 && p.lon <= 135 && Number.isFinite(p.lat) && p.lat >= 18 && p.lat <= 54), '중국 본토 GCJ-02 경도(73~135)와 위도(18~54)를 함께 입력하거나 둘 다 비우세요.');
+    }
+    for (const e of doc.entries) {
+      shape(e, ['id','placeId', ...Object.keys(eFields), 'photo']); unique(e.id, visitId); strings(e, eFields);
+      check(typeof e.placeId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(e.placeId) && (!e.placeId.startsWith('owner-') || doc.places.some(p => p.id === e.placeId)), '방문 기록에 연결된 장소가 없어요.');
+      if (e.date) {
+        const t = Date.parse(`${e.date}T00:00:00Z`);
+        check(/^\d{4}-\d\d-\d\d$/.test(e.date) && Number.isFinite(t) && new Date(t).toISOString().slice(0,10) === e.date, '방문일을 확인하세요.');
+      }
+      check(e.photo === '' || (typeof e.photo === 'string' && e.photo.length <= PHOTO && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]*={0,2}$/.test(e.photo)), '사진은 이 편집기에서 저장한 JPEG만 쓸 수 있어요.');
+      check(e.photo || Object.keys(eFields).some(k => e[k].trim()), '방문 내용을 하나 이상 입력하세요.');
+    }
+    return doc;
+  }
+  function parse(raw) {
+    if (raw === null) return empty();
+    check(raw.length <= LIMIT, '개인 자료가 4 MiB 저장 한도를 넘어요.');
+    let doc; try { doc = JSON.parse(raw); } catch { fail('개인 자료를 JSON으로 읽을 수 없어요.'); }
+    return validate(doc);
+  }
+  function read() {
+    try { return window.localStorage.getItem(KEY); } catch { fail('브라우저가 개인 저장소 읽기를 차단했어요.'); }
+  }
+  const notify = () => window.dispatchEvent(new Event('owner-guide-change'));
+  window.addEventListener('storage', ev => { if ([KEY,CHOICES,AGAIN,STAYS,SAVED,null].includes(ev.key)) notify(); });
+  async function commit(base, doc) {
+    const raw = JSON.stringify(validate(doc));
+    check(raw.length <= LIMIT, '4 MiB 한도를 넘어요. 사진 크기를 줄이세요.');
+    const write = () => {
+      check(base === read(), '다른 편집기에서 자료가 바뀌었어요. 입력 내용을 복사한 뒤 편집기를 다시 여세요.');
+      try { window.localStorage.setItem(KEY, raw); } catch { fail('저장 공간이 부족하거나 저장이 차단됐어요. 기존 자료는 그대로예요.'); }
+    };
+    if (navigator.locks) await navigator.locks.request(KEY, write); else write();
+    notify();
+  }
+  function merge(current, incoming) {
+    const result = empty(); let added = 0;
+    for (const k of ['places','entries']) {
+      const map = new Map(current[k].map(row => [row.id, row]));
+      for (const row of incoming[k]) {
+        const old = map.get(row.id);
+        if (!old) { map.set(row.id, row); added++; }
+        else check(Object.keys(old).every(f => JSON.stringify(old[f]) === JSON.stringify(row[f])), '이 기기의 기록과 내용이 다른 기록이 있어 아무것도 가져오지 않았어요.');
+      }
+      result[k] = [...map.values()];
+    }
+    return { result, added };
+  }
+  // 가볼 곳과 안 갈 곳. 방문 기록 형식은 칸 추가를 허용하지 않아 따로 저장한다.
+  const placeKey = /^[a-zA-Z0-9_-]{1,100}$/;
+  function validateChoices(doc) {
+    shape(doc, ['format','items']);
+    check(doc.format === CHOICES && doc.items && typeof doc.items === 'object' && !Array.isArray(doc.items) && Object.keys(doc.items).length <= 1000, '가볼 곳 자료를 읽을 수 없어요.');
+    for (const [id, c] of Object.entries(doc.items)) {
+      shape(c, ['state','why','at']);
+      check(placeKey.test(id) && ['want','skip'].includes(c.state) && string(c.why, 200) && Number.isSafeInteger(c.at) && c.at >= 0, '가볼 곳 자료를 읽을 수 없어요.');
+    }
+    return doc;
+  }
+  function choices() {
+    let raw; try { raw = window.localStorage.getItem(CHOICES); } catch { fail('브라우저가 개인 저장소 읽기를 차단했어요.'); }
+    if (raw === null) return {};
+    let doc; try { doc = JSON.parse(raw); } catch { fail('가볼 곳 자료를 읽을 수 없어요.'); }
+    return validateChoices(doc).items;
+  }
+  function writeChoices(items) {
+    const raw = JSON.stringify(validateChoices({ format: CHOICES, items }));
+    try { window.localStorage.setItem(CHOICES, raw); } catch { fail('저장 공간이 부족하거나 저장이 차단됐어요.'); }
+    notify();
+  }
+  function choose(id, state, why = '') {
+    const items = { ...choices() };
+    if (state) items[id] = { state, why: why.trim(), at: Date.now() }; else delete items[id];
+    writeChoices(items);
+  }
+  // 또 갈까요? 방문 기록마다 하나씩 답한다.
+  function validateAgain(doc) {
+    shape(doc, ['format','items']);
+    check(doc.format === AGAIN && doc.items && typeof doc.items === 'object' && !Array.isArray(doc.items) && Object.keys(doc.items).length <= 2000 && Object.entries(doc.items).every(([id, v]) => visitId.test(id) && ['yes','no'].includes(v)), '‘또 갈까요?’ 자료를 읽을 수 없어요.');
+    return doc;
+  }
+  function again() {
+    let raw; try { raw = window.localStorage.getItem(AGAIN); } catch { fail('브라우저가 개인 저장소 읽기를 차단했어요.'); }
+    if (raw === null) return {};
+    let doc; try { doc = JSON.parse(raw); } catch { fail('‘또 갈까요?’ 자료를 읽을 수 없어요.'); }
+    return validateAgain(doc).items;
+  }
+  function writeAgain(items) {
+    const raw = JSON.stringify(validateAgain({ format: AGAIN, items }));
+    try { window.localStorage.setItem(AGAIN, raw); } catch { fail('저장 공간이 부족하거나 저장이 차단됐어요.'); }
+  }
+  // 숙소. 도시마다 한 곳만 둔다. near는 지도 위치를 빌려 온 가까운 장소의 ID다.
+  function validateStays(doc) {
+    shape(doc, ['format','items']);
+    check(doc.format === STAYS && doc.items && typeof doc.items === 'object' && !Array.isArray(doc.items), '숙소 자료를 읽을 수 없어요.');
+    for (const [city, s] of Object.entries(doc.items)) {
+      shape(s, ['ko','cn','address','lon','lat','near']);
+      check(Object.hasOwn(cities, city) && string(s.ko, 120) && s.ko.trim() && string(s.cn, 120) && string(s.address, 400), '숙소 이름과 주소를 확인하세요.');
+      check(Number.isFinite(s.lon) && s.lon >= 73 && s.lon <= 135 && Number.isFinite(s.lat) && s.lat >= 18 && s.lat <= 54 && (s.near === '' || (typeof s.near === 'string' && placeKey.test(s.near))), '숙소의 지도 위치를 확인하세요.');
+    }
+    return doc;
+  }
+  function stays() {
+    let raw; try { raw = window.localStorage.getItem(STAYS); } catch { fail('브라우저가 개인 저장소 읽기를 차단했어요.'); }
+    if (raw === null) return {};
+    let doc; try { doc = JSON.parse(raw); } catch { fail('숙소 자료를 읽을 수 없어요.'); }
+    return validateStays(doc).items;
+  }
+  function writeStays(items) {
+    const raw = JSON.stringify(validateStays({ format: STAYS, items }));
+    try { window.localStorage.setItem(STAYS, raw); } catch { fail('저장 공간이 부족하거나 저장이 차단됐어요.'); }
+  }
+  function setStay(city, stay) {
+    const items = { ...stays() };
+    if (stay) items[city] = stay; else delete items[city];
+    writeStays(items); notify();
+  }
+  // 백업한 뒤 새로 생기거나 바뀐 것을 세려고 줄마다 짧은 지문만 남긴다.
+  const print = row => { const t = JSON.stringify(row); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const prints = (doc, items, more, beds) => Object.fromEntries([...doc.places, ...doc.entries].map(r => [r.id, print({ ...r, again: more[r.id] })]).concat(Object.entries(items).map(([id, c]) => ['choice:' + id, print(c)]), Object.entries(beds).map(([city, s]) => ['stay:' + city, print(s)])));
+  function savedState() {
+    try { const s = JSON.parse(window.localStorage.getItem(SAVED)); if (Number.isFinite(s?.at) && s.seen && typeof s.seen === 'object') return s; } catch { /* 표시용 자료라 없으면 새로 센다. */ }
+    return { at: 0, seen: {} };
+  }
+  function markSaved(seen, at) { try { window.localStorage.setItem(SAVED, JSON.stringify({ at, seen })); } catch { /* 백업 파일 자체에는 영향이 없다. */ } }
+  function backupState() {
+    const { at, seen } = savedState(), now = Object.entries(prints(parse(read()), choices(), again(), stays()));
+    return { at, total: now.length, pending: now.filter(([id, h]) => seen[id] !== h).length };
+  }
+  function parseBackup(text) {
+    check(text.length <= LIMIT + 500000, '백업 파일이 너무 커요.');
+    let doc; try { doc = JSON.parse(text); } catch { fail('백업 파일을 읽을 수 없어요.'); }
+    if (doc?.format === BACKUP2) { shape(doc, ['format','owner','choices']); return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: {}, beds: {} }; }
+    if (doc?.format === BACKUP3) { shape(doc, ['format','owner','choices','again']); return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: {} }; }
+    if (doc?.format !== BACKUP) return { owner: validate(doc), items: {}, more: {}, beds: {} }; // 맨 처음 백업 형식
+    shape(doc, ['format','owner','choices','again','stays']);
+    return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items };
+  }
+  async function image(url) {
+    const img = new Image(); img.src = url;
+    try { await img.decode(); } catch { fail('손상되었거나 지원하지 않는 사진이에요.'); }
+    return img;
+  }
+  async function resize(file) {
+    check(['image/jpeg','image/png','image/webp'].includes(file.type) && file.size <= 12 * 1024 * 1024, '사진은 12 MiB 이하 JPEG, PNG, WebP만 선택하세요.');
+    // 파일 확장자나 MIME만 믿지 않고 실제 래스터 이미지만 디코딩한다.
+    const bitmap = await createImageBitmap(file).catch(() => fail('사진을 열 수 없어요.'));
+    try {
+      const scale = Math.min(1, EDGE / Math.max(bitmap.width, bitmap.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bitmap.width * scale)); c.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+      for (const quality of [0.78, 0.6, 0.4, 0.25]) {
+        const photo = c.toDataURL('image/jpeg', quality);
+        if (photo.startsWith('data:image/jpeg;base64,') && photo.length <= PHOTO) return photo;
+      }
+      fail('변환 후에도 사진이 커요. 잘라낸 사진을 선택하세요.');
+    } finally { bitmap.close(); }
+  }
+  function node(tag, text) { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; }
+  function field(parent, title, name, value = '', options) {
+    const label = node('label', title); label.className = 'field';
+    const n = node(options ? 'select' : ['tip','advice','text','aliases'].includes(name) ? 'textarea' : 'input');
+    if (options) for (const [id, caption] of options) { const o = node('option', caption); o.value = id; n.append(o); }
+    if (name === 'date' || name === 'file') n.type = name;
+    n.name = name; n.value = value;
+    if (pFields[name] || eFields[name]) n.maxLength = pFields[name] || eFields[name];
+    label.append(n); parent.append(label); return n;
+  }
+  function action(parent, text, run, cls = 'btn-line', label) { const b = node('button', text); b.type = 'button'; b.className = cls; b.onclick = run; if (label) b.setAttribute('aria-label', label); parent.append(b); return b; }
+  function box(tag, cls, ...children) { const n = node(tag); n.className = cls; n.append(...children); return n; }
+  function coord(value) {
+    const s = value.trim(); if (!s) return null;
+    check(/^\d{1,3}(?:\.\d{1,15})?$/.test(s), '좌표는 부호나 단위 없는 십진수로 입력하세요.'); return Number(s);
+  }
+  const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
+  // mode: 'place'(장소 등록·수정), 'visit'(방문 기록), 'backup'(백업). 끝나면 done(저장한 ID 또는 undefined).
+  function mount(container, { mode, city = 'shanghai', place, entryId, draft = {}, locked = false, resolvePlace, done = () => {} } = {}) {
+    const root = node('section'), status = node('p'), panel = node('div');
+    status.className = 'status gap'; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+    root.append(status, panel); container.replaceChildren(root);
+    const seed = id => typeof resolvePlace === 'function' ? resolvePlace(id) : window.PLACES?.find(p => p.id === id);
+    let raw, doc, busy = false;
+    const tell = (msg, bad = false) => { status.textContent = msg; status.classList.toggle('is-error', bad); if (bad) status.scrollIntoView({block:'nearest'}); };
+    async function guard(fn) {
+      if (busy) return;
+      busy = true; panel.inert = true;
+      try { await fn(); } catch (err) { tell(err.message || '작업을 마치지 못했어요.', true); }
+      finally { busy = false; panel.inert = false; }
+    }
+    function form(save) {
+      const f = node('form'); panel.replaceChildren(f);
+      f.onsubmit = ev => { ev.preventDefault(); guard(() => save(f.elements)); };
+      return f;
+    }
+    function buttons(f) {
+      const b = node('button','이 기기에 저장'); b.type = 'submit'; b.className = 'btn-fill btn-big btn-wide'; f.append(b);
+      action(f,'취소', () => done(), 'btn-text btn-wide after');
+    }
+    async function saveRow(key, row, editing) {
+      await commit(raw, { ...doc, [key]: editing ? doc[key].map(o => o.id === row.id ? row : o) : [...doc[key], row] });
+      done(row.id);
+    }
+    function placeForm(p) {
+      const f = form(async fields => {
+        const row = { id: p?.id || newId('owner'), city: fields.city.value, art: '', aliases: fields.aliases.value.split('\n').map(v => v.trim()).filter(Boolean), lon: coord(fields.lon.value), lat: coord(fields.lat.value) };
+        for (const k of Object.keys(pFields)) row[k] = fields[k].value.trim();
+        await saveRow('places', row, !!p);
+      });
+      const add = (k, title) => field(f, title || `${labels[k]} (선택)`, k, p?.[k] ?? draft[k]);
+      add('ko', '이름').required = true;
+      field(f,'도시','city',p?.city || city,Object.entries(cities));
+      add('area');
+      const kind = add('category'), list = node('datalist'); list.id = 'place-kinds'; kind.setAttribute('list', list.id);
+      for (const v of ['명소','식당','산책']) { const o = node('option'); o.value = v; list.append(o); }
+      f.append(list);
+      add('tip'); field(f,'별칭, 한 줄에 하나 (선택)','aliases',p?.aliases.join('\n'));
+      f.append(box('p','help','아래 정보는 길찾기와 중국어로 보여주기에 써요. 모르면 비워 두고 나중에 채우세요.'));
+      add('cn'); add('address','중국어 주소 (선택)');
+      const pair = box('div','pair');
+      for (const [k,t] of [['lon','경도 (선택)'],['lat','위도 (선택)']]) field(pair,t,k,p?.[k] ?? '').inputMode = 'decimal';
+      f.append(pair,box('p','help','고덕지도에서 직접 확인한 GCJ-02 좌표만 적으세요.'));
+      buttons(f);
+    }
+    function visitForm(p, e) {
+      const before = again();
+      let answer = e && Object.hasOwn(before, e.id) ? before[e.id] : null;
+      // 답을 먼저 적고 기록을 저장한다. 기록 저장이 실패하면 답도 되돌린다.
+      async function store(id, value, write) {
+        const items = { ...before }; if (value) items[id] = value; else delete items[id];
+        const changed = before[id] !== items[id];
+        if (changed) writeAgain(items);
+        try { await write(); } catch (err) { if (changed) writeAgain(before); throw err; }
+      }
+      const f = form(async fields => {
+        const file = fields.file.files[0];
+        const row = { id: e?.id || newId('visit'), placeId: p.id, photo: file ? await resize(file) : fields.drop?.checked ? '' : e?.photo || '' };
+        for (const k of Object.keys(eFields)) row[k] = fields[k].value.trim();
+        await store(row.id, answer, () => commit(raw, { ...doc, entries: e ? doc.entries.map(v => v.id === e.id ? row : v) : [...doc.entries, row] }));
+        done(row.id);
+      });
+      const intro = box('p','sub'); f.append(intro);
+      if (locked) f.append(box('p','help','이미 공개를 요청한 글은 여기서 고쳐도 바뀌지 않아요.'));
+      const file = field(f,'사진','file'); file.accept = 'image/jpeg,image/png,image/webp';
+      const shot = node('img'); shot.className = 'shot'; shot.alt = '고른 사진'; shot.hidden = !e?.photo; if (e?.photo) shot.src = e.photo;
+      let url; file.onchange = () => { if (url) URL.revokeObjectURL(url); const pick = file.files[0]; url = pick && URL.createObjectURL(pick); shot.hidden = !(url || e?.photo); if (url || e?.photo) shot.src = url || e.photo; };
+      f.append(shot,box('p','help','12MB까지. 줄이면서 위치 정보를 지워요.'));
+      if (e?.photo) field(f,'저장한 사진 빼기','drop').type = 'checkbox';
+      field(f,labels.menu,'menu',e?.menu); field(f,labels.text,'text',e?.text);
+      const ask = node('fieldset'), pair = box('div','choices'); ask.className = 'field'; ask.append(node('legend','또 갈까요?'),pair);
+      for (const [value, caption] of [['yes','또 갈래요'],['no','한 번이면 충분해요']]) {
+        const b = action(pair,caption,() => { answer = answer === value ? null : value; for (const n of pair.children) n.setAttribute('aria-pressed',String(n.dataset.value === answer)); });
+        b.dataset.value = value; b.setAttribute('aria-pressed',String(answer === value));
+      }
+      const more = node('details'); more.append(node('summary','더 적기')); more.open = Boolean(e && (e.price || e.party || e.advice));
+      const date = field(more,labels.date,'date',e ? e.date : today());
+      for (const k of ['price','party','advice']) field(more,labels[k],k,e?.[k]);
+      const say = () => { const [y,m,d] = date.value.split('-'); intro.textContent = `${p.ko}, ${y ? `${y}. ${+m}. ${+d}.` : '날짜 없음'}`; };
+      date.oninput = say; say();
+      more.addEventListener('invalid',() => { more.open = true; },true);
+      f.append(ask,more); buttons(f);
+      if (e) action(f,'기록 삭제',() => {
+        if (locked) return tell('공개를 요청한 기록이에요. 기록의 ‘공개 상태’에서 서버 사본을 먼저 삭제해 주세요.',true);
+        if (!confirm('이 기록과 사진을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return;
+        guard(async () => { await store(e.id, null, () => commit(raw, { ...doc, entries: doc.entries.filter(v => v.id !== e.id) })); done(undefined,'기록을 삭제했어요.'); });
+      },'btn-text btn-danger btn-wide');
+    }
+    function backup() {
+      panel.replaceChildren();
+      const state = backupState();
+      panel.append(box('p','sub',!state.total ? '아직 백업할 기록이 없어요.' : state.pending ? `백업하지 않은 기록이 ${state.pending}건 있어요.` : `${new Date(state.at).toLocaleDateString('ko-KR', { dateStyle: 'long' })}에 모두 백업했어요.`));
+      action(panel,'백업 내려받기', () => guard(() => {
+        const owner = parse(read()), items = choices(), more = again(), beds = stays();
+        const url = URL.createObjectURL(new Blob([JSON.stringify({ format: BACKUP, owner, choices: { format: CHOICES, items }, again: { format: AGAIN, items: more }, stays: { format: STAYS, items: beds } })], { type: 'application/json' }));
+        try { const a = node('a'); a.href = url; a.download = `china-trip-${today()}.json`; a.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 30000); }
+        markSaved(prints(owner, items, more, beds), Date.now()); notify(); backup(); tell('백업 파일을 내려받았어요. 안전한 곳에 옮겨 두세요.');
+      }), 'btn-fill gap');
+      const picker = field(panel,'가져올 백업 파일','file'); picker.accept = '.json,application/json';
+      action(panel,'백업 가져오기', () => guard(async () => {
+        const file = picker.files[0]; check(file && file.size <= LIMIT * 3, '6 MiB 이하의 백업 파일을 고르세요.');
+        const incoming = parseBackup(await file.text());
+        raw = read(); doc = parse(raw); const mine = choices(), told = again(), slept = stays();
+        for (const e of incoming.owner.entries) {
+          check(ownId.test(e.placeId) || seed(e.placeId)?.id === e.placeId, '알 수 없는 기본 장소의 방문 기록이에요.');
+          if (e.photo) { const img = await image(e.photo); check(Math.max(img.naturalWidth,img.naturalHeight) <= EDGE, '백업 사진의 해상도가 너무 커요.'); }
+        }
+        const { result, added } = merge(doc, incoming.owner);
+        const known = id => result.places.some(p => p.id === id) || seed(id)?.id === id;
+        const fresh = Object.entries(incoming.items).filter(([id]) => !Object.hasOwn(mine, id) && known(id)); // 이 기기에서 이미 정한 것은 그대로 둔다.
+        const beds = Object.entries(incoming.beds).filter(([c]) => !Object.hasOwn(slept, c)); // 이미 정한 숙소는 그대로 둔다.
+        const answers = Object.fromEntries(Object.entries(incoming.more).filter(([id]) => !Object.hasOwn(told, id) && result.entries.some(e => e.id === id)));
+        if (Object.keys(answers).length) writeAgain({ ...told, ...answers });
+        try { if (added) await commit(raw, result); } catch (err) { if (Object.keys(answers).length) writeAgain(told); throw err; }
+        if (fresh.length) {
+          try { writeChoices({ ...mine, ...Object.fromEntries(fresh) }); }
+          catch (err) { fail(`방문 기록과 장소 ${added}건은 가져왔지만 가볼 곳은 저장하지 못했어요. ${err.message}`); }
+        }
+        if (beds.length) {
+          try { writeStays({ ...slept, ...Object.fromEntries(beds) }); }
+          catch (err) { fail(`다른 기록은 가져왔지만 숙소는 저장하지 못했어요. ${err.message}`); }
+        }
+        const old = savedState(); markSaved({ ...old.seen, ...prints(incoming.owner, incoming.items, incoming.more, incoming.beds) }, old.at || Date.now()); notify(); backup();
+        const n = (added || fresh.length ? added + fresh.length : Object.keys(answers).length) + beds.length; tell(n ? `${n}건을 추가했어요. 기존 자료는 그대로예요.` : '모두 이미 있는 자료라 바꾸지 않았어요.');
+      }));
+      panel.append(box('p','help after','방문 기록, 사진, ‘또 갈까요?’, 등록한 장소, 가볼 곳과 안 갈 곳, 숙소가 들어가요. 일정과 공개를 요청한 글은 들어가지 않아요. 내용이 서로 다른 기록이 있으면 아무것도 가져오지 않아요.'));
+    }
+    try {
+      raw = read(); doc = parse(raw);
+      if (mode === 'place') placeForm(doc.places.find(p => p.id === place?.id) || null);
+      else if (mode === 'visit') visitForm(place, doc.entries.find(e => e.id === entryId) || null);
+      else backup();
+    } catch (err) { tell(err.message, true); }
+  }
+  window.OwnerGuide = Object.freeze({
+    places: () => parse(read()).places,
+    visits: () => parse(read()).entries,
+    again, choices, choose, stays, setStay, backupState, mount
+  });
+})();

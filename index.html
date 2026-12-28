@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>중국 산책장 · 여행 수첩</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="destinations.js"></script>
+  <script defer src="reviews.js"></script>
+  <script defer src="membership.js"></script>
+  <script defer src="owner.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">본문으로 이동</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <span class="wordmark">중국 산책장</span>
+      <nav class="menu" aria-label="주 메뉴">
+        <button type="button" data-view="find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>찾기</button>
+        <button type="button" data-view="trip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>일정</button>
+        <button type="button" data-view="notes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg>내 수첩</button>
+      </nav>
+      <div class="search" role="search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" aria-label="모든 도시에서 장소 찾기" placeholder="가게 이름이나 동네로 찾기" enterkeyhint="search" autocomplete="off">
+        <button id="query-clear" class="btn-icon" type="button" aria-label="검색어 지우기" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div id="cities" class="cities" role="group" aria-label="여행 도시"></div>
+    </div>
+  </header>
+  <div class="wrap alerts">
+    <p id="network" class="status" role="status"></p>
+    <p id="save-warning" class="status is-error" role="status"></p>
+    <p id="owner-warning" class="status is-error" role="status"></p>
+  </div>
+  <main id="main" class="wrap" tabindex="-1">
+    <section id="find" aria-labelledby="find-title">
+      <h1 id="find-title"></h1>
+      <p id="live" class="visually-hidden" aria-live="polite"></p>
+      <div class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
+      <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="way-open" class="btn-line">가는 법 찾기</button></div>
+      <div id="courses" class="heroes" hidden></div>
+      <div class="split" id="browse"><div id="places"></div><figure id="map" class="map" hidden></figure></div>
+    </section>
+    <section id="trip" hidden>
+      <div class="head trip-head"><h1 id="trip-name"></h1><button type="button" id="trip-more" class="btn-text" aria-haspopup="dialog">더 보기</button></div>
+      <div id="stay" class="stay"></div>
+      <div id="summary" class="summary"></div>
+      <div class="split gap">
+        <div id="route"></div>
+        <figure id="route-map" class="map" hidden></figure>
+      </div>
+    </section>
+    <section id="notes" hidden>
+      <div class="head"><h1>내 수첩</h1><button type="button" id="settings-open" class="btn-text">설정</button></div>
+      <div id="note-tabs" class="pills" role="group" aria-label="수첩 나누기"></div>
+      <div id="note-list"></div>
+      <div id="note-backup"></div>
+    </section>
+    <section id="settings" class="narrow" hidden>
+      <button type="button" class="btn-text back" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>뒤로</button>
+      <h1>설정</h1>
+      <section class="part"><h2>백업</h2><p class="sub">수첩은 이 기기에만 있어요. 기기를 바꾸거나 브라우저 자료를 지우기 전에 내려받으세요.</p><div id="backup-mount"></div></section>
+      <section class="part"><h2>장소 자료</h2><p class="sub">호텔 목록과 다롄, 옌타이의 지도 위치에는 OpenStreetMap 자료를 썼어요. © OpenStreetMap contributors, ODbL</p></section>
+      <section class="part"><h2>계정</h2><p class="sub">로그인하면 일정 사본을 계정에 저장할 수 있어요. 직접 등록한 장소, 방문 기록, 사진은 보내지 않아요.</p><button id="account-open" class="btn-line gap" type="button" aria-haspopup="dialog">로그인 · 계정 관리</button></section>
+    </section>
+    <section id="walk" class="narrow" aria-label="걷기" hidden></section>
+    <section id="course" class="narrow" hidden></section>
+    <section id="way" class="narrow" aria-label="가는 법" hidden></section>
+    <section id="detail" aria-label="장소 정보" hidden></section>
+  </main>
+  <section id="show" class="show" aria-label="중국어로 보여주기" hidden></section>
+  <dialog id="account" aria-labelledby="account-title">
+    <div class="sheet-head"><h2 id="account-title">내 계정</h2><form method="dialog"><button class="btn-icon" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="sheet-body">
+      <p class="sub">로그인하지 않아도 모든 장소를 보고 일정을 담을 수 있어요. 후기는 계정과 연결되지 않아요.</p>
+      <p id="account-status" class="status gap" role="status"></p><div id="account-body"></div>
+    </div>
+  </dialog>
+  <dialog id="owner-editor" aria-labelledby="owner-title">
+    <div class="sheet-head"><h2 id="owner-title"></h2><form method="dialog"><button class="btn-icon" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div id="owner-mount" class="sheet-body"></div>
+  </dialog>
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-head"><h2 id="sheet-title"></h2><button id="close" type="button" class="btn-icon" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="sheet-body" class="sheet-body"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>이 여행 수첩은 자바스크립트를 켜야 사용할 수 있어요.</noscript>
+</body>
+</html>

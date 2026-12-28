@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-labelledby="t">
+  <title id="t">가로수 그늘과 벽돌집이 이어지는 상하이 골목</title>
+  <path fill="#eddfb7" d="M0 0h320v200H0z"/><circle cx="187" cy="60" r="24" fill="#f5bc72"/>
+  <path fill="#d09a75" d="M0 78 89 92v40l-89 24zm320-9-99 25v38l99 28z"/><path fill="#876553" d="m0 67 89 21v6L0 80zm320-8-99 31v5l99-22z"/>
+  <path fill="#66594c" d="m13 94 15 2v21l-15 1zm31 5 11 1v14l-11 1zm25 4 7 1v8h-7zm230-17-13 4v21l13-1zm-28 10-9 2v15l9-2zm-24 7-6 1v10l6-1z"/>
+  <path fill="#98ac87" d="m0 143 142-23h39l139 26v54H0z"/><path fill="#e9cfa1" d="m0 200 147-80h29l144 80z"/>
+  <g fill="#556c54"><path d="m36 174 7-97-30-44 9-3 27 33L66 8l7 3-16 68-4 90zm238 1-7-96-27-49 9-4 23 37 21-52 8 2-21 65 11 99zM95 140l5-56-11-19 5-2 10 15 10-30 5 1-11 40-3 50zm129 2-6-52-14-24 5-2 13 18 8-31 5 1-8 38 6 54z"/></g>
+  <g fill="#437463"><ellipse cx="27" cy="21" rx="68" ry="40"/><ellipse cx="91" cy="15" rx="47" ry="31"/><ellipse cx="286" cy="19" rx="70" ry="39"/></g>
+  <g fill="#84a079"><ellipse cx="101" cy="53" rx="33" ry="17"/><ellipse cx="224" cy="48" rx="31" ry="19"/><ellipse cx="7" cy="45" rx="31" ry="21"/></g>
+  <path d="m69 184 34-10m84-23 20 4m-77 12 22-4" stroke="#c1aa80" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-labelledby="t">
+  <title id="t">대나무 찜기에 담긴 샤오룽바오</title>
+  <path fill="#ae5141" d="M0 0h320v200H0z"/><path fill="#943e38" d="m0 139 320-58v119H0z"/>
+  <g fill="none" stroke="#f8d0a3" stroke-width="3" stroke-linecap="round"><path d="M104 53q-10-10 0-20t0-18m39 28q10-9 2-17m43 19q-9-10 1-19"/></g>
+  <path fill="#cd894e" stroke="#663c30" stroke-width="3" d="M50 98h202v30a101 42 0 0 1-202 0z"/><path d="M51 117c19 49 179 52 200 0" fill="none" stroke="#efb36c" stroke-width="5"/>
+  <ellipse cx="151" cy="98" rx="101" ry="42" fill="#8b5439" stroke="#efb36c" stroke-width="8"/>
+  <defs><g id="bun"><path d="M-28 4q2-9 13-17l11-9 3 3 6-3 8 9Q29-4 28 7C26 22-28 23-28 4z" fill="#fff0c8"/><path d="M-17 5q0-9 13-21M-6 8q-2-12 4-23M7 7q3-10-4-22M18 4q-1-9-11-17" fill="none" stroke="#dfb480" stroke-width="2" stroke-linecap="round"/></g></defs>
+  <use href="#bun" x="147" y="77"/><use href="#bun" x="100" y="96"/><use href="#bun" x="194" y="95"/><use href="#bun" x="147" y="110"/>
+  <path d="m258 153 51-128m-42 131 50-125" stroke="#59362d" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,10 @@
+# 다른 곳에서 받은 디자인 참고 자료
+ridi.md
+
+# 자동으로 생기는 것
+node_modules/
+.vercel/
+.playwright-mcp/
+.env*
+*.sqlite*
+.claude/settings.local.json
