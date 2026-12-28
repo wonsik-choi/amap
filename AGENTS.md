@@ -57,7 +57,8 @@
 | `owner.js` | 내 기록, 등록한 장소, 가볼 곳, 숙소의 저장과 백업(`china.fieldnotes.backup.v4`) |
 | `hello.js` | 처음 온 사람인지와 이미 본 안내를 기억(`china.fieldnotes.hello.v1`), 도시별 예시 장소, 다른 앱 안에서 열렸는지 확인. 화면은 `app.js`가 그린다 |
 | `cola.js` | 제로콜라 한 잔 사 주기(후원)의 문구, 캔 그림, 송금 링크(`LINK`). 링크가 비어 있으면 로컬 데모에서만 보인다 |
-| `map.js` | 앱 안의 간단한 지도 그림 |
+| `map.js` | 앱 안의 간단한 약도 그림 |
+| `terrain.js` | 약도 바탕의 강, 바다, 공원, 큰길, 지하철(OpenStreetMap, GCJ-02로 바꿈). 지금은 상하이만 있고, 없는 도시는 격자로 그린다 |
 | `reviews.js`, `membership.js` | 후기와 계정. 로컬 서버가 있을 때만 동작 |
 | `reports.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |
 | `data.js`, `destinations.js` | 상하이 / 다롄·옌타이의 장소, 코스, 역·공항(`HUBS`), 호텔(`HOTELS`) |
