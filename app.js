@@ -1111,18 +1111,26 @@
   function renderNear() {
     const box = $('near'), o = originOf(), held = box.contains(document.activeElement) && document.activeElement.dataset, now = Date.now(), month = Near.monthAt(now), nowSlot = Near.slotAt(now), time = slot || nowSlot;
     const back = held && (held.at ? `[data-at="${held.at}"]` : held.id && `[data-id="${CSS.escape(held.id)}"]`), tag = (b,name) => { b.dataset.at = name; return b; };
-    const again = () => { if (base === 'near') paintNear(); }, me = cls => { const b = tag(button(locating ? '위치를 찾고 있어요' : o?.me ? '내 위치 다시 찾기' : '내 위치로 찾기',() => findMe(again),cls),'me'); b.disabled = locating; return b; };
+    const again = () => { if (base === 'near') paintNear(); }, me = cls => { const b = tag(button('',() => findMe(again),cls),'me'); if (o) b.innerHTML = svg('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/>'); b.append(o ? locating ? '찾는 중' : o.me ? '다시 찾기' : '내 위치로' : locating ? '위치를 찾고 있어요' : '내 위치로 찾기'); if (o) b.setAttribute('aria-label',o.me ? '내 위치 다시 찾기' : '내 위치로 찾기'); if (locating) b.setAttribute('aria-disabled','true'); return b; };
     const other = tag(button('기준 바꾸기',() => pickOrigin(again),'btn-line'),'other'), top = el('div',null,'near-from'), why = el('p',lostWhy,'error'); why.setAttribute('role','alert'); why.hidden = !lostWhy;
-    const head = el('div',null,'head'), quick = el('div',null,'near-quick'); quick.append(tag(button('첫날 준비',() => go('/first'),'btn-line btn-big'),'first'),tag(button('뭐 먹지?',() => go('/eat'),'btn-line btn-big'),'eat'),tag(button('택시 답장',() => go('/talk/reply'),'btn-line btn-big'),'reply')); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head,quick);
-    const finish = () => { if (back) box.querySelector(back)?.focus({ preventScroll:true }); markRows(); };
+    // 첫날 준비는 숙소를 등록할 때까지만 맨 앞에 둔다. 그 뒤에는 화면 맨 아래에 있다.
+    const quick = el('div',null,'near-quick'), settled = Boolean(stayOf(city));
+    const tile = (at,text,path,to) => { const b = tag(button('',() => go(to),'btn-line'),at); b.innerHTML = svg(path); b.append(text); quick.append(b); };
+    if (!settled) tile('first','첫날 준비',ICONS['숙소'],'/first');
+    tile('eat','뭐 먹지?',ICONS['식당'],'/eat'); tile('talk','자주 쓰는 말','<path d="M4 5h16v11h-9l-4.500 4V16H4zM8 9h8M8 12h5"/>','/talk'); tile('reply','택시 답장','<path d="M4 17v-5l2-5.500h12l2 5.500v5zM4 12h16M6.500 17v2M17.500 17v2M7.500 14.500h1.500M15 14.500h1.500"/>','/talk/reply');
+    box.replaceChildren(el('h1','지금 여기'),quick);
+    const finish = () => {
+      if (settled) { const ul = el('ul',null,'items near-last'); ul.append(goRow(tag(button('',() => go('/first')),'first'),'첫날 준비 다시 보기')); box.append(ul); }
+      if (back) box.querySelector(back)?.focus({ preventScroll:true }); markRows(); };
     if (!o) {
       other.textContent = '숙소나 장소로 보기';
       top.append(el('p',`${cities.get(city)}에서 가까운 식당, 카페, 명소를 지금 시간에 맞춰 보여 줘요.`),stack(me('btn-fill btn-big'),other),why,el('p','내 위치는 누를 때만 읽고, 저장하거나 보내지 않아요.','sub after')); other.classList.add('btn-big');
       box.append(top); return finish();
     }
-    const old = o.me ? Math.floor((now - o.at) / 60000) : 0, acts = el('div',null,'choices');
-    acts.append(me(o.me && old < 10 ? 'btn-line' : 'btn-fill'),other);
-    top.append(el('p',`${originName(o)} 기준`,'near-name'),el('p',o.me ? [old < 1 ? '방금 찾은 위치예요.' : `${old < 60 ? `${old}분` : `${Math.floor(old / 60)}시간`} 전 위치예요.`,o.rough > 300 && `${far(o.rough / 1000)}쯤 어긋날 수 있어요.`].filter(Boolean).join(' ') : o.stay ? o.ko : where(o),'sub'),acts,why); box.append(top);
+    // 위치가 오래됐을 때만 다시 찾기를 채운다.
+    const old = o.me ? Math.floor((now - o.at) / 60000) : 0, acts = el('div',null,'near-base'), named = el('span',`기준: ${o.stay ? o.ko : originName(o)}`);
+    other.replaceChildren(named); other.insertAdjacentHTML('beforeend',svg('<path d="m6 9 6 6 6-6"/>')); other.setAttribute('aria-label',`${named.textContent}, 기준 바꾸기`); acts.append(other,me(o.me && old >= 10 ? 'btn-fill' : 'btn-line'));
+    top.append(acts); if (o.me) top.append(el('p',[old < 1 ? '방금 찾은 위치예요.' : `${old < 60 ? `${old}분` : `${Math.floor(old / 60)}시간`} 전 위치예요.`,o.rough > 300 && `${far(o.rough / 1000)}쯤 어긋날 수 있어요.`].filter(Boolean).join(' '),'sub after')); top.append(why); box.append(top);
     const pool = byKm([...places.filter(p => cityOf(p) === city),...personal.filter(p => cityOf(p) === city)],o).filter(r => choice(r.p)?.state !== 'skip'), been = r => visitsOf(r.p).length > 0, shown = new Set();
     const line = r => {
       const a = roadTo(r.p,o); shown.add(r.p.id);
