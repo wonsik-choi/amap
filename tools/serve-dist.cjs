@@ -3,7 +3,7 @@
 // npm install을 했으면 별점과 제보도 된다. 메모리에 띄운 시험용 Postgres를 쓰며, 끄면 지워진다. 운영자 비밀번호는 환경 변수 DESK_PASSWORD로 준다.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '../dist'), port = Number(process.argv[2] || 8828);
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.woff2':'font/woff2', '.webmanifest':'application/manifest+json', '.txt':'text/plain; charset=utf-8' };
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.webmanifest':'application/manifest+json', '.txt':'text/plain; charset=utf-8' };
 let online;
 async function api(req, res) {
   if (!online) return res.writeHead(404).end();

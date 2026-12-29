@@ -524,3 +524,11 @@ details[open] > summary::before { rotate: 45deg; }
 .dishes span { display: block; }
 .dishes .price { color: var(--text); }
 .dishes button { flex: none; }
+
+/* 장소 사진 (photos.js) */
+.place-photo { margin: var(--s-16) 0; }
+.place-photo[hidden] { display: none; }
+.place-photo img { display: block; width: 100%; height: auto; max-height: 320px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-cover); background: var(--line); }
+.place-photo .is-tall { aspect-ratio: 4 / 5; max-height: 440px; object-position: 50% 30%; }
+.place-photo figcaption { margin-top: var(--s-4); font: var(--type-sub); color: var(--text-sub); overflow-wrap: anywhere; }
+.place-photo a { color: inherit; }

@@ -23,8 +23,8 @@ function deskPassword() {
   return fs.readFileSync(f,'utf8').trim();
 }
 const reports = createReports({store,places,hotels,password:deskPassword()});
-const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','terrain.js','reviews.js','report-rules.js','reports.js','ratings.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
-const mime = {'.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','reviews.js','report-rules.js','reports.js','ratings.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const mime = {'.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const idRE = /^[a-f0-9]{32}$/;
 const placeRE = /^[\p{L}\p{N}_-]{1,80}$/u;
 const fail = status => { throw Object.assign(new Error(), {status}); };
@@ -106,7 +106,7 @@ async function handle(req,res) {
       return send(200,Buffer.from(r.photo.split(',')[1],'base64'),'image/png');
     }
     const name=p==='/'?'index.html':p.slice(1);
-    if(!assets.has(name) && !/^assets\/[A-Za-z0-9_-]+\.(?:svg|woff2)$/.test(name)) fail(404);
+    if(!assets.has(name) && !/^assets\/[A-Za-z0-9_-]+\.(?:svg|woff2)$/.test(name) && !/^photos\/[a-f0-9]{10}\.webp$/.test(name)) fail(404);
     const f=path.join(root,name); if(!fs.existsSync(f) || fs.realpathSync(f)!==f || !fs.statSync(f).isFile()) fail(404);
     return send(200,fs.readFileSync(f),mime[path.extname(name)]);
   }

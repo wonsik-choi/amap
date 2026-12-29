@@ -60,3 +60,17 @@ test('모든 장소에 자세한 설명이 있고, 한자는 메뉴의 중국어
   }
   for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/details\.js[\s\S]*details2\.js/,f);
 });
+
+test('장소 사진은 있는 장소의 것이고, 파일과 찍은 사람과 이용 조건이 모두 있다', () => {
+  vm.runInNewContext(fs.readFileSync(path.join(root,'photos.js'),'utf8'),{ window:w },{ filename:'photos.js' });
+  const ids = new Set(w.PLACES.map(p => p.id)), used = new Set(), files = fs.readdirSync(path.join(root,'photos'));
+  for (const [id,[file,width,height,by,license,page,year]] of Object.entries(w.PHOTOS)) {
+    assert.ok(ids.has(id),id); used.add(file + '.webp'); assert.match(file,/^[a-f0-9]{10}$/,id);
+    assert.ok(width >= 300 && width <= 720 && height > 100,`${id} ${width}x${height}`);
+    assert.ok(by.length > 0 && by.length <= 60,id); assert.match(license,/^(CC BY(-SA)? [1-4]\.\d( [a-z]+)?|CC0|퍼블릭 도메인)$/,id); // 비상업용(NC)이나 변경 금지(ND)는 쓰지 않는다.
+    assert.match(page,/\.(jpe?g|png|webp)$/i,id); assert.ok(year === 0 || (year > 1990 && year < 2100),id);
+  }
+  assert.equal([...used].sort().join(),files.sort().join());
+  for (const f of files) assert.ok(fs.statSync(path.join(root,'photos',f)).size < 160_000,f);
+  for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/photos\.js/,f);
+});

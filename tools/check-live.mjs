@@ -15,7 +15,8 @@ let files = fs.readdirSync(dist, { recursive:true }).filter(f => fs.statSync(pat
 const total = files.length;
 for (let i = 0; i < 4 && files.length; i++) {
   if (i) await wait(4000);
-  const same = await Promise.all(files.map(async f => { const r = await get(f); return r.status === 200 && lf(Buffer.from(await r.arrayBuffer())).equals(lf(fs.readFileSync(path.join(dist, f)))); }));
+  const same = []; // 사진이 많아 24개씩 받는다.
+  for (let k = 0; k < files.length; k += 24) same.push(...await Promise.all(files.slice(k, k + 24).map(async f => { const r = await get(f); return r.status === 200 && lf(Buffer.from(await r.arrayBuffer())).equals(lf(fs.readFileSync(path.join(dist, f)))); })));
   files = files.filter((_, i) => !same[i]);
 }
 console.log(`파일 ${total}개 중 ${total - files.length}개가 같아요.`, files.length ? '다른 파일: ' + files.join(', ') : '');

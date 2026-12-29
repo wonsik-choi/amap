@@ -556,6 +556,15 @@
     if (more.fee || more.open || more.menu.some(m => m.price)) out.push(el('p','값과 시간은 2026년 12월에 찾아본 방문기와 여행 안내에서 옮겼어요. 바뀌었을 수 있어요.','sub after'));
     return out;
   }
+  // 장소 사진(photos.js). 받지 못하면 자리째 숨긴다.
+  function photoOf(p) {
+    const shot = window.PHOTOS && Object.hasOwn(window.PHOTOS,p.id) && window.PHOTOS[p.id]; if (!shot) return [];
+    const [file,width,height,by,license,page,year] = shot, box = el('figure',null,'place-photo'), img = el('img'), note = el('figcaption'), link = el('a',`${by}, ${license}`);
+    img.src = `photos/${file}.webp`; img.width = width; img.height = height; img.alt = `${p.ko} 사진`; img.decoding = 'async'; img.onerror = () => { box.hidden = true; };
+    if (height > width) img.className = 'is-tall';
+    link.href = 'https://commons.wikimedia.org/wiki/File:' + page; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    note.append(`${year ? `${year}년 ` : ''}사진: `,link); box.append(img,note); return [box];
+  }
   function renderDetail(place) {
     let p = place;
     const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), reports = el('section',null,'part'), ratings = el('section',null,'part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
@@ -615,7 +624,7 @@
     const content = el('div',null,'detail-body');
     if (landed === place.id) { const intro = el('p',null,'landed'); intro.append(el('span','중국여행 장소를 한국어로 찾는 앱, 고답이'),button('다른 곳도 보기',() => go('/find'),'btn-text')); content.append(intro); }
     const rate = !isMine(p) && window.Ratings?.usable;
-    content.append(info,paths,about,...(rate ? [ratings] : []),...(report ? [reports] : []),records,...(reviews ? [others] : []));
+    content.append(info,...photoOf(p),paths,about,...(rate ? [ratings] : []),...(report ? [reports] : []),records,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
     warn.hidden = score.hidden = true;
     if (rate) window.Ratings.mount(ratings,{ place:p, city:cityOf(p), score, openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
