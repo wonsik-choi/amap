@@ -1,0 +1,36 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8');
+function open(init) {
+  const m = new Map(Object.entries(init || {})), localStorage = { getItem:k => m.has(k) ? m.get(k) : null, setItem:(k,v) => m.set(k,v), removeItem:k => m.delete(k) };
+  const window = { localStorage, addEventListener() {}, dispatchEvent() {} };
+  vm.runInNewContext(code,{ window, crypto:globalThis.crypto, Event:class {} },{ filename:'owner.js' });
+  return { guide:window.OwnerGuide, get:k => JSON.parse(m.get(k)) };
+}
+const plain = v => JSON.parse(JSON.stringify(v));
+const owner = { format:'china.fieldnotes.owner.v1', places:[], entries:[] }, items = { bund:{ state:'want', why:'', at:1 } };
+const choices = { format:'china.fieldnotes.choices.v1', items }, again = { format:'china.fieldnotes.again.v1', items:{} }, stays = { format:'china.fieldnotes.stays.v1', items:{} };
+const trip = { title:'첫날', ids:['a','b'], out:true }, trips = { format:'china.fieldnotes.trips.v1', items:{ weihai:[trip] } };
+const KEY = 'weihai.fieldnotes.itineraries.v1';
+
+test('새 백업과 예전 네 형식을 모두 읽는다', () => {
+  const { guide } = open(), read = doc => plain(guide.parseBackup(JSON.stringify(doc)));
+  assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{} });
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v2', owner, choices }).items,items);
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v3', owner, choices, again }).items,items);
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v4', owner, choices, again, stays }).plans,{});
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips }).plans,{ weihai:[trip] });
+  assert.throws(() => read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips:{ ...trips, items:{ paris:[trip] } } }));
+});
+test('일정도 백업할 것으로 센다. 빈 일정은 세지 않는다', () => {
+  assert.equal(open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }).guide.backupState().pending,0);
+  assert.equal(open({ [KEY]:JSON.stringify({ trips:[trip], active:0 }) }).guide.backupState().pending,1);
+});
+test('가져온 일정은 기존 일정 뒤에 더하고, 두 번 가져와도 늘지 않는다', () => {
+  const mine = { title:'첫날', ids:['c'] }, { guide, get } = open({ [KEY]:JSON.stringify({ trips:[mine], active:0 }) });
+  const add = guide.newTrips({ weihai:[mine] },{ weihai:[trip] }); guide.addTrips(add);
+  assert.deepEqual(get(KEY),{ trips:[mine,{ ...trip, title:'첫날 (백업)' }], active:0 });
+  assert.deepEqual(plain(guide.newTrips({ weihai:get(KEY).trips },{ weihai:[trip] })),{});
+  const blank = open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }); blank.guide.addTrips({ weihai:[trip] });
+  assert.deepEqual(blank.get(KEY).trips,[trip]);
+});

@@ -65,9 +65,9 @@
   function tripsOf(code) {
     let state = sessions.get(code);
     if (state) return state;
-    state = { trips:[blank()], active:0, canSave:true };
+    state = { trips:[blank()], active:0, canSave:true, raw:undefined };
     try {
-      const raw = localStorage.getItem(key(code));
+      const raw = state.raw = localStorage.getItem(key(code));
       if (raw !== null) {
         const s = JSON.parse(raw);
         if (!Array.isArray(s.trips) || !s.trips.length || !s.trips.every(readable)) throw Error();
@@ -81,12 +81,36 @@
   const inTrip = p => current(cityOf(p)).ids.includes(p.id);
   function notice(text) { clearTimeout(timer); const n = $('toast'); (document.querySelector('dialog[open]') || document.body).append(n); n.textContent = text; timer = setTimeout(() => n.textContent = '', 3500); }
   function save(text, code = city) {
-    const { trips, active, canSave } = tripsOf(code);
-    try { if (!canSave) throw Error(); localStorage.setItem(key(code), JSON.stringify({ trips,active })); $('save-warning').textContent = ''; if(text) notice(text); }
+    const state = tripsOf(code), { trips, active, canSave } = state;
+    try {
+      if (!canSave) throw Error();
+      // 다른 창에서 그사이 바꾼 일정을 덮어쓰지 않는다.
+      if (localStorage.getItem(key(code)) !== state.raw) { tripsChanged(); notice('다른 창에서 바꾼 일정을 불러왔어요. 방금 한 일은 한 번 더 해 주세요.'); return false; }
+      const raw = JSON.stringify({ trips,active }); localStorage.setItem(key(code),raw); state.raw = raw; $('save-warning').textContent = ''; if(text) notice(text);
+    }
     catch { $('save-warning').textContent = '일정을 이 기기에 저장하지 못했어요. 창을 닫으면 바뀐 내용이 사라지니 공유로 사본을 보관하세요.'; notice('일정을 저장하지 못했어요.'); }
   }
+  // 저장된 것이 이 창이 아는 것과 다르면 다시 읽는다. 보던 일정은 그대로 둔다. 바뀐 것이 있으면 true.
+  function syncTrips() {
+    let changed = loadWalks();
+    for (const [code,old] of [...sessions]) {
+      let raw; try { raw = localStorage.getItem(key(code)); } catch { continue; }
+      if (raw === old.raw) continue;
+      sessions.delete(code); const now = tripsOf(code); changed = true;
+      if (now.trips[old.active]?.title === old.trips[old.active]?.title) now.active = old.active;
+    }
+    return changed;
+  }
+  function tripsChanged() {
+    if (!syncTrips()) return;
+    renderTrip(); openPlace?.paint(); if (base === 'notes') renderNotes(noteTab);
+    if (here.name === 'walk') { if (current().ids.some(find)) renderWalk(); else go('/trip',true); }
+  }
+  window.addEventListener('storage',e => { if (e.key === null || e.key === WALK || e.key.endsWith('.fieldnotes.itineraries.v1')) tripsChanged(); });
+  // 뒤에 있던 창은 알림을 놓칠 수 있어 다시 보일 때도 확인한다.
+  window.addEventListener('pageshow',tripsChanged); document.addEventListener('visibilitychange',() => { if (!document.hidden) tripsChanged(); });
   function addToTrip(p) {
-    const code = cityOf(p), t = current(code);
+    syncTrips(); const code = cityOf(p), t = current(code);
     if (!t.ids.includes(p.id)) t.ids.push(p.id);
     save(`${cities.get(code)} 일정에 담았어요.`,code); if (code === city) renderTrip();
   }
@@ -191,7 +215,7 @@
     route();
   }
   const goBack = () => { if (history.state?.d > 0) history.back(); else go(basePath,true); };
-  const openDetail = p => go('/place/' + p.id, wide.matches && here.name === 'place');
+  const openDetail = p => p.hub ? openWay(p) : go('/place/' + p.id, wide.matches && here.name === 'place');
   const closeDetail = goBack;
   function route() {
     const raw = location.hash;
@@ -205,7 +229,7 @@
     if (s.k === here.k && path === here.path) return;
     const [,name,a,b] = path.split('/'), was = here, wasBase = base;
     let place;
-    if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && [...cities.keys()].map(stayOf).find(s => s?.id === a)); if (!place) return missing(s,path); }
+    if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && (spot(a) || [...cities.keys()].map(stayOf).find(s => s?.id === a))); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
     else if (!['start','find','trip','walk','notes','settings','way'].includes(name) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
@@ -290,6 +314,13 @@
     if (norm(p.cn).includes(q)) return { rank:1, why:'중국어 이름과 일치' };
     return norm(p.address).includes(q) ? { rank:3, why:'중국어 주소와 일치' } : null;
   }
+  // ‘다롄 동방수성’처럼 띄어 쓴 말이 통째로 맞지 않으면 단어가 모두 맞는 곳을 찾는다. 이름에 맞은 단어가 있으면 앞에 둔다.
+  function matchWords(p,q,words) {
+    const whole = match(p,q); if (whole || words.length < 2) return whole;
+    const hits = words.map(w => match(p,w)); if (!hits.every(Boolean)) return null;
+    return { rank:hits.some(h => h.rank < 2) ? 2 : 3, why:hits.find(h => h.why)?.why || '' };
+  }
+  const search = (pool,typed) => { const q = norm(typed), words = typed.trim().split(/\s+/).map(norm).filter(Boolean); return pool.map(p => ({ p, ...matchWords(p,q,words) })).filter(r => r.rank !== undefined); };
   // 숙소는 수가 많아 이름과 주소로만 찾는다. ‘와이탄 호텔’, ‘왕푸징 힐튼’처럼 띄어 쓰면 동네와 이름을 함께 본다.
   const LODGING = /^(호텔|숙소|숙박)$/;
   function matchHotel(p,q,words) {
@@ -313,13 +344,13 @@
     row.dataset.id = p.id; text.append(el('strong',p.ko)); if (line) text.append(rich('span',line,'sub line')); if (note) text.append(el('span',note,'note-line'));
     row.append(catIcon(p),text); li.append(row); if (end) li.append(end); return li;
   }
-  function renderFilters(scope,beds) {
+  function renderFilters(scope,beds,ports) {
     const q = $('query').value.trim();
     const mine = courses.filter(c => cityOf(c) === city && valid(c,city)).length;
     const names = [...new Set(['전체','명소','식당','산책','숙소',filter,...scope.map(p => p.category).filter(Boolean)])];
     const box = $('filters'), focused = box.contains(document.activeElement), left = box.scrollLeft;
     const make = (name,on,fn,n) => { const b = button(name,fn); b.setAttribute('aria-pressed',String(on)); b.append(el('span',String(n))); return b; };
-    box.replaceChildren(...names.map(name => make(name,!showCourses && name === filter,() => { filter = name; if (showCourses) go('/find',true); else renderFind(); },name === '전체' ? scope.length + (q ? beds.length : 0) : scope.filter(p => p.category === name).length + (name === '숙소' ? beds.length : 0))));
+    box.replaceChildren(...names.map(name => make(name,!showCourses && name === filter,() => { filter = name; if (showCourses) go('/find',true); else renderFind(); },name === '전체' ? scope.length + (q ? beds.length + ports : 0) : scope.filter(p => p.category === name).length + (name === '숙소' ? beds.length : 0))));
     if (!q && mine) box.append(make('코스',showCourses,() => go('/find/courses',true),mine));
     box.scrollLeft = left;
     if (focused) box.querySelector('[aria-pressed=true]')?.focus();
@@ -339,11 +370,13 @@
     if (q) showCourses = false;
     const away = r => Number(cityOf(r.p) !== city), beds = q ? findHotels(LODGING.test(q) ? hotelsIn(city) : lodgings,typed).sort((a,b) => away(a) - away(b)) : hotelsIn(city).map(p => ({ p }));
     // 이름이 맞은 곳을 먼저, 그 안에서는 고른 도시를 먼저 보여 준다. 숙소는 같은 순위의 장소 뒤에 둔다. 검색하지 않을 때는 ‘숙소’를 골라야 나온다.
-    const spots = q ? all.map(p => ({ p, ...match(p,q) })).filter(r => r.rank !== undefined) : all.filter(p => cityOf(p) === city).map(p => ({ p }));
-    const found = q ? LODGING.test(q) ? [...beds,...spots] : [...spots,...beds].sort((a,b) => (a.rank > 1) - (b.rank > 1) || away(a) - away(b) || a.rank - b.rank) : filter === '숙소' ? [...spots.filter(r => r.p.category === '숙소'),...beds] : spots;
+    const spots = q ? search(all,typed) : all.filter(p => cityOf(p) === city).map(p => ({ p }));
+    // 역과 공항은 검색할 때만 나온다. 누르면 가는 법이 열린다.
+    const ports = q && !LODGING.test(q) ? search(hubs.filter(h => !sameAsPlace(h)),typed) : [], named = r => r.rank < 2;
+    const found = q ? LODGING.test(q) ? [...beds,...spots] : [...ports.filter(named),...spots,...beds,...ports.filter(r => !named(r))].sort((a,b) => (a.rank > 1) - (b.rank > 1) || away(a) - away(b) || a.rank - b.rank) : filter === '숙소' ? [...spots.filter(r => r.p.category === '숙소'),...beds] : spots;
     // 고른 분류에 맞는 결과가 없으면 막다른 화면 대신 전체를 보여 준다.
     if (q && found.length && !found.some(r => r.p.category === filter)) filter = '전체';
-    renderFilters(spots.map(r => r.p),beds.map(r => r.p));
+    renderFilters(spots.map(r => r.p),beds.map(r => r.p),ports.length);
     let rows = found.filter(r => filter === '전체' || r.p.category === filter);
     const areas = byArea(rows), split = !q && !showCourses && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
@@ -362,7 +395,7 @@
     if (showCourses) renderCourses();
     const box = $('places'), held = box.contains(document.activeElement) && (document.activeElement.dataset.keep ? ['keep',document.activeElement.dataset.keep] : ['id',document.activeElement.dataset.id]); box.replaceChildren();
     if (q) {
-      const ul = el('ul',null,'items'); ul.append(...rows.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''), note:[why,status(p)].filter(Boolean).join('. '), end:keepButton(p) }))); box.append(ul);
+      const ul = el('ul',null,'items'); ul.append(...rows.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''), note:[why,p.hub && '누르면 가는 법이 열려요',status(p)].filter(Boolean).join('. '), end:p.hub ? null : keepButton(p) }))); box.append(ul);
       if (rows.length) { const more = el('div',null,'more'); more.append(el('p','찾는 곳이 없나요?','sub'),button(`‘${typed}’ 등록하기`,() => register(typed),'btn-text')); box.append(more); }
     } else {
       // 걸어 다니기 좋게 동네로 묶는다. 순서는 자료에 나온 순서다.
@@ -410,8 +443,9 @@
   });
   function editor(title, options) {
     $('owner-title').textContent = title; $('owner-editor').showModal(); $('owner-editor').scrollTop = 0;
-    const { after, ...rest } = options;
-    window.OwnerGuide.mount($('owner-mount'),{ city, resolvePlace:id => byId.get(id), ...rest, done(id, message) { $('owner-editor').close(); if (message) notice(message); if (id) { notice('이 기기에 저장했어요.'); after?.(id); } } });
+    const { after, ...rest } = options, draft = options.mode === 'visit' && (options.entryId || options.place.id); let ended = false;
+    $('owner-editor').onclose = () => { openPlace?.paint(); if (!ended && draft && window.OwnerGuide.hasDraft(draft)) notice('쓰던 기록은 남겨 뒀어요. 다시 열면 이어서 쓸 수 있어요.'); };
+    window.OwnerGuide.mount($('owner-mount'),{ city, resolvePlace:id => byId.get(id), ...rest, done(id, message) { ended = true; $('owner-editor').close(); if (message) notice(message); if (id) { notice('이 기기에 저장했어요.'); after?.(id); } } });
   }
   function register(typed = '', then = p => go('/place/' + p.id)) {
     const han = /\p{Script=Han}/u.test(typed) && !/\p{Script=Hangul}/u.test(typed);
@@ -534,12 +568,14 @@
       records.replaceChildren(head);
       if (mine.length) records.append(visitCard(p,mine[0])); else records.append(el('p','아직 다녀온 기록이 없어요.','none'));
       if (mine.length > 1) { const more = el('details'); more.open = kept; more.append(el('summary',`이전 기록 ${mine.length-1}건`),...mine.slice(1).map(v => visitCard(p,v))); records.append(more); }
-      records.append(button('기록 쓰기',() => writeVisit(p),'btn-line'));
+      records.append(button(window.OwnerGuide.hasDraft(p.id) ? '쓰던 기록 이어 쓰기' : '기록 쓰기',() => writeVisit(p),'btn-line'));
       about.replaceChildren(); paintPaths();
-      if (advice(p)) { const s = el('section',null,'part'); s.append(el('h2','장소 설명'),rich('p',advice(p),'pre')); if (coords(p)) s.append(el('p','지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.','sub after')); about.append(s); }
+      if (advice(p)) { const s = el('section',null,'part'); s.append(el('h2','장소 설명'),rich('p',advice(p),'pre')); if (coords(p) || !isMine(p)) s.append(el('p',coords(p) ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after')); about.append(s); }
       const local = p.cn || p.address, tell = () => button('중국어로 보여주기',() => go('/show/' + p.id),(coords(p) || p.cn ? 'btn-line' : 'btn-fill') + ' btn-big');
-      dock.replaceChildren(...[local && tell(),coords(p) ? amap(p,'길찾기','btn-fill btn-big') : p.cn && amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'),!local && !coords(p) && button('주소와 위치 채우기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-fill btn-big')].filter(Boolean));
-      if (!coords(p) && local) dock.prepend(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : '지도 위치가 없어 길찾기를 열 수 없어요.','sub'));
+      const port = gate(p);
+      dock.replaceChildren(...[local && tell(),port ? amap(port,'배 타는 곳 길찾기','btn-fill btn-big') : coords(p) ? amap(p,'길찾기','btn-fill btn-big') : p.cn && amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'),!local && !coords(p) && button('주소와 위치 채우기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-fill btn-big')].filter(Boolean));
+      if (port) dock.prepend(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub'));
+      else if (!coords(p) && local) dock.prepend(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : '지도 위치가 없어 길찾기를 열 수 없어요.','sub'));
     }
     function paintPaths() {
       paths.replaceChildren(); const bed = stayOf(cityOf(p));
@@ -548,12 +584,12 @@
         paths.append(mine ? el('p','내 숙소로 등록한 곳이에요.','sub paths-note') : button(bed ? '내 숙소를 여기로 바꾸기' : '내 숙소로 등록',() => useStay(cityOf(p),p,() => { paintPaths(); $('detail').focus({ preventScroll:true }); }),'btn-line btn-big btn-wide gap'));
         if (mine) return;
       }
-      if (!coords(p)) return;
-      const pair = el('div',null,'choices'), km = bed && distance(bed,p);
-      const from = bed ? amap(p,p.hotel ? '내 숙소에서 가는 길' : '숙소에서 가는 길','btn-line',{ from:bed }) : button('숙소에서 가는 길',() => pickStay(cityOf(p),() => { paintPaths(); paths.querySelector('a')?.focus({ preventScroll:true }); }),'btn-line');
+      const port = gate(p), to = port || p; if (!coords(to)) return;
+      const pair = el('div',null,'choices'), km = bed && distance(bed,to);
+      const from = bed ? amap(to,port ? '숙소에서 배 타는 곳' : p.hotel ? '내 숙소에서 가는 길' : '숙소에서 가는 길','btn-line',{ from:bed }) : button('숙소에서 가는 길',() => pickStay(cityOf(p),() => { paintPaths(); paths.querySelector('a')?.focus({ preventScroll:true }); }),'btn-line');
       if (p.hotel && !bed) { paths.append(button('여기로 가는 법',() => openWay(p),'btn-line btn-wide gap')); return; }
-      pair.append(from,button('다른 곳에서 가는 길',() => openWay(p),'btn-line')); paths.append(pair);
-      paths.append(el('p',bed ? `${bed.ko}${bed.near ? ' 근처' : ''}에서 직선거리 ${far(km)}${km <= NEAR ? `, 걸어서 약 ${walkMinutes(km)}분` : ''}` : '숙소를 한 번 등록하면 바로 길을 찾아요.','sub paths-note'));
+      pair.append(from,button('다른 곳에서 가는 길',() => openWay(to),'btn-line')); paths.append(pair);
+      paths.append(el('p',bed ? `${bed.ko}${bed.near ? ' 근처' : ''}에서 ${port ? '배 타는 곳까지 ' : ''}직선거리 ${far(km)}${km <= NEAR ? `, 걸어서 약 ${walkMinutes(km)}분` : ''}` : '숙소를 한 번 등록하면 바로 길을 찾아요.','sub paths-note'));
     }
     others.append(el('h2','여행자 후기'));
     // 제보가 있으면 후기 칸은 이 기기에 예전 후기가 남은 장소에만 둔다.
@@ -574,7 +610,7 @@
   }
   function renderShow(p) {
     const top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
-    const back = button('',() => history.state?.d > 0 ? history.back() : go(p.stay ? '/trip' : '/place/' + p.id,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
+    const back = button('',() => history.state?.d > 0 ? history.back() : go(p.stay ? '/trip' : p.hub ? '/find' : '/place/' + p.id,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
     top.append(back,el('p','기사나 행인에게 보여 주세요','sub'));
     const [name,branch] = (p.cn || '').split(/[（(]/); 
     if (name) face.append(zh('p',name,'plate-name')); if (branch) face.append(zh('p',branch.replace(/[）)]/,''),'plate-branch'));
@@ -591,7 +627,13 @@
   const MODES = [['car','택시·자동차'],['bus','대중교통'],['walk','걷기'],['ride','자전거']];
   let way = null; // null이면 숙소나 현재 위치에서 출발하는 새 화면으로 시작한다.
   const freshWay = () => ({ from:stayOf(city) || HERE, to:null, mode:null });
+  const sameAsPlace = h => places.some(p => p.cn === h.cn && cityOf(p) === cityOf(h)); // 장소로도 있는 선착장은 찾기에 한 번만 나온다.
   const spot = id => find(id) || hubs.find(h => h.id === id);
+  // 배로만 들어가는 섬의 장소면 배 타는 곳을 돌려준다. 길찾기는 섬이 아니라 그곳으로 연다.
+  const gate = p => { const g = p && window.FERRY && Object.hasOwn(window.FERRY,p.area || '') && spot(window.FERRY[p.area]); return g && cityOf(g) === cityOf(p) ? g : null; };
+  const crosses = (a,b) => Boolean(gate(a)) !== Boolean(gate(b));
+  // 두 곳 사이의 거리. 배로 건너는 구간은 배 타는 곳까지만 센다.
+  const legKm = (a,b) => crosses(a,b) ? distance(gate(a) || a,gate(b) || b) : distance(a,b);
   const far = km => km < .995 ? `${Math.max(10,Math.round(km*100)*10)}m` : `${km.toFixed(1)}km`;
   const NEAR = 1.5; // 이 거리(km)까지는 걷는 시간도 알려 준다.
 
@@ -626,7 +668,7 @@
     const pool = [...personal.filter(p => cityOf(p) === code && coords(p)),...hotelsIn(code)], FIRST = 20;
     const paint = () => {
       const q = norm(input.value).replace(/호텔$/,'') || norm(input.value), ul = el('ul',null,'items'); list.replaceChildren();
-      const hits = q ? [...pool.filter(p => !p.hotel).map(p => ({ p, ...match(p,q) })).filter(r => r.rank !== undefined),...findHotels(hotelsIn(code),input.value.trim().replace(/\s*호텔$/,'') || '호텔')].sort((a,b) => !norm(a.p.ko).includes(norm(input.value)) - !norm(b.p.ko).includes(norm(input.value)) || a.rank - b.rank).map(r => r.p) : pool.slice(0,FIRST);
+      const hits = q ? [...search(pool.filter(p => !p.hotel),input.value),...findHotels(hotelsIn(code),input.value.trim().replace(/\s*호텔$/,'') || '호텔')].sort((a,b) => !norm(a.p.ko).includes(norm(input.value)) - !norm(b.p.ko).includes(norm(input.value)) || a.rank - b.rank).map(r => r.p) : pool.slice(0,FIRST);
       for (const p of hits.slice(0,60)) {
         const li = el('li',null,'item'), row = button('',() => useStay(code,p,after),'place'), text = el('span',null,'names');
         text.append(el('strong',p.ko)); if (p.cn && p.cn !== p.ko) text.append(paren(p.cn,'sub')); const at = p.hotel ? p.area : areaNear(p); if (at) text.append(el('span',at,'sub'));
@@ -665,8 +707,8 @@
   $('way-open').onclick = () => openWay();
   function renderWay() {
     way ||= freshWay();
-    const { from, to } = way, both = from && to && from !== HERE && to !== HERE, km = both ? distance(from,to) : 0;
-    const mode = way.mode || 'car';
+    const { from, to } = way, both = from && to && from !== HERE && to !== HERE, km = both ? legKm(from,to) : 0;
+    const mode = way.mode || 'car', sea = both && crosses(from,to) || from === HERE && mode !== 'walk' && gate(to);
     const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'); back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back);
     const box = el('div',null,'way-box'), ends = el('div',null,'way-ends');
     for (const [side,label] of [['from','출발'],['to','도착']]) {
@@ -674,19 +716,22 @@
       b.append(el('span',label,'way-label'),el('strong',p ? p.ko : `${label}지 고르기`)); if (!p) b.classList.add('is-empty'); ends.append(b);
     }
     const swap = iconButton('출발과 도착 바꾸기','M8 4v15M4.500 15.500 8 19l3.500-3.500M16 20V5M12.500 8.500 16 5l3.500 3.500',() => { way = { ...way, from:to, to:from }; renderWay(); $('way').querySelector('.btn-icon').focus({ preventScroll:true }); });
+    swap.disabled = from === HERE; // 고덕지도 링크는 현재 위치를 도착지로 받지 못한다.
     box.append(ends,swap);
     const modes = el('div',null,'pills way-modes'); modes.setAttribute('role','group'); modes.setAttribute('aria-label','이동 방법');
     for (const [code,name] of MODES) { const b = button(name,() => { way.mode = code; renderWay(); $('way').querySelector('.way-modes [aria-pressed=true]').focus({ preventScroll:true }); }); b.setAttribute('aria-pressed',String(code === mode)); modes.append(b); }
     const info = el('div',null,'way-info');
     if (both) info.append(el('strong',`직선거리 ${far(km)}`),el('p',mode === 'walk' ? `걸어서 약 ${walkMinutes(km)}분 걸려요. 실제 길은 더 길 수 있어요.` : `걸리는 시간과 길은 고덕지도에서 확인하세요.${km <= NEAR ? ` 걸으면 약 ${walkMinutes(km)}분이에요.` : ''}`,'sub'));
-    if (from === HERE || to === HERE) info.append(el('p','현재 위치는 휴대폰의 고덕지도가 찾아요. PC에서는 출발지를 골라 주세요.','sub'));
+    if (sea) info.append(el('p',gate(to) ? `배로만 들어가는 섬이에요. ‘${gate(to).ko}’까지 길을 찾아요.` : `섬에서 배로 나온 뒤 ‘${gate(from).ko}’에서 길을 찾아요.`,'sub'));
+    if (from === HERE) info.append(el('p','현재 위치는 휴대폰의 고덕지도가 찾아요. PC에서는 출발지를 골라 주세요.','sub'));
     for (const p of [from,to]) if (p?.near) info.append(el('p',`${p.ko}의 위치는 ${spot(p.near)?.ko || '가까운 장소'} 근처로 셈해요.`,'sub'));
     if (mode === 'ride') info.append(el('p','자전거 길찾기는 휴대폰에서만 열려요.','sub'));
     const dock = el('div',null,'dock');
     if (from && to) {
       // 고덕지도는 비어 있는 쪽을 현재 위치로 본다.
-      if ((find(to.id) || to.stay) && (to.cn || to.address)) dock.append(button('도착지 중국어로',() => go('/show/' + to.id),'btn-line btn-big'));
-      dock.append(amap(to,'고덕지도로 보기','btn-fill btn-big',{ from:from === HERE ? null : from, mode }));
+      if (to.cn || to.address) dock.append(button('도착지 중국어로',() => go('/show/' + to.id),'btn-line btn-big'));
+      const start = sea && gate(from) || from, end = sea && gate(to) || to;
+      if (start.id !== end.id) dock.append(amap(end,'고덕지도로 보기','btn-fill btn-big',{ from:start === HERE ? null : start, mode }));
     } else dock.append(button(`${to ? '출발' : '도착'}지 고르기`,() => pickEnd(to ? 'from' : 'to'),'btn-fill btn-big'));
     $('way').tabIndex = -1; $('way').replaceChildren(top,el('h1','가는 법'),el('p',`${cities.get(city)} 안에서 찾아요.`,'sub'),box,modes,info,dock);
   }
@@ -697,6 +742,7 @@
     const pick = p => {
       const same = other && other.id === p.id; // 같은 곳을 고르면 두 곳을 맞바꾼다.
       way = { ...way, [side]:p, ...(same && { [side === 'from' ? 'to' : 'from']:way[side] }) };
+      if (way.to === HERE) way.to = null;
       $('sheet').close(); renderWay(); $('way').querySelector(`[data-side="${side}"]`)?.focus({ preventScroll:true });
     };
     const group = (title,ps) => {
@@ -713,11 +759,11 @@
     const paint = () => {
       const q = norm(input.value), bed = stayOf(city), pool = [...bed ? [bed] : [],...hubs.filter(h => cityOf(h) === city)]; list.replaceChildren();
       if (q) {
-        const hits = [...[...pool,...here.filter(p => !p.hotel)].map(p => ({ p, ...match(p,q) })).filter(r => r.rank !== undefined),...findHotels(hotelsIn(city),input.value)].sort((a,b) => !coords(a.p) - !coords(b.p) || a.rank - b.rank).map(r => r.p);
+        const hits = [...search([...pool,...here.filter(p => !p.hotel)],input.value),...findHotels(hotelsIn(city),input.value)].sort((a,b) => !coords(a.p) - !coords(b.p) || a.rank - b.rank).map(r => r.p);
         group('',hits); if (!hits.length) list.append(el('p',`${cities.get(city)}에서 ‘${input.value.trim()}’에 맞는 곳을 찾지 못했어요.`,'none')); return;
       }
       const usable = here.filter(coords), want = usable.filter(p => choice(p)?.state === 'want'), trip = usable.filter(p => inTrip(p) && !want.includes(p));
-      group('',[HERE,...bed ? [bed] : []]);
+      group('',[...side === 'from' ? [HERE] : [],...bed ? [bed] : []]);
       if (!bed) list.append(button('숙소 등록하기',() => pickStay(city,() => { const s = stayOf(city); if (s) pick(s); }),'btn-line btn-wide gap'));
       group('역, 공항, 여객터미널',pool.filter(p => !p.stay)); group('가볼 곳',want); group('일정에 담은 곳',trip); group('다른 장소',usable.filter(p => !want.includes(p) && !trip.includes(p)));
     };
@@ -775,11 +821,11 @@
     const foot = $('note-backup'); foot.replaceChildren();
     try {
       const s = window.OwnerGuide.backupState();
-      if (s.total) { const b = el('div',null,'keep-box'); b.append(el('p',s.pending ? `백업하지 않은 기록 ${s.pending}건` : `${new Date(s.at).toLocaleDateString('ko-KR',{ dateStyle:'long' })}에 모두 백업했어요`),button(s.pending ? '백업하기' : '설정 보기',() => go('/settings'),'btn-line')); foot.append(b); }
+      if (s.total) { const b = el('div',null,'keep-box'); b.append(el('p',s.pending ? `백업하지 않은 내용 ${s.pending}건` : `${new Date(s.at).toLocaleDateString('ko-KR',{ dateStyle:'long' })}에 모두 백업했어요`),button(s.pending ? '백업하기' : '설정 보기',() => go('/settings'),'btn-line')); foot.append(b); }
     } catch { /* 읽지 못한 자료는 위쪽 안내에서 알린다. */ }
   }
   function refreshAll() {
-    readPersonal(); if (base === 'find') renderFind(); if (base === 'notes') renderNotes(noteTab); if (base === 'trip') renderTrip(); if (here.name === 'walk') renderWalk();
+    readPersonal(); syncTrips(); if (base === 'find') renderFind(); if (base === 'notes') renderNotes(noteTab); if (base === 'trip') renderTrip(); if (here.name === 'walk') renderWalk();
     if (openPlace && find(openPlace.id)) openPlace.paint();
     if (way?.from?.stay) way.from = stayOf(cityOf(way.from)) || HERE;
     if (way?.to?.stay) way.to = stayOf(cityOf(way.to));
@@ -790,7 +836,10 @@
 
   /* 일정. 평소에는 읽기만 하고, 순서와 빼기는 편집을 눌렀을 때만 나온다. */
   function distance(a,b) { const r = Math.PI/180, h = Math.sin((b.lat-a.lat)*r/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2; return 12742*Math.asin(Math.sqrt(Math.min(1,h))); }
-  const walkMinutes = km => Math.ceil(km*15), length = ps => ps.reduce((n,p,i) => n+(i ? distance(ps[i-1],p) : 0),0);
+  const walkMinutes = km => Math.ceil(km*15), length = ps => ps.reduce((n,p,i) => n+(i ? legKm(ps[i-1],p) : 0),0);
+  // 5km가 넘으면 걷는 시간이 뜻이 없어 거리만 알리고 택시를 권한다. 코스와 일정이 같이 쓴다.
+  const FAR = 5, sails = ps => ps.some((p,i) => i && crosses(ps[i-1],p)) ? ', 배 타는 시간은 별도' : '';
+  const summary = ps => { const km = length(ps); return (km > FAR ? `택시로 이동, 직선거리 ${far(km)}` : `걸어서 약 ${walkMinutes(km)}분`) + sails(ps); };
   const lost = id => ({ id, ko:'이 기기에 없는 장소', lost:true });
   let editing = false;
   const editButton = () => $('route').querySelector('.edit');
@@ -812,18 +861,21 @@
     }
     if (ps.every(coords)) {
       const km = length(seq);
-      sum.append(el('strong',seq.length > 1 ? `${seq.length > ps.length ? '숙소와 ' : ''}${ps.length}곳, ${km.toFixed(1)}km, 걸어서 약 ${walkMinutes(km)}분` : '1곳'));
+      sum.append(el('strong',seq.length > 1 ? `${seq.length > ps.length ? '숙소와 ' : ''}${ps.length}곳, ${km > FAR ? '' : `${km.toFixed(1)}km, `}${summary(seq)}` : '1곳'));
       if (seq.length > 1) sum.append(el('p','직선거리로 셈했어요. 실제 길은 더 걸려요.','sub'));
     } else sum.append(el('strong',`${ps.length}곳`),el('p','지도 위치가 없는 장소가 있어 걷는 시간을 셈할 수 없어요.','sub'));
     const done = walkOf().done, went = id => done.some(d => d.id === id);
     if (!editing && known.length) {
-      const n = known.filter(p => went(p.id)).length;
-      sum.append(button(!n ? '걷기 시작' : n < known.length ? '이어서 걷기' : '걸은 결과 보기',() => go('/walk'),'btn-fill btn-big btn-wide'));
+      const n = known.filter(p => went(p.id)).length, far = ps.every(coords) && length(seq) > FAR;
+      sum.append(button(!n ? '걷기 시작' : n < known.length ? '이어서 걷기' : '걸은 결과 보기',() => go('/walk'),`${far ? 'btn-line' : 'btn-fill'} btn-big btn-wide`));
     }
-    const mapped = seq.filter(coords);
-    if (!editing && ps.some(coords) && mapped.length > 1) {
-      const whole = amapRoute(mapped,'전체 경로 길찾기','btn-line btn-big btn-wide'), left = seq.length - mapped.length, note = [];
-      if (whole) sum.append(whole); else { const b = button('전체 경로 길찾기',null,'btn-line btn-big btn-wide'); b.disabled = true; sum.append(b); note.push('경유지가 2곳 이상이면 휴대폰의 고덕지도 앱에서만 열려요. PC에서는 아래 구간별 길찾기를 쓰세요.'); }
+    // 섬의 장소는 배 타는 곳으로 바꾸고, 이어진 같은 곳은 하나로 친다.
+    const mapped = seq.map(p => gate(p) || p).filter((p,i,all) => coords(p) && p !== all[i-1]), blanks = seq.filter(p => !coords(p) && !gate(p)).length;
+    if (!editing && ps.some(p => coords(p) || gate(p)) && mapped.length > 1) {
+      const whole = amapRoute(mapped,'전체 경로 길찾기','btn-line btn-big btn-wide'), left = blanks, note = [], walk = sum.querySelector('button');
+      // 택시로 다닐 일정이면 전체 경로를 먼저 권한다.
+      if (whole && walk?.classList.contains('btn-line')) { whole.classList.replace('btn-line','btn-fill'); walk.before(whole); }
+      else if (whole) sum.append(whole); else { const b = button('전체 경로 길찾기',null,'btn-line btn-big btn-wide'); b.disabled = true; sum.append(b); note.push('경유지가 2곳 이상이면 휴대폰의 고덕지도 앱에서만 열려요. PC에서는 아래 구간별 길찾기를 쓰세요.'); }
       if (left) note.push(`지도 위치가 없는 ${left}곳은 빼고 찾아요.`);
       if (note.length) sum.append(el('p',note.join(' '),'sub'));
     }
@@ -832,7 +884,12 @@
     // 구간. 다음 곳까지의 거리나 시간과 그 구간의 길찾기.
     const gapTo = (p,next) => {
       const gap = el('div',null,'walk'), to = next.stay ? '숙소까지' : '다음 장소까지';
-      if (coords(p) && coords(next)) {
+      const port = crosses(p,next) && (gate(p) || gate(next));
+      if (port) {
+        const out = Boolean(gate(p)), far0 = out ? next : p, there = out ? '배로 나와요' : '배를 타고 들어가요';
+        gap.append(el('span',far0 === port ? there : out ? `${there}. ${port.ko}에서 가요` : `${there}. ${port.ko}까지 가요`));
+        if (far0 !== port && coords(far0)) { const open = out ? amap(next,'길찾기','btn-line btn-small',{ from:port }) : amap(port,'길찾기','btn-line btn-small',{ from:p }); open.setAttribute('aria-label',out ? `${port.ko}에서 ${next.ko}까지 길찾기` : `${p.ko}에서 ${port.ko}까지 길찾기`); gap.append(open); }
+      } else if (coords(p) && coords(next)) {
         const km = distance(p,next), open = amap(next,'길찾기','btn-line btn-small',{ from:p }); open.setAttribute('aria-label',`${p.ko}에서 ${next.ko}까지 길찾기`);
         gap.append(el('span',km <= NEAR ? `${to} 걸어서 약 ${walkMinutes(km)}분` : `${to} 직선거리 ${far(km)}`),open);
       } else if (!coords(next) && next.cn) { const open = amapFind(next,'이름으로 찾기','btn-line btn-small'); open.setAttribute('aria-label',`${next.ko} 고덕지도에서 이름으로 찾기`); gap.append(el('span',`${to} 거리를 알 수 없어요`),open); }
@@ -916,7 +973,7 @@
     const paintAll = () => {
       list.replaceChildren(); const q = norm(input.value);
       if (q) {
-        const hits = [...pool.filter(p => !p.hotel).map(p => ({ p, ...match(p,q) })).filter(r => r.rank !== undefined),...findHotels(hotelsIn(city),input.value)].sort((a,b) => a.rank - b.rank).slice(0,60).map(r => r.p);
+        const hits = [...search(pool.filter(p => !p.hotel),input.value),...findHotels(hotelsIn(city),input.value)].sort((a,b) => a.rank - b.rank).slice(0,60).map(r => r.p);
         group('',hits); if (!hits.length) list.append(el('p',`‘${input.value.trim()}’에 맞는 곳을 찾지 못했어요.`,'none')); return;
       }
       // 이미 담은 곳은 순서 목록에서 보이므로 여기서는 뺀다.
@@ -941,7 +998,7 @@
       if (!title) { name.value = ''; form.reportValidity(); return; }
       $('sheet').close();
       if (fresh) return addTrip({ title, ids:[] });
-      t.title = title; save('이름을 바꿨어요.'); renderTrip();
+      current().title = title; save('이름을 바꿨어요.'); renderTrip();
     };
   }
   function deleteTrip() {
@@ -949,32 +1006,37 @@
     if (!s.canSave) { $('sheet').close(); return save(); } // 저장된 일정을 읽지 못했으면 아무것도 지우지 않는다.
     if (!confirm(`‘${t.title}’ 일정을 삭제할까요? 되돌릴 수 없어요. 장소와 방문 기록은 남아요.`)) return;
     s.trips.splice(at,1); if (!s.trips.length) s.trips.push(blank());
-    s.active = Math.min(at,s.trips.length - 1); editing = false;
+    s.active = Math.min(at,s.trips.length - 1); editing = false; $('sheet').close();
+    if (save('일정을 삭제했어요.') === false) return;
     // 걷기 진행은 일정의 순번으로 찾으므로 뒤쪽 일정의 순번을 하나씩 당긴다.
     const moved = {};
     for (const [k,w] of Object.entries(walks)) { const [code,n] = k.split('/'); if (code !== city || +n < at) moved[k] = w; else if (+n > at) moved[`${code}/${n - 1}`] = w; }
-    walks = moved; $('sheet').close(); storeWalks(); save('일정을 삭제했어요.'); renderTrip(); openPlace?.paint();
+    walks = moved; storeWalks(); renderTrip(); openPlace?.paint();
   }
-  function addTrip(t) { const s = tripsOf(city); s.trips.push(clone(t)); s.active = s.trips.length-1; editing = false; save(t.ids.length ? '새 일정으로 추가했어요.' : '새 일정을 만들었어요.'); renderTrip(); openPlace?.paint(); }
+  function addTrip(t) { syncTrips(); const s = tripsOf(city); s.trips.push(clone(t)); s.active = s.trips.length-1; editing = false; save(t.ids.length ? '새 일정으로 추가했어요.' : '새 일정을 만들었어요.'); renderTrip(); openPlace?.paint(); }
 
   /* 걷기. 다음 한 곳만 보여 준다. 진행은 일정마다 이 기기에 저장하고 위치는 추적하지 않는다. */
   const WALK = 'china.fieldnotes.walk.v1';
-  let walks = {}, walkSave = true;
-  try {
-    const raw = localStorage.getItem(WALK);
-    if (raw !== null) {
+  let walks = {}, walkSave = true, walkRaw;
+  function loadWalks() {
+    let raw; try { raw = localStorage.getItem(WALK); } catch { walkSave = false; return false; }
+    if (raw === walkRaw) return false;
+    walkRaw = raw; walks = {}; walkSave = true;
+    if (raw !== null) try {
       const d = JSON.parse(raw), id = v => typeof v === 'string' && /^[\w-]{1,100}$/.test(v);
       if (d.format !== WALK || !Object.values(d.walks).every(w => Array.isArray(w.done) && w.done.every(x => id(x.id) && /^\d{4}-\d\d-\d\d$/.test(x.date)) && (w.here === null || id(w.here)))) throw Error();
       walks = d.walks;
-    }
-  } catch { walkSave = false; }
+    } catch { walkSave = false; }
+    return true;
+  }
+  loadWalks();
   const walkKey = () => `${city}/${tripsOf(city).active}`;
   const walkOf = () => Object.hasOwn(walks,walkKey()) ? walks[walkKey()] : { done:[], here:null };
   function setWalk(change) {
-    const w = structuredClone(walkOf()); change(w); walks[walkKey()] = w; storeWalks();
+    loadWalks(); const w = structuredClone(walkOf()); change(w); walks[walkKey()] = w; storeWalks();
   }
   function storeWalks() {
-    try { if (!walkSave) throw Error(); localStorage.setItem(WALK,JSON.stringify({ format:WALK, walks })); } catch { notice('걷기 진행을 저장하지 못했어요. 앱을 닫으면 처음부터 시작해요.'); }
+    try { if (!walkSave) throw Error(); const raw = JSON.stringify({ format:WALK, walks }); localStorage.setItem(WALK,raw); walkRaw = raw; } catch { notice('걷기 진행을 저장하지 못했어요. 앱을 닫으면 처음부터 시작해요.'); }
   }
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const noted = d => visits.some(v => v.placeId === d.id && v.date >= d.date);
@@ -993,18 +1055,22 @@
       dock.append(button(wrote ? '기록 더 쓰기' : '기록 쓰기',() => writeVisit(p),'btn-line btn-big'),button(left.length ? '다음 장소로' : '걷기 마치기',() => step(x => { x.here = null; }),'btn-fill btn-big'));
     } else if (left.length) {
       const p = left[0], last = done.at(-1), from = last && find(last.id), spots = from && coords(from) && coords(p);
+      const port = gate(p) && !(from && (gate(from) || from === gate(p))) ? gate(p) : null, ship = from && crosses(from,p), km = spots && legKm(from,p);
       top.append(el('span',`${ps.length}곳 중 ${done.length + 1}번째`,'sub'));
       content.append(el('p',from ? '다음 장소' : '첫 장소','walk-label'),title(p.ko));
       if (p.cn && p.cn !== p.ko) { const sign = paren(p.cn,'sub'); sign.prepend('간판 이름 '); content.append(sign); }
       content.append(el('p',where(p),'place-where'));
-      if (spots) { const time = el('p',null,'walk-time'); time.append(el('strong',`걸어서 약 ${walkMinutes(distance(from,p))}분`),el('span',`${from.ko}에서 직선거리로 셈했어요.`,'sub')); content.append(time); }
+      if (spots) { const time = el('p',null,'walk-time'); time.append(...ship ? [el('strong',gate(p) ? '배를 타고 들어가요' : '배로 나와서 가요'),el('span',port ? `먼저 ${port.ko}까지 가세요.` : gate(p) ? '섬에 내린 뒤 길찾기를 누르세요.' : '배에서 내린 뒤 길찾기를 누르세요.','sub')]
+        : km <= NEAR ? [el('strong',`걸어서 약 ${walkMinutes(km)}분`),el('span',`${from.ko}에서 직선거리로 셈했어요.`,'sub')]
+        : [el('strong',`직선거리 ${far(km)}`),el('span',`${from.ko}에서 걷기엔 멀어요. 택시를 타려면 일정에서 이 구간의 길찾기를 누르세요.`,'sub')]); content.append(time); }
       if (status(p)) content.append(el('p',status(p),'note-line'));
       content.append(button('장소 정보 보기',() => openDetail(p),'btn-text undo'));
       if (spots) { const map = el('figure',null,'map'); content.append(map); window.WalkMap.render(map,[from,p].map(place => ({ place, n:ps.indexOf(place) + 1 })),{ route:true }); }
       const local = p.cn || p.address;
-      if (!coords(p)) dock.append(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : local ? '지도 위치가 없어 길찾기를 열 수 없어요.' : '중국어 이름과 지도 위치가 아직 없어요. 장소 정보에서 채울 수 있어요.','sub'));
+      if (port && !spots) dock.append(el('p',`배로만 들어가는 섬이에요. 먼저 ${port.ko}까지 가세요.`,'sub'));
+      else if (!coords(p) && !port) dock.append(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : local ? '지도 위치가 없어 길찾기를 열 수 없어요.' : '중국어 이름과 지도 위치가 아직 없어요. 장소 정보에서 채울 수 있어요.','sub'));
       if (local) dock.append(button('중국어로 보여주기',() => go('/show/' + p.id),(coords(p) ? 'btn-line' : 'btn-fill') + ' btn-big'));
-      if (coords(p)) dock.append(amap(p,'길찾기','btn-fill btn-big',{ mode:'walk' })); else if (p.cn) dock.append(amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'));
+      if (port) dock.append(amap(port,'배 타는 곳 길찾기','btn-fill btn-big',{ mode:'walk' })); else if (coords(p)) dock.append(amap(p,'길찾기','btn-fill btn-big',{ mode:'walk' })); else if (p.cn) dock.append(amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'));
       dock.append(button('도착했어요',() => step(x => { x.done = [...x.done.filter(d => d.id !== p.id),{ id:p.id, date:today() }]; x.here = p.id; }),'btn-line-accent btn-big all'));
     } else {
       const blankOnes = done.filter(d => !noted(d)).length, ul = el('ul',null,'items gap');
@@ -1024,8 +1090,7 @@
   /* 추천 코스 */
   const cityCourses = code => courses.filter(c => cityOf(c) === code && c.ids.length && valid(c,code));
   const courseAt = (code,i) => cities.has(code) && /^\d+$/.test(i || '') ? cityCourses(code)[i] : undefined;
-  // 5km가 넘는 코스는 걷는 시간이 뜻이 없어 거리만 알리고 택시를 권한다.
-  const courseSummary = ps => { if (!ps.every(coords)) return `${ps.length}곳`; const km = length(ps); return km > 5 ? `${ps.length}곳, 택시로 이동, 직선거리 ${far(km)}` : `${ps.length}곳, 걸어서 약 ${walkMinutes(km)}분`; };
+  const courseSummary = ps => { if (!ps.every(coords)) return `${ps.length}곳`; return `${ps.length}곳, ${summary(ps)}`; };
   function renderCourses() {
     $('courses').replaceChildren(...cityCourses(city).map((c,i) => {
       const ps = c.ids.map(id => byId.get(id)), card = button('',() => go(`/course/${city}/${i}`),'hero'), text = el('span',null,'hero-text');

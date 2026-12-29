@@ -1389,7 +1389,7 @@
     { city: 'dalian', title: '여순 태양구의 박물관과 옛 건물', ids: ['ls-museum', 'ls-tower', 'ls-kwantung', 'ls-kanto'] },
     { city: 'yantai', title: '연태산 옛 영사관과 조양가', ids: ['yt-us-consul', 'yt-denmark', 'yt-hill', 'yt-chaoyang'] },
     { city: 'weihai', title: '행복문에서 시내 바닷가를 따라 환취루까지', ids: ['wh-xingfumen', 'wh-wanfutu', 'wh-wego', 'wh-huancuilou'] },
-    { city: 'weihai', title: '유공도 반나절, 청일전쟁의 섬', ids: ['wh-liugong-tieqiao', 'wh-qidingshan', 'wh-jiawu-museum', 'wh-dingyuan'] },
+    { city: 'weihai', title: '유공도 반나절, 청일전쟁의 섬', ids: ['wh-liugongdao-ferry', 'wh-liugong-tieqiao', 'wh-qidingshan', 'wh-jiawu-museum', 'wh-dingyuan'] },
     { city: 'weihai', title: '화거8번가에서 국제해수욕장, 금사탄까지', ids: ['wh-torch8', 'wh-intl-beach', 'wh-jinshatan'] },
     { city: 'weihai', title: '환해로 해안도로, 마오터우산 전망', ids: ['wh-putaotan', 'wh-weihai-feed', 'wh-jingzi', 'wh-maotoushan'] },
     { city: 'weihai', title: '위해공원 액자에서 한락방 야시장까지', ids: ['wh-frame', 'wh-weihai-park', 'wh-yuehai', 'wh-hanlefang', 'wh-hanlefang-night'] },
@@ -1398,6 +1398,8 @@
   );
 
   // 가는 법 화면에서만 고르는 역, 공항, 여객터미널.
+  // 배로만 들어가는 섬의 동네와 배 타는 곳. 앱은 이 동네의 길찾기를 섬 안이 아니라 배 타는 곳으로 연다.
+  window.FERRY = { '유공도': 'wh-liugongdao-ferry' };
   const hub = (city, id, ko, cn, lon, lat, category, aliases = []) => ({ id: 'hub-' + id, city, ko, cn, lon, lat, category, aliases, hub: true });
   window.HUBS.push(
     hub('beijing', 'bj-pek-3', '베이징 서우두공항 3터미널', '北京首都国际机场T3航站楼', 116.6133, 40.0667, '공항', ['수도공항', '북경공항', '서우두']),
