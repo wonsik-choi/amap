@@ -256,7 +256,7 @@
       if (!first) { Hello.see('examples'); $('examples').hidden = true; }
       if (openPlace?.id !== a) renderDetail(place);
     }
-    if (name === 'show') renderShow(place);
+    if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
     document.title = `${place ? place.ko : TITLES[name]} · 고답이`;
     const side = [name,was.name].every(n => n === 'place' || n === base) && wasBase === base;
@@ -539,6 +539,23 @@
   // 이름이 이미 중국어 발음이면 되풀이하지 않는다.
   const spoken = p => p.say && !p.ko.replace(/\s/g,'').includes(p.say.replace(/\s/g,''));
   const leftReviews = p => { try { return window.Reviews.all().some(r => r.placeId === p.id && (r.key || !r.visitId)); } catch { return true; } };
+  // 다롄과 옌타이는 details.js에 자세한 설명이 있다.
+  const detailOf = p => window.DETAILS && Object.hasOwn(window.DETAILS,p.id) ? window.DETAILS[p.id] : null;
+  function guideTo(p) {
+    const more = detailOf(p); if (!more) return [];
+    const out = [el('p',more.about,'pre after')], facts = [['걸리는 시간',more.time],['좋은 때',more.best],['여는 시간',more.open],['값',more.fee],['알아두기',more.tip]].filter(f => f[1]);
+    if (facts.length) { const list = el('dl',null,'facts'); for (const [name,text] of facts) { const row = el('div'); row.append(el('dt',name),el('dd',text)); list.append(row); } out.push(list); }
+    if (more.menu.length) {
+      const list = el('ul',null,'rows dishes');
+      more.menu.forEach((m,i) => {
+        const li = el('li'), names = el('div'), show = button('보여주기',() => go(`/show/${p.id}/${i}`),'btn-text'); show.setAttribute('aria-label',`${m.ko} 중국어로 보여주기`);
+        names.append(el('strong',m.ko),el('span',m.what,'sub')); if (m.price) names.append(el('span',m.price,'sub price')); li.append(names,show); list.append(li);
+      });
+      out.push(el('h3',more.usual ? '이런 집에서 보통 파는 메뉴' : '메뉴'),el('p',more.usual ? '이 가게에 있는지는 확인하지 못했어요. 직원에게 보여 주고 물어보세요.' : '보여주기를 누르면 직원에게 보여 줄 중국어 이름이 나와요.','sub'),list);
+    }
+    if (more.fee || more.open || more.menu.some(m => m.price)) out.push(el('p','값과 시간은 2026년 12월에 찾아본 방문기와 여행 안내에서 옮겼어요. 바뀌었을 수 있어요.','sub after'));
+    return out;
+  }
   function renderDetail(place) {
     let p = place;
     const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), reports = el('section',null,'part'), ratings = el('section',null,'part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
@@ -571,7 +588,7 @@
       if (mine.length > 1) { const more = el('details'); more.open = kept; more.append(el('summary',`이전 기록 ${mine.length-1}건`),...mine.slice(1).map(v => visitCard(p,v))); records.append(more); }
       records.append(button(window.OwnerGuide.hasDraft(p.id) ? '쓰던 기록 이어 쓰기' : '기록 쓰기',() => writeVisit(p),'btn-line'));
       about.replaceChildren(); paintPaths();
-      if (advice(p)) { const s = el('section',null,'part'); s.append(el('h2','장소 설명'),rich('p',advice(p),'pre')); if (coords(p) || !isMine(p)) s.append(el('p',coords(p) ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after')); about.append(s); }
+      if (advice(p)) { const s = el('section',null,'part'); s.append(el('h2','장소 설명'),rich('p',advice(p),'pre'),...guideTo(p)); if (coords(p) || !isMine(p)) s.append(el('p',coords(p) ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after')); about.append(s); }
       const local = p.cn || p.address, tell = () => button('중국어로 보여주기',() => go('/show/' + p.id),(coords(p) || p.cn ? 'btn-line' : 'btn-fill') + ' btn-big');
       const port = gate(p);
       dock.replaceChildren(...[local && tell(),port ? amap(port,'배 타는 곳 길찾기','btn-fill btn-big') : coords(p) ? amap(p,'길찾기','btn-fill btn-big') : p.cn && amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'),!local && !coords(p) && button('주소와 위치 채우기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-fill btn-big')].filter(Boolean));
@@ -598,7 +615,7 @@
     const content = el('div',null,'detail-body');
     if (landed === place.id) { const intro = el('p',null,'landed'); intro.append(el('span','중국여행 장소를 한국어로 찾는 앱, 고답이'),button('다른 곳도 보기',() => go('/find'),'btn-text')); content.append(intro); }
     const rate = !isMine(p) && window.Ratings?.usable;
-    content.append(info,paths,...(rate ? [ratings] : []),...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
+    content.append(info,paths,about,...(rate ? [ratings] : []),...(report ? [reports] : []),records,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
     warn.hidden = score.hidden = true;
     if (rate) window.Ratings.mount(ratings,{ place:p, city:cityOf(p), score, openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
@@ -611,9 +628,15 @@
     }
     openPlace = { id:p.id, paint }; paint();
   }
-  function renderShow(p) {
+  function renderShow(p, dish) {
     const top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
     const back = button('',() => history.state?.d > 0 ? history.back() : go(p.stay ? '/trip' : p.hub ? '/find' : '/place/' + p.id,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
+    if (dish) {
+      const { usual } = detailOf(p);
+      top.append(back,el('p','식당 직원에게 보여 주세요','sub')); face.append(zh('p',dish.cn,'plate-name'),zh('p',usual ? '有这个吗？' : '我想点这个','plate-branch'));
+      foot.append(el('p',`‘${dish.ko}’ 메뉴${usual ? '가 있는지 묻는' : '를 주문하고 싶다는'} 말이에요.`,'sub'),button('중국어 메뉴 이름 복사',() => copy(dish.cn),'btn-line btn-big'));
+      $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot); return;
+    }
     top.append(back,el('p','기사나 행인에게 보여 주세요','sub'));
     const [name,branch] = (p.cn || '').split(/[（(]/); 
     if (name) face.append(zh('p',name,'plate-name')); if (branch) face.append(zh('p',branch.replace(/[）)]/,''),'plate-branch'));

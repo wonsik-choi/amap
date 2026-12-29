@@ -125,6 +125,35 @@
 - OpenStreetMap의 이름과 위치: 스타벅스 인민로점, 루이싱커피 인민로점, 신마트 백화점, 삼참시장, 자자웨 마트 해방로점, 스타벅스 리저브 조양가점, 루이싱커피 완샹후이점
 - 여행기나 검색 요약에서 이름만 확인: 루위 카오위, 예원 수제맥주
 
+## 다롄과 옌타이의 자세한 설명 (2026-12-29, 432곳, `details.js`)
+
+사실만 옮기고 글과 사진은 가져오지 않았다. 명소의 역사와 크기는 중국어 위키백과와 위키보이지, 메뉴와 값과 줄은 아래 여행기와 위의 다롄·옌타이 여행기에서 봤다. 별점과 위치는 옮기지 않았다.
+
+- [여행기 161125435](https://kr.trip.com/moments/detail/dalian-4-161125435/): 루왕자이
+- [여행기 156365743](https://kr.trip.com/moments/detail/dalian-4-156365743/): 시딩 성게만두
+- [여행기 159103583](https://kr.trip.com/moments/detail/dalian-4-159103583/): 신흥전승
+- [여행기 141404223](https://kr.trip.com/moments/detail/dalian-4-141404223/): 사계창펀
+- [여행기 141503945](https://kr.trip.com/moments/detail/dalian-4-141503945/): 황지황
+- [여행기 143944880](https://kr.trip.com/moments/detail/dalian-4-143944880/): 더 트리
+- [여행기 159650157](https://kr.trip.com/moments/detail/dalian-4-159650157/): 스기키
+- [여행기 160276559](https://kr.trip.com/moments/detail/dalian-4-160276559/): 사쿠라 치즈루
+- [여행기 146116308](https://kr.trip.com/moments/detail/dalian-4-146116308/): 모상 북카페
+- [여행기 154506619](https://kr.trip.com/moments/detail/dalian-4-154506619/): 핫핫 수프카레
+- [여행기 143701357](https://kr.trip.com/moments/detail/dalian-4-143701357/): 희지희가
+- [여행기 143949801](https://kr.trip.com/moments/detail/dalian-4-143949801/): 우당가
+- [여행기 150494094](https://kr.trip.com/moments/detail/yantai-170-150494094/): 이씨거다탕
+- [여행기 158885680](https://kr.trip.com/moments/detail/yantai-170-158885680/): 먀오지아
+- [여행기 159931417](https://kr.trip.com/moments/detail/yantai-170-159931417/): 라오자 바오쯔
+- [여행기 155178193](https://kr.trip.com/moments/detail/yantai-170-155178193/): 북개선생·용가훠궈·마지융
+- [여행기 149800723](https://kr.trip.com/moments/detail/yantai-170-149800723/): 조이시티
+- [여행기 158019206](https://kr.trip.com/moments/detail/yantai-170-158019206/): 양마도
+- [여행기 158750174](https://kr.trip.com/moments/detail/yantai-170-158750174/): 소성리
+- [여행기 154254599](https://kr.trip.com/moments/detail/yantai-170-154254599/): 봉래춘·왕포따샤
+- [여행기 145751901](https://kr.trip.com/moments/detail/yantai-170-145751901/): 시광탑
+- [위키보이지 다롄](https://en.wikivoyage.org/wiki/Dalian), [옌타이](https://en.wikivoyage.org/wiki/Yantai), [펑라이](https://en.wikivoyage.org/wiki/Penglai), [뤼순커우](https://zh.wikivoyage.org/wiki/旅顺口)
+- [중국신문망, 개불 덮밥](https://www.chinanews.com/life/2025/02-05/10363334.shtml)
+- 여행 안내의 값과 시간: [다롄 해안 지질공원](https://gs.ctrip.com/html5/you/sight/4/64156.html), [팔선과해](https://gs.ctrip.com/html5/you/sight/170/10581.html), [모씨장원](https://gs.ctrip.com/html5/you/sight/170/9872.html), [선경원](https://gs.ctrip.com/html5/you/sight/170/10464.html), [장도 묶음표](https://touch.piao.qunar.com/touch/detail.htm?id=7502)
+
 ## 웨이하이 (2026-12-29, 식당 94곳과 카페 29곳)
 
 현지 신문, 시청 안내, 여행 글에서 상호와 주소를 확인했다. 한국인 방문기 5건 기준으로 고른 것이 아니므로 설명에 방문기가 있다고 쓰지 않는다. 가게 홍보 글이 섞여 있어 순위와 평가는 옮기지 않았다.

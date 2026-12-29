@@ -512,3 +512,15 @@ details[open] > summary::before { rotate: 45deg; }
 .rate input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .rate .stars:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-cover); }
 .rate output { min-width: 2.5em; font: var(--type-h2); font-variant-numeric: tabular-nums; }
+
+/* 장소의 자세한 설명 (details.js) */
+.facts { margin-top: var(--s-16); }
+.facts > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s-12); padding-block: var(--s-8); border-top: 1px solid var(--line); }
+.facts dt { color: var(--text-sub); }
+.part > h3 { margin-top: var(--s-24); }
+.dishes { margin-top: var(--s-8); }
+.dishes > li { flex-wrap: nowrap; }
+.dishes > li > :first-child { flex: 1 1 0; }
+.dishes span { display: block; }
+.dishes .price { color: var(--text); }
+.dishes button { flex: none; }
