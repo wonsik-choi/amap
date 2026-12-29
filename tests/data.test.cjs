@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const root = path.join(__dirname, '..'), w = {};
 for (const f of ['data.js','destinations.js','cities.js','hotels.js']) vm.runInNewContext(fs.readFileSync(path.join(root, f), 'utf8'), { window:w }, { filename:f });
 const hanzi = /\p{Script=Han}/u;
-const box = { shanghai:[120.8,122.2,30.6,31.9], dalian:[120.9,123.6,38.6,40.2], yantai:[119.5,122.0,36.5,38.4], beijing:[115.4,117.5,39.4,41.1], qingdao:[119.5,121.0,35.5,37.2], guangzhou:[112.9,114.1,22.5,24.0] };
+const box = { shanghai:[120.8,122.2,30.6,31.9], dalian:[120.9,123.6,38.6,40.2], yantai:[119.5,122.0,36.5,38.4], beijing:[115.4,117.5,39.4,41.1], qingdao:[119.5,121.0,35.5,37.2], guangzhou:[112.9,114.1,22.5,24.0], weihai:[121.5,122.8,36.6,37.7] };
 
 test('장소 id는 겹치지 않고 한국어 이름에는 한자가 없다', () => {
   assert.equal(new Set(w.PLACES.map(p => p.id)).size, w.PLACES.length);
@@ -35,7 +35,7 @@ test('지형은 도시 상자 안에 있고 앱 파일 목록에도 들어 있�
   const unpack = s => { const out = []; let i = 0, x = 0, y = 0; const next = () => { let v = 0, b = 0, c; do { c = s.charCodeAt(i++) - 63; v |= (c & 31) << b; b += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; }; while (i < s.length) { x += next(); y += next(); out.push([x/1e4,y/1e4]); } return out; };
   for (const [city,land] of Object.entries(t.TERRAIN)) {
     assert.ok(box[city],city); const [a,b,c,d] = box[city];
-    for (const k of ['sea','water','park','big','mid','small','metro']) { assert.ok(land[k].length || k === 'metro' && city === 'yantai' || k === 'sea' && ['beijing','guangzhou'].includes(city),`${city} ${k}`); for (const s of land[k]) for (const [lon,lat] of unpack(s)) assert.ok(lon > a - .2 && lon < b + .2 && lat > c - .2 && lat < d + .2,`${city} ${k} ${lon},${lat}`); }
+    for (const k of ['sea','water','park','big','mid','small','metro']) { assert.ok(land[k].length || k === 'metro' && ['yantai','weihai'].includes(city) || k === 'sea' && ['beijing','guangzhou'].includes(city),`${city} ${k}`); for (const s of land[k]) for (const [lon,lat] of unpack(s)) assert.ok(lon > a - .2 && lon < b + .2 && lat > c - .2 && lat < d + .2,`${city} ${k} ${lon},${lat}`); }
     for (const [name,s] of land.names) { assert.doesNotMatch(name,hanzi); assert.ok(unpack(s).length,name); }
   }
   for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/terrain\.js/,f);

@@ -4,7 +4,7 @@
   const CHOICES = 'china.fieldnotes.choices.v1', SAVED = 'china.fieldnotes.backup-state.v1', AGAIN = 'china.fieldnotes.again.v1', STAYS = 'china.fieldnotes.stays.v1', BACKUP = 'china.fieldnotes.backup.v4', BACKUP3 = 'china.fieldnotes.backup.v3', BACKUP2 = 'china.fieldnotes.backup.v2';
   const LIMIT = 2 * 1024 * 1024; // UTF-16 저장 크기 상한: 4 MiB
   const PHOTO = 240000, EDGE = 1200;
-  const cities = { shanghai: '상하이', dalian: '다롄', yantai: '옌타이', beijing: '베이징', qingdao: '칭다오', guangzhou: '광저우' };
+  const cities = { shanghai: '상하이', dalian: '다롄', yantai: '옌타이', beijing: '베이징', qingdao: '칭다오', guangzhou: '광저우', weihai: '웨이하이' };
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
   const ownId = new RegExp(`^owner-${uuid}$`), visitId = new RegExp(`^visit-${uuid}$`);
   const pFields = { ko: 120, cn: 120, address: 400, area: 100, category: 60, tip: 2000 };

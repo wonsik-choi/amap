@@ -1,7 +1,7 @@
 'use strict';
 // 처음 들어온 사람인지, 어떤 안내를 이미 봤는지 기억한다. 설계는 SCREENS.md 4.0.
 (() => {
-  const KEY = 'china.fieldnotes.hello.v1', MINE = /^(china|shanghai|dalian|yantai|beijing|qingdao|guangzhou)\.fieldnotes\./;
+  const KEY = 'china.fieldnotes.hello.v1', MINE = /^(china|shanghai|dalian|yantai|beijing|qingdao|guangzhou|weihai)\.fieldnotes\./;
   // 도시마다 먼저 눌러 볼 만한 곳 [장소 id, 부르는 이름]. 첫 화면은 앞의 두 곳만 쓴다.
   const EXAMPLES = {
     dalian: [['dl-venice','동방수성'],['dl-xinghai-square','성해광장'],['dl-russian-street','러시아거리']],
@@ -9,7 +9,8 @@
     shanghai: [['bund','와이탄'],['yuyuan','예원'],['wukang-road','우캉루']],
     beijing: [['bj-forbidden-city','자금성'],['bj-mutianyu','만리장성'],['bj-nanluoguxiang','남라고항']],
     qingdao: [['qd-zhanqiao','잔교'],['qd-badaguan','팔대관'],['qd-beer-museum','맥주박물관']],
-    guangzhou: [['gz-canton-tower','광저우타워'],['gz-shamian','사면도'],['gz-yongqingfang','영경방']]
+    guangzhou: [['gz-canton-tower','광저우타워'],['gz-shamian','사면도'],['gz-yongqingfang','영경방']],
+    weihai: [['wh-xingfumen','행복문'],['wh-liugongdao','유공도'],['wh-hanlefang','한락방']]
   };
   const STORES = { ios:'https://apps.apple.com/kr/app/id461703208', android:'https://play.google.com/store/apps/details?id=com.autonavi.minimap' };
   // 안내는 start(첫 화면), examples(예시), map(고덕지도 앱), home(홈 화면), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.

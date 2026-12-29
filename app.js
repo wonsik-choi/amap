@@ -5,9 +5,9 @@
   const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
   const places = Array.isArray(window.PLACES) ? window.PLACES : [], byId = new Map(places.map(p => [p.id,p]));
   const courses = Array.isArray(window.COURSES) ? window.COURSES : [];
-  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우']]), cityKey = 'china.fieldnotes.city.v1';
+  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우'],['weihai','웨이하이']]), cityKey = 'china.fieldnotes.city.v1';
   // 화면에는 쓰지 않는다. 다른 표기나 한자로 도시를 찾을 때만 본다.
-  const cityWords = { shanghai: ['上海','상해'], dalian: ['大连','대련'], yantai: ['烟台','연태'], beijing: ['北京','북경'], qingdao: ['青岛','청도'], guangzhou: ['广州','광주'] };
+  const cityWords = { shanghai: ['上海','상해'], dalian: ['大连','대련'], yantai: ['烟台','연태'], beijing: ['北京','북경'], qingdao: ['青岛','청도'], guangzhou: ['广州','광주'], weihai: ['威海','위해'] };
   // 숙소는 장소와 똑같이 열고 담지만 목록에는 섞지 않는다. 동네는 가장 가까운 장소에서 빌리고, 처음 쓸 때 한 번만 셈한다.
   const lodgings = [...cities.keys()].flatMap(code => (window.HOTELS?.[code] || []).map(([ko,cn,lon,lat,address,aliases,key]) => {
     let near; return { id:`hotel-${code}-${key || `${lon}_${lat}`.replace(/\./g,'')}`, city:code, ko, cn, lon, lat, address, aliases, category:'숙소', hotel:true, get area() { return near ??= coords(this) ? areaNear(this,2) || '그 밖의 곳' : '지도 위치 없는 곳'; } };
@@ -247,6 +247,7 @@
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
+    showCity(); // 숨어 있던 동안 바뀐 도시도 보이게 한다.
     for (const id of ['start','settings','course','walk','way','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; $('show').hidden = name !== 'show'; $('main').hidden = name === 'show';
     document.querySelector('.mast').hidden = name === 'show';
@@ -278,7 +279,7 @@
   /* 찾기 */
   let showCourses = false;
   // 대련과 다롄처럼 같은 곳을 달리 적는 말은 한쪽으로 맞춰 비교한다.
-  const norm = value => String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'').replace(/대련/g,'다롄').replace(/연태/g,'옌타이').replace(/여순/g,'뤼순').replace(/인터콘티넨탈/g,'인터컨티넨탈').replace(/매리어트/g,'메리어트').replace(/셰라톤/g,'쉐라톤').replace(/풀먼/g,'풀만').replace(/페닌술라/g,'페닌슐라').replace(/푸둥/g,'푸동');
+  const norm = value => String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'').replace(/대련/g,'다롄').replace(/연태/g,'옌타이').replace(/위해/g,'웨이하이').replace(/여순/g,'뤼순').replace(/인터콘티넨탈/g,'인터컨티넨탈').replace(/매리어트/g,'메리어트').replace(/셰라톤/g,'쉐라톤').replace(/풀먼/g,'풀만').replace(/페닌술라/g,'페닌슐라').replace(/푸둥/g,'푸동');
   const withWord = s => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return `‘${s}’${c >= 0 && c < 11172 && c % 28 ? '과' : '와'}`; };
   // 화면 이름과 다른 이름으로 찾았으면 어떤 이름이 맞았는지 알려 준다.
   function match(p,q) {
@@ -337,9 +338,9 @@
     const typed = $('query').value.trim(), q = norm(typed), all = [...places,...personal];
     if (q) showCourses = false;
     const away = r => Number(cityOf(r.p) !== city), beds = q ? findHotels(LODGING.test(q) ? hotelsIn(city) : lodgings,typed).sort((a,b) => away(a) - away(b)) : hotelsIn(city).map(p => ({ p }));
-    // 숙소는 같은 순위의 장소 뒤에 둔다. 검색하지 않을 때는 ‘숙소’를 골라야 나온다.
+    // 이름이 맞은 곳을 먼저, 그 안에서는 고른 도시를 먼저 보여 준다. 숙소는 같은 순위의 장소 뒤에 둔다. 검색하지 않을 때는 ‘숙소’를 골라야 나온다.
     const spots = q ? all.map(p => ({ p, ...match(p,q) })).filter(r => r.rank !== undefined) : all.filter(p => cityOf(p) === city).map(p => ({ p }));
-    const found = q ? LODGING.test(q) ? [...beds,...spots] : [...spots,...beds].sort((a,b) => a.rank - b.rank) : filter === '숙소' ? [...spots.filter(r => r.p.category === '숙소'),...beds] : spots;
+    const found = q ? LODGING.test(q) ? [...beds,...spots] : [...spots,...beds].sort((a,b) => (a.rank > 1) - (b.rank > 1) || away(a) - away(b) || a.rank - b.rank) : filter === '숙소' ? [...spots.filter(r => r.p.category === '숙소'),...beds] : spots;
     // 고른 분류에 맞는 결과가 없으면 막다른 화면 대신 전체를 보여 준다.
     if (q && found.length && !found.some(r => r.p.category === filter)) filter = '전체';
     renderFilters(spots.map(r => r.p),beds.map(r => r.p));
@@ -472,7 +473,7 @@
     return a;
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
-  const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州' };
+  const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州', weihai:'威海' };
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
     const app = phoneOS();
@@ -1023,7 +1024,8 @@
   /* 추천 코스 */
   const cityCourses = code => courses.filter(c => cityOf(c) === code && c.ids.length && valid(c,code));
   const courseAt = (code,i) => cities.has(code) && /^\d+$/.test(i || '') ? cityCourses(code)[i] : undefined;
-  const courseSummary = ps => ps.every(coords) ? `${ps.length}곳, 걸어서 약 ${walkMinutes(length(ps))}분` : `${ps.length}곳`;
+  // 5km가 넘는 코스는 걷는 시간이 뜻이 없어 거리만 알리고 택시를 권한다.
+  const courseSummary = ps => { if (!ps.every(coords)) return `${ps.length}곳`; const km = length(ps); return km > 5 ? `${ps.length}곳, 택시로 이동, 직선거리 ${far(km)}` : `${ps.length}곳, 걸어서 약 ${walkMinutes(km)}분`; };
   function renderCourses() {
     $('courses').replaceChildren(...cityCourses(city).map((c,i) => {
       const ps = c.ids.map(id => byId.get(id)), card = button('',() => go(`/course/${city}/${i}`),'hero'), text = el('span',null,'hero-text');
