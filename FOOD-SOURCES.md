@@ -42,3 +42,85 @@
 - 개발구 완다광장 7곳. 한국인 후기는 찾지 못했고 지도 목록에서 상호와 주소만 확인했다.
   - [희가덕](https://m.map.360.cn/m/search/detail/pid=442c069fe59b237e), [티엔푸궈](https://m.map.360.cn/m/search/detail/pid=f5b4da29a5f556d4), [아지센라멘](https://m.map.360.cn/m/search/detail/pid=285f193926ef77fe), [딩샹셴](https://m.map.360.cn/m/search/detail/pid=20b7d1c71d2818e8), [리셴성](https://m.map.360.cn/m/search/detail/pid=1d559e235a26aebf), [구전가](https://yantai.city8.com/cater/8d5ka27fbuy6bc31e7), [반티엔야오](https://www.qinglite.cn/pedia/f124igh171981708933436)
 - 후기에 나오지만 중국어 상호나 지점을 확인하지 못해 뺀 곳: 훠저저, 마라롱샤집
+
+## 여행기 일정과 맞춰 넣은 옌타이와 다롄의 장소 (2026-12-29, 116곳)
+
+공개 여행기 356편(옌타이 161, 다롄 195)에 나온 이름을 앱과 맞춰 보고 빠진 곳을 넣었다. 옌타이 42곳, 다롄 74곳이다. 방문기 수로 고른 것이 아니므로 설명에 방문기 건수를 쓰지 않는다. 글과 사진, 별점은 옮기지 않았다.
+
+- **맞춰 본 결과:** 여행기에 이름이 나온 곳 가운데 앱에 있는 비율이 옌타이 56%에서 96%(94곳 중 90곳), 다롄 42%에서 93%(134곳 중 124곳)가 되었다. 이름을 뽑은 글과 맞춰 본 글이 같아서, 새로 나온 여행기에서는 이보다 낮을 수 있다.
+- **위치:** OpenStreetMap에 같은 이름이 있는 곳만 넣었다. 나머지는 비워 두고 고덕지도에서 이름으로 찾는다. 동네를 모르면 `그 밖의 곳`이다.
+- **못 넣은 곳(중국어 상호를 확인하지 못함):** 옌타이 Sanxian Hutong, Datou 마라탕, 365 Dining Bar, 제인 브런치. 다롄 침사추이 식당, 하버 아울렛, 헤이 오므라이스, 아이상허 카레, 이치넨 야키토리, 해파리 카페, CAAN Cafe, Softree Cafe, Cafe Lit, 장싱리 야시장(위치를 모름).
+
+### 옌타이
+
+- [여행기 131201499](https://kr.trip.com/moments/detail/yantai-170-131201499/): 원공간 지부 완다점
+- [여행기 131202745](https://kr.trip.com/moments/detail/yantai-170-131202745/): 이온몰 금사탄점, 이온 내산점
+- [여행기 131254503](https://kr.trip.com/moments/detail/yantai-170-131254503/): 신세계백화점 옌타이점
+- [여행기 131254825](https://kr.trip.com/moments/detail/yantai-170-131254825/): 종서각 옌타이점, 팡쒀 서점
+- [여행기 135062600](https://kr.trip.com/moments/detail/yantai-170-135062600/): 후사광장, 고독한 머리 조각, 연화석조, 이병도
+- [여행기 141703088](https://kr.trip.com/moments/detail/yantai-170-141703088/): 외로운 고래, 시광탑
+- [여행기 142032192](https://kr.trip.com/moments/detail/yantai-170-142032192/): 지부만광장
+- [여행기 144107287](https://kr.trip.com/moments/detail/yantai-170-144107287/): 펀 애플
+- [여행기 149800723](https://kr.trip.com/moments/detail/yantai-170-149800723/): 허마셴셩 조이시티점
+- [여행기 149984746](https://kr.trip.com/moments/detail/yantai-170-149984746/): 동베이차이관
+- [여행기 150494094](https://kr.trip.com/moments/detail/chongqing-158-150494094/): 이씨거다탕 연태산점, 반티엔야오 카오위 조이시티점, 맥기우유 조이시티점, 산베이구냥 소성리점
+- [여행기 151304330](https://kr.trip.com/moments/detail/yantai-170-151304330/): 광흥과원 조양가점, 광흥과원 소성리점
+- [여행기 152831135](https://kr.trip.com/moments/detail/yantai-170-152831135/): 핑구랜드
+- [여행기 152914533](https://kr.trip.com/moments/detail/yantai-170-152914533/): 와이포지아 조이시티점, 젠싱판뎬, 란바이 연태산 근처점, 희차 완샹후이점, 차백도 개발구점
+- [여행기 158019206](https://kr.trip.com/moments/detail/yantai-170-158019206/): 진풍애, 어필원
+- [여행기 158871848](https://kr.trip.com/moments/detail/yantai-170-158871848/): 먀오지아 해산물 볶음, 와규촌 무한리필, 간하이얼, 부귀춘병 오리구이
+- [여행기 159869789](https://kr.trip.com/moments/detail/yantai-170-159869789/): 문성성보, 옌타이대학 먹자거리
+- [여행기 159931417](https://kr.trip.com/moments/detail/yantai-170-159931417/): 라오자 바오쯔 수영센터점
+- [여행기 160317033](https://kr.trip.com/moments/detail/yantai-170-160317033/): 왕포따샤 개발점
+
+### 다롄
+
+- [여행기 123558366](https://kr.trip.com/moments/detail/dalian-4-123558366/): 능각만
+- [여행기 126408361](https://kr.trip.com/moments/detail/dalian-4-126408361/): 도원시장
+- [여행기 138493287](https://kr.trip.com/moments/detail/dalian-4-138493287/): 168 베이글 파빌리온점
+- [여행기 141404223](https://kr.trip.com/moments/detail/dalian-4-141404223/): 대련노가 먹자거리, 사계창펀 중산광장점, 러우취 꼬치 시린먼점, 타라오지 에그타르트, 모어요거트 파빌리온점
+- [여행기 141503945](https://kr.trip.com/moments/detail/dalian-4-141503945/): 황지황 카이단점, 카이단광장
+- [여행기 141942229](https://kr.trip.com/moments/detail/dalian-4-141942229/): 빅유 마트 카이단점
+- [여행기 142038324](https://kr.trip.com/moments/detail/dalian-4-142038324/): 은사탄
+- [여행기 142529746](https://kr.trip.com/moments/detail/dalian-4-142529746/): 춘일커피
+- [여행기 143404613](https://kr.trip.com/moments/detail/dalian-4-143404613/): 신흥전승 오리구이 노가점, 서안로 야시장, 마루비엔비엔 다롄 본점, 밍지카오위 우호광장점, 성해만대교, 201번 노면전차 동관가 정류장, 202번 노면전차 성해광장 정류장
+- [여행기 143701357](https://kr.trip.com/moments/detail/dalian-4-143701357/): 희지희가 훠궈 항륭점
+- [여행기 143944880](https://kr.trip.com/moments/detail/dalian-4-143944880/): 더 트리 파빌리온점
+- [여행기 143949801](https://kr.trip.com/moments/detail/dalian-4-143949801/): 우당가 소내장탕
+- [여행기 145318077](https://kr.trip.com/moments/detail/dalian-4-145318077/): 송산사
+- [여행기 145707095](https://kr.trip.com/moments/detail/dalian-4-145707095/): 하우 스키야키
+- [여행기 146116308](https://kr.trip.com/moments/detail/dalian-4-146116308/): 모상 북카페
+- [여행기 148968856](https://kr.trip.com/moments/detail/dalian-4-148968856/): 우의상성
+- [여행기 151732583](https://kr.trip.com/moments/detail/dalian-4-151732583/): 201번 노면전차 다롄역 정류장
+- [여행기 155318809](https://kr.trip.com/moments/detail/dalian-4-155318809/): 인타이청
+- [여행기 155911674](https://kr.trip.com/moments/detail/dalian-4-155911674/): 소프트박스
+- [여행기 155949474](https://kr.trip.com/moments/detail/dalian-4-155949474/): 지우스 회덮밥, 시엔성셩 스시 칠일가점, 둥가포 텐동 양광샹점, 아이신 충칭 샤오몐, 팡신춘 다궈가이 북경가점, 푸린 아침시장
+- [여행기 155983900](https://kr.trip.com/moments/detail/dalian-4-155983900/): 다롄 국제회의센터
+- [여행기 156065737](https://kr.trip.com/moments/detail/dalian-4-156065737/): 투게더 카페 동방수성점
+- [여행기 156203315](https://kr.trip.com/moments/detail/dalian-4-156203315/): 십오호원
+- [여행기 156789628](https://kr.trip.com/moments/detail/dalian-4-156789628/): 허디우이즈셰 해산물구이
+- [여행기 156898674](https://kr.trip.com/moments/detail/dalian-4-156898674/): 아수이 연어덮밥 민주광장점, 아수이 연어덮밥 동항점
+- [여행기 157139061](https://kr.trip.com/moments/detail/dalian-4-157139061/): 이창 떡집 동관가점
+- [여행기 157502095](https://kr.trip.com/moments/detail/dalian-4-157502095/): 연와령
+- [여행기 157673168](https://kr.trip.com/moments/detail/dalian-4-157673168/): 백운산 공원, 페이샹하이볜 카페
+- [여행기 158181452](https://kr.trip.com/moments/detail/dalian-4-158181452/): 희차 청니와교점
+- [여행기 158566396](https://kr.trip.com/moments/detail/dalian-4-158566396/): 왕훼이제 새우만두 인타이청점
+- [여행기 158719332](https://kr.trip.com/moments/detail/dalian-4-158719332/): 천쓰이 간식가게
+- [여행기 159131457](https://kr.trip.com/moments/detail/dalian-4-159131457/): 블루글래스 요거트
+- [여행기 159216857](https://kr.trip.com/moments/detail/dalian-4-159216857/): 대련상장
+- [여행기 159473399](https://kr.trip.com/moments/detail/dalian-4-159473399/): 오프라인 파크
+- [여행기 159650157](https://kr.trip.com/moments/detail/dalian-4-159650157/): 스기키
+- [여행기 159659838](https://kr.trip.com/moments/detail/dalian-4-159659838/): 쿵푸 요거트치즈 동관가점, 몬스터 세븐 베이커리, 당근커피 남산로점, 남산로
+- [여행기 159711700](https://kr.trip.com/moments/detail/dalian-4-159711700/): 항동오가
+- [여행기 159867983](https://kr.trip.com/moments/detail/dalian-4-159867983/): 몰리차
+- [여행기 160042920](https://kr.trip.com/moments/detail/dalian-4-160042920/): 시딩 성게만두 동항점, 다디춘빙, 위자샤오관
+- [여행기 160043214](https://kr.trip.com/moments/detail/dalian-4-160043214/): 다롄 타임스스퀘어
+- [여행기 160044859](https://kr.trip.com/moments/detail/dalian-4-160044859/): 핫핫 수프카레, 블랙포 향수 동관가점, 마란시장
+- [여행기 160276559](https://kr.trip.com/moments/detail/dalian-4-160276559/): 사쿠라 치즈루
+- [여행기 160522826](https://kr.trip.com/moments/detail/dalian-4-160522826/): 그린몬스터 수제맥주
+- [여행기 161125435](https://kr.trip.com/moments/detail/dalian-4-161125435/): 루왕자이
+
+### 여행기 링크를 짝짓지 못한 곳
+
+- OpenStreetMap의 이름과 위치: 스타벅스 인민로점, 루이싱커피 인민로점, 신마트 백화점, 삼참시장, 자자웨 마트 해방로점, 스타벅스 리저브 조양가점, 루이싱커피 완샹후이점
+- 여행기나 검색 요약에서 이름만 확인: 루위 카오위, 예원 수제맥주
