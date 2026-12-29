@@ -162,16 +162,6 @@
   /* 처음 온 사람. 안내는 필요한 순간에 한 번씩만 나온다. 무엇을 봤는지는 hello.js가 기억한다. */
   const Hello = window.Hello;
   let landed = null; // 링크로 바로 들어온 장소. 이때만 앱 소개 한 줄을 붙인다.
-  function renderStart() {
-    const face = el('img',null,'start-face'), title = el('h1','중국어 몰라도 고덕지도로 바로 가요'), ask = el('h2','어디로 가세요?'), list = el('ul',null,'start-cities');
-    face.src = 'icon.svg'; face.width = face.height = 64; face.alt = '고답이'; title.id = 'start-title';
-    for (const code of Object.keys(Hello.EXAMPLES)) {
-      const li = el('li'), b = button('',() => { switchCity(code); go('/find',true); },'start-city'), text = el('span',null,'names');
-      text.append(el('strong',`${cities.get(code)} ${places.filter(p => cityOf(p) === code).length}곳`),el('span',Hello.EXAMPLES[code].slice(0,2).map(e => e[1]).join(', '),'sub'));
-      b.append(text); li.append(b); list.append(li);
-    }
-    $('start').replaceChildren(face,title,el('p','한국어로 찾고 길찾기만 누르세요.','start-lead'),ask,list);
-  }
   function renderExamples(show) {
     const box = $('examples'); box.hidden = !(show && Hello.fresh('examples')); box.replaceChildren(); if (box.hidden) return;
     const title = el('p','이렇게 찾아 보세요'), row = el('div',null,'examples-row'); title.id = 'examples-title';
@@ -222,7 +212,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { start:'어디로 가세요?', find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
+  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -244,23 +234,20 @@
     if (!s?.k || (s.sheet && !open.length)) { s = { k:s?.k || ++seq, d:s?.d || 0 }; history.replaceState(s,''); }
     if (!s.sheet) open.forEach(d => d.close());
     const path = raw.slice(1) || '/find', first = here.k === null;
-    if (first && path === '/find' && Hello.fresh('start')) return go('/start',true);
     if (s.k === here.k && path === here.path) return;
     const [,name,a,b] = path.split('/'), was = here, wasBase = base;
     let place;
     if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && (spot(a) || [...cities.keys()].map(stayOf).find(s => s?.id === a))); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
-    else if (!['start','find','near','trip','walk','notes','settings','way','talk'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
+    else if (!['find','near','trip','walk','notes','settings','way','talk'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
     if (['find','near','trip','notes'].includes(name)) { base = name; basePath = path; Hello.see('start'); }
-    else if (name === 'start') { base = 'find'; basePath = '/find'; }
     else if (name === 'settings' || name === 'desk') { base = 'notes'; basePath = '/notes'; }
     else if (name === 'walk') { base = 'trip'; basePath = '/trip'; }
     if (name !== 'trip' && name !== 'place') editing = false;
-    if (name === 'start') renderStart();
     if (name === 'find') { showCourses = a === 'courses'; renderFind(); }
     if (name === 'near') renderNear();
     if (name === 'trip') renderTrip();
@@ -294,7 +281,7 @@
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
     showCity(); // 숨어 있던 동안 바뀐 도시도 보이게 한다.
-    for (const id of ['start','settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
+    for (const id of ['settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; const card = name === 'show' || name === 'say'; $('show').hidden = !card; $('main').hidden = card;
     document.querySelector('.mast').hidden = card;
     $('main').classList.toggle('with-detail',side);
@@ -320,7 +307,7 @@
   document.querySelectorAll('.menu [data-view]').forEach(b => b.onclick = () => { if (here.name === b.dataset.view) window.scrollTo(0,0); if (here.path !== '/' + b.dataset.view) go('/' + b.dataset.view); });
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = goBack);
   $('settings-open').onclick = () => go('/settings');
-  $('home').onclick = () => { if (here.name !== 'start') go('/start'); };
+  $('home').onclick = () => { $('query').value = typedBefore = ''; filter = '전체'; if (here.path === '/find') renderFind(); else go('/find'); window.scrollTo(0,0); };
 
   /* 찾기 */
   let showCourses = false;
