@@ -495,3 +495,20 @@ details[open] > summary::before { rotate: 45deg; }
   @starting-style { dialog[open] { transform: translateY(8px); } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* 별점과 한줄평 */
+.score { display: flex; align-items: center; gap: var(--s-6); margin-top: var(--s-8); font: var(--type-sub); font-weight: 600; }
+.stars { position: relative; display: inline-block; flex: none; width: calc(var(--size) * 5); height: var(--size); --size: 16px; color: var(--star); }
+.stars > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.stars > span:first-child { color: var(--line-box); }
+.stars svg { display: block; width: calc(var(--size) * 5); height: var(--size); fill: currentColor; }
+.score-big { display: flex; align-items: center; gap: var(--s-10); margin-bottom: var(--s-4); }
+.score-big strong { font: var(--type-h2); font-variant-numeric: tabular-nums; }
+.score-big .stars { --size: 22px; }
+.entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-8); font: var(--type-sub); }
+.entry .entry-head + p { overflow-wrap: anywhere; }
+.rate { display: flex; align-items: center; gap: var(--s-16); }
+.rate .stars { --size: 44px; cursor: pointer; touch-action: pan-y; }
+.rate input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.rate .stars:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-cover); }
+.rate output { min-width: 2.5em; font: var(--type-h2); font-variant-numeric: tabular-nums; }

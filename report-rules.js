@@ -26,6 +26,15 @@
     if (kind !== 'search' && size(text) < 2) return '조금 더 길게 적어 주세요.';
     return '';
   }
-  const rules = { LIMIT, KINDS, REASONS, tidy, size, problem };
+  // 별점과 한줄평. 별점은 0.5점부터 5점까지 반 점씩, 한줄평은 비워도 된다. 틀린 칸과 까닭을 돌려준다.
+  const NAME = 10, starOk = n => typeof n === 'number' && Number.isInteger(n * 2) && n >= .5 && n <= 5;
+  function ratingProblem({ stars, name, text }) {
+    if (!starOk(stars)) return ['stars','별점을 골라 주세요.'];
+    if (text && problem('tip',text)) return ['text',problem('tip',text)];
+    if (!name) return ['name','별명을 적어 주세요.'];
+    if (size(name) > NAME) return ['name',`별명은 ${NAME}자까지 쓸 수 있어요.`];
+    return problem('tip',name) ? ['name',problem('tip',name)] : null;
+  }
+  const rules = { LIMIT, NAME, KINDS, REASONS, tidy, size, problem, ratingProblem };
   if (typeof module === 'object') module.exports = rules; else window.ReportRules = rules;
 })();

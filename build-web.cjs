@@ -7,7 +7,7 @@ const edits = {
   'index.html': [
     ['<title>', '<meta name="robots" content="noindex">\n  <title>'],
     ['  <script defer src="membership.js"></script>\n', ''],
-    ['  <script defer src="report-rules.js"></script>\n  <script defer src="reports.js"></script>\n', ''],
+    ['  <script defer src="report-rules.js"></script>\n  <script defer src="reports.js"></script>\n  <script defer src="ratings.js"></script>\n', ''],
     ['    <section id="desk" class="narrow" aria-label="제보 확인" hidden></section>\n', ''],
     ['<section class="part"><h2>계정</h2>', '<section class="part" hidden><h2>계정</h2>'],
   ],
@@ -24,7 +24,7 @@ const bytes = new Map(files.map(f => {
 // 내용이 바뀌면 캐시 이름도 바뀌어 휴대폰이 새 파일을 받는다.
 const hash = crypto.createHash('sha256'); for (const b of bytes.values()) hash.update(b);
 let sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-for (const [re, to] of [[/prefix\+'\d+'/, `prefix+'web-${hash.digest('hex').slice(0, 12)}'`], [/'design-guide\.html',/, ''], [/'membership\.js',/, ''], [/'report-rules\.js','reports\.js',/, '']]) {
+for (const [re, to] of [[/prefix\+'\d+'/, `prefix+'web-${hash.digest('hex').slice(0, 12)}'`], [/'design-guide\.html',/, ''], [/'membership\.js',/, ''], [/'report-rules\.js','reports\.js','ratings\.js',/, '']]) {
   if (!re.test(sw)) throw Error('sw.js에서 바꿀 곳을 찾지 못했어요: ' + re);
   sw = sw.replace(re, () => to);
 }

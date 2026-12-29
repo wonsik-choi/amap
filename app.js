@@ -339,9 +339,10 @@
     b.innerHTML = svg('<path d="M6 3.5h12V21l-6-4.5L6 21z"/>'); b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${p.ko} 가볼 곳`); b.dataset.keep = p.id; return b;
   }
   const where = p => [`${cityName(p)} ${p.hotel && !p.area.endsWith('근처') ? '' : p.area || ''}`.trim(),p.category].filter(Boolean).join(', ');
+  const scoreOf = p => window.Ratings?.usable ? window.Ratings.label(p.id) : '';
   function item(p,{ line, note, end }) {
     const li = el('li',null,'item'), row = button('',() => openDetail(p),'place'), text = el('span',null,'names');
-    row.dataset.id = p.id; text.append(el('strong',p.ko)); if (line) text.append(rich('span',line,'sub line')); if (note) text.append(el('span',note,'note-line'));
+    row.dataset.id = p.id; text.append(el('strong',p.ko)); if (line) text.append(rich('span',line,'sub line')); if (note) text.append(el('span',note,'note-line')); const stars = scoreOf(p); if (stars) text.append(el('span',stars,'sub'));
     row.append(catIcon(p),text); li.append(row); if (end) li.append(end); return li;
   }
   function renderFilters(scope,beds,ports) {
@@ -540,7 +541,7 @@
   const leftReviews = p => { try { return window.Reviews.all().some(r => r.placeId === p.id && (r.key || !r.visitId)); } catch { return true; } };
   function renderDetail(place) {
     let p = place;
-    const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), reports = el('section',null,'part'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
+    const top = el('div',null,'detail-top'), info = el('div'), records = el('section',null,'part'), about = el('div'), paths = el('div'), reports = el('section',null,'part'), ratings = el('section',null,'part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
     const back = button('',closeDetail,'btn-text back'); back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}<span class="when-narrow">뒤로</span><span class="when-wide">닫기</span>`;
     function paint() {
       p = find(place.id) || p;
@@ -550,7 +551,7 @@
       if (!typing) {
         const c = choice(p), pair = el('div',null,'choices');
         info.replaceChildren(el('h1',p.ko)); if (p.cn && p.cn !== p.ko) info.append(paren(p.cn,'sub')); if (spoken(p)) info.append(el('p',`중국어 발음 ${p.say}`,'sub'));
-        info.append(el('p',where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''),'place-where'),warn);
+        info.append(el('p',where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''),'place-where'),score,warn);
         if (isMine(p)) info.append(button('장소 정보 고치기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-text undo'));
         for (const [state,text] of [['want','가볼 곳'],['skip','안 갈 곳']]) {
           const b = button(text,() => choose(p,c?.state === state ? null : state,c?.state === state ? '' : c?.why) && state === 'want' && c?.state !== state && keptFirst(p),'btn-line'); b.dataset.choice = state; b.setAttribute('aria-pressed',String(c?.state === state)); pair.append(b);
@@ -596,9 +597,11 @@
     const report = !isMine(p) && !p.hotel && window.Reports, reviews = !p.hotel && (!report || leftReviews(p));
     const content = el('div',null,'detail-body');
     if (landed === place.id) { const intro = el('p',null,'landed'); intro.append(el('span','중국여행 장소를 한국어로 찾는 앱, 고답이'),button('다른 곳도 보기',() => go('/find'),'btn-text')); content.append(intro); }
-    content.append(info,paths,...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
+    const rate = !isMine(p) && window.Ratings?.usable;
+    content.append(info,paths,...(rate ? [ratings] : []),...(report ? [reports] : []),records,about,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
-    warn.hidden = true;
+    warn.hidden = score.hidden = true;
+    if (rate) window.Ratings.mount(ratings,{ place:p, city:cityOf(p), score, openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
     if (isMine(p)) others.append(el('p','직접 등록한 장소에는 공개 후기가 없어요.','none'));
     else if (!p.hotel) {
       if (report) report.mount(reports,{ place:p, city:cityOf(p), warn, openSheet:sheet, closeSheet:() => $('sheet').close(), notice, copy });
@@ -833,6 +836,7 @@
     if (here.name === 'way') renderWay();
   }
   window.addEventListener('owner-guide-change',refreshAll);
+  window.addEventListener('ratings-change',() => { if (base === 'find') renderFind(); });
 
   /* 일정. 평소에는 읽기만 하고, 순서와 빼기는 편집을 눌렀을 때만 나온다. */
   function distance(a,b) { const r = Math.PI/180, h = Math.sin((b.lat-a.lat)*r/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2; return 12742*Math.asin(Math.sqrt(Math.min(1,h))); }
@@ -1152,7 +1156,7 @@
     for (const b of $('cities').children) b.setAttribute('aria-pressed',String(b.dataset.city === city));
     showCity();
     $('query').value = ''; filter = '전체'; area = ''; editing = false; way = null;
-    renderFind(); renderTrip();
+    renderFind(); renderTrip(); window.Ratings?.load(city);
     $('save-warning').textContent = tripsOf(city).canSave ? '' : '저장된 일정을 읽지 못했어요. 원본은 덮어쓰지 않으며, 지금 바꾼 내용은 저장되지 않아요.';
   }
   for (const [code,ko] of cities) { const b = button(ko,() => { switchCity(code); if (here.name === 'place') go(basePath); }); b.dataset.city = code; $('cities').append(b); }

@@ -1,12 +1,12 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
-const { createReports, sqliteStore } = require('../reports.cjs'), { tidy, problem } = require('../report-rules.js');
+const { createReports, sqliteStore } = require('../reports.cjs'), { tidy, problem, ratingProblem } = require('../report-rules.js');
 const places = [{ id:'bund' },{ city:'dalian', id:'port' }], password = 'test-desk-password', A = 'a'.repeat(64), B = 'b'.repeat(64), C = 'c'.repeat(64);
 const good = { place:'port', kind:'stop', text:'정문 앞에서 내리세요', month:'2026-12' };
 
 async function setup(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'reports-tmp-')), file = path.join(dir,'private','r.sqlite'), clock = { t:Date.UTC(2026,11,28,3) }, who = { ip:'10.0.0.1' };
-  const store = sqliteStore(file), api = createReports({ store, places, password, now:() => clock.t, ipOf:() => who.ip, ...options });
+  const store = sqliteStore(file), api = createReports({ store, places, hotels:[{ id:'hotel-dalian-x', city:'dalian' }], password, now:() => clock.t, ipOf:() => who.ip, ...options });
   const server = http.createServer(async (req,res) => { if (!await api.handle(req,res,new URL(req.url,'http://localhost'))) res.writeHead(418).end(); });
   await new Promise(r => server.listen(0,'127.0.0.1',r)); const origin = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => { await new Promise(r => server.close(r)); api.close(); fs.rmSync(dir,{ recursive:true }); });
@@ -88,4 +88,45 @@ test('잘못된 요청은 받지 않는다', async t => {
   for (const over of [{ place:'없는 곳' },{ kind:'__proto__' },{ text:'전화 01012345678' },{ text:1 },{ month:'2027-02' },{ month:'2024-11' },{ month:'2026-13' },{ key:'짧음' }]) assert.equal((await send(over)).status,400,JSON.stringify(over));
   assert.equal((await call('POST','reports',{ ...good, key:A },{ origin:'https://evil.example' })).status,403); assert.equal((await call('POST','reports',{ ...good, key:A },{ 'Content-Type':'text/plain' })).status,415);
   assert.equal((await send({ text:'가'.repeat(5000) })).status,413); assert.equal((await call('GET','reports?city=seoul')).status,400); assert.equal((await call('PUT','reports',{})).status,404); assert.equal((await call('GET','reportsx')).status,418);
+});
+
+test('별점 규칙: 반 점 단위, 한줄평은 비워도 되고 별명은 꼭 적는다', () => {
+  const ok = { stars:4.5, name:'고구마', text:'' };
+  for (const stars of [.5,1,3.5,5]) assert.equal(ratingProblem({ ...ok, stars }),null);
+  for (const stars of [0,5.5,4.2,-1,NaN,'4',null]) assert.equal(ratingProblem({ ...ok, stars })[0],'stars');
+  for (const name of ['','가','한'.repeat(11),'010 1234 5678']) assert.equal(ratingProblem({ ...ok, name })[0],'name',name);
+  assert.equal(ratingProblem({ ...ok, text:'www.example.com' })[0],'text');
+});
+
+test('별점은 사람마다 장소에 하나이고 바로 평균에 든다. 한줄평은 확인한 뒤 보인다', async t => {
+  const { call, login } = await setup(t), rate = (key,over) => call('POST','ratings',{ place:'port', stars:4.5, name:'고구마', text:'', key, ...over }), get = async () => (await call('GET','ratings?city=dalian')).body;
+  const a = await rate(A,{ text:'노을이 예뻐요' }); assert.equal(a.body.state,'pending'); assert.equal((await rate(B,{ stars:3 })).body.state,'public');
+  assert.deepEqual(await get(),{ totals:[{ place:'port', stars:3.75, count:2 }], items:[] });
+  const { cookie } = await login(), desk = (act,id = a.body.id) => call('POST','desk',{ of:'rating', id, act },{ cookie });
+  assert.deepEqual((await call('GET','desk',null,{ cookie })).body.items.map(r => [r.of,r.stars,r.text]),[['rating',4.5,'노을이 예뻐요']]);
+  await desk('publish'); assert.deepEqual((await get()).items,[{ id:a.body.id, place:'port', stars:4.5, name:'고구마', text:'노을이 예뻐요', month:'2026-12' }]);
+  assert.deepEqual((await rate(A,{ text:'노을이 예뻐요', stars:5 })).body,{ id:a.body.id, state:'public' },'별점만 고치면 그대로 공개');
+  assert.equal((await get()).totals[0].stars,4); assert.equal((await get()).totals[0].count,2);
+  assert.equal((await rate(A,{ text:'다시 가고 싶어요' })).body.state,'pending'); assert.equal((await get()).items.length,0);
+  await desk('reject'); assert.equal((await get()).totals[0].count,2,'한줄평을 숨겨도 별점은 남는다');
+  assert.equal((await call('POST','ratings/mine',{ key:A })).body.items[0].state,'rejected');
+  assert.equal((await call('DELETE','ratings?id=' + a.body.id,{ key:B })).status,404); assert.equal((await call('DELETE','ratings?id=' + a.body.id,{ key:A })).status,200);
+  assert.equal((await get()).totals[0].count,1); assert.equal((await rate(A,{ place:'hotel-dalian-x' })).status,200);
+  assert.equal((await rate(A,{ place:'없는곳' })).status,400); assert.equal((await rate(A,{ stars:4.2 })).status,400);
+});
+
+test('두 사람이 신고하면 한줄평을 숨기고, 막은 기기의 별점은 평균에서 뺀다', async t => {
+  const { call, login } = await setup(t), { body:{ id } } = await call('POST','ratings',{ place:'port', stars:1, name:'고구마', text:'별로예요', key:A }), { cookie } = await login(), get = async () => (await call('GET','ratings?city=dalian')).body;
+  const flag = key => call('POST','ratings/flag',{ id, key, reason:'abuse' });
+  assert.equal((await flag(B)).status,404); await call('POST','desk',{ of:'rating', id, act:'publish' },{ cookie });
+  assert.equal((await flag(A)).status,400); await flag(B); await flag(B); assert.equal((await get()).items.length,1); await flag(C); assert.equal((await get()).items.length,0);
+  await call('POST','desk',{ of:'rating', id, act:'block' },{ cookie }); assert.deepEqual((await get()).totals,[]);
+  assert.equal((await call('POST','ratings',{ place:'port', stars:2, name:'고구마', text:'', key:A })).status,403);
+});
+
+test('예전 제보 자료를 그대로 두고 별점 표를 더한다', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'reports-old-')), file = path.join(dir,'r.sqlite'); t.after(() => fs.rmSync(dir,{ recursive:true }));
+  const first = sqliteStore(file); first.add({ id:'1'.repeat(32), city:'dalian', device:'d', created:1, ...good }); first.close();
+  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(file); db.exec('DROP TABLE rating_flags; DROP TABLE ratings; PRAGMA user_version=1'); db.close();
+  const again = sqliteStore(file); assert.equal(again.get('1'.repeat(32)).text,good.text); assert.deepEqual(again.totals('dalian'),[]); again.close();
 });

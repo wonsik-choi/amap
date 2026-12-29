@@ -11,7 +11,7 @@ Node 24 이상(검증 환경: Node 26), 저장소 폴더에서 `node server.cjs`
 | 도시·장소·추천 코스 | 버전 관리되는 data.js, destinations.js, cities.js. 안정적인 장소 ID를 참조한다. 좌표는 OpenStreetMap(ODbL) 값을 GCJ-02로 바꿔 쓰고 설정 화면에 출처를 적는다. 확인하지 못한 좌표는 null이다. |
 | 회원·세션·계정 일정 | 공개 디렉터리 밖 `.china-trip-accounts/accounts.sqlite`. `users`, `sessions`, `trips`; 계정 보관함은 소유자만 읽고 삭제한다. 기기 일정은 사용자가 선택한 경우에만 계정에 사본 저장한다. |
 | 후기·사진 | 기존 기기 수첩과 승인제 로컬 후기 서버 `.china-trip-reviews/`. 회원의 소유권이나 계정 복구를 아직 적용하지 않았다. |
-| 한 줄 제보 | `.china-trip-reports/reports.sqlite`. `reports`, `flags`, `blocks`, `hits`. 이름, 이메일, IP 원문은 저장하지 않는다. 구조는 `REPORTS.md`에 있다. |
+| 한 줄 제보 | `.china-trip-reports/reports.sqlite`. `reports`, `flags`, `ratings`, `rating_flags`, `blocks`, `hits`. 별점에는 사용자가 정한 별명을 저장한다. 이름, 이메일, IP 원문은 저장하지 않는다. 구조는 `REPORTS.md`에 있다. |
 | 광고·제휴 | `partners` → `offers` → `outbound_clicks`. 승인되고 활성인 제안과 활성 파트너만 노출. 기본 제안 없음. 추천 순위·별점과 분리. |
 
 ## 제휴 운영 흐름
