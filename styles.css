@@ -187,7 +187,16 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .num[data-id='origin'] { --tone: var(--accent); z-index: 1; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 
 /* 지금 여기 */
-.near-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-8); margin-block: var(--s-8) var(--s-16); }
+.first-open:not([hidden]) { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-8); padding-left: var(--s-12); border-radius: var(--r-field); background: var(--accent-soft); }
+.first-open > .btn-text { flex: 1; min-width: 0; padding-inline: 0; text-align: left; justify-content: flex-start; }
+.first-list { margin: var(--s-12) 0 0; padding-left: var(--s-20); list-style: disc; }
+.first-stay { display: flex; align-items: center; justify-content: space-between; gap: var(--s-8); margin-top: var(--s-8); }
+.first-stay strong { display: block; font: var(--type-title); }
+.first-part .field { margin-block: var(--s-8); }
+.first-part .undo { padding-inline: 0; }
+.first-note { margin-top: var(--s-24); }
+.near-quick > * { padding-inline: var(--s-4); }
+.near-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-8); margin-block: var(--s-8) var(--s-16); }
 .reply { flex-wrap: wrap; align-items: center; }
 .reply > .place { flex: 1 0 100%; }
 .reply-slot { min-height: 44px; margin-bottom: var(--s-12); }

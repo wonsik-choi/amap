@@ -164,6 +164,11 @@
   /* 처음 온 사람. 안내는 필요한 순간에 한 번씩만 나온다. 무엇을 봤는지는 hello.js가 기억한다. */
   const Hello = window.Hello;
   let landed = null; // 링크로 바로 들어온 장소. 이때만 앱 소개 한 줄을 붙인다.
+  // 숙소를 등록하지 않은 도시의 찾기에 한 줄로 알린다. 닫으면 다시 나오지 않는다.
+  function renderFirstOpen(show) {
+    const box = $('first-open'); box.hidden = !(show && !stayOf(city) && Hello.fresh('first')); box.replaceChildren(); if (box.hidden) return;
+    box.append(button('공항에서 숙소까지, 첫날 준비하기',() => go('/first'),'btn-text'),iconButton('첫날 준비 알림 닫기','M6 6l12 12M18 6 6 18',() => { Hello.see('first'); box.hidden = true; $('main').focus({ preventScroll:true }); }));
+  }
   function renderExamples(show) {
     const box = $('examples'); box.hidden = !(show && Hello.fresh('examples')); box.replaceChildren(); if (box.hidden) return;
     const title = el('p','이렇게 찾아 보세요'), row = el('div',null,'examples-row'); title.id = 'examples-title';
@@ -214,7 +219,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
+  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', first:'첫날 준비', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -242,17 +247,18 @@
     if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && (spot(a) || [...cities.keys()].map(stayOf).find(s => s?.id === a))); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
-    else if (!['find','near','trip','walk','notes','settings','way','talk','eat'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
+    else if (name === 'first' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/first',true); }
+    else if (!['find','near','trip','walk','notes','settings','way','talk','eat','first'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
     if (['find','near','trip','notes'].includes(name)) { base = name; basePath = path; Hello.see('start'); }
-    else if (name === 'eat') { base = 'near'; basePath = '/eat'; Hello.see('start'); }
+    else if (name === 'eat' || name === 'first') { base = 'near'; basePath = '/' + name; Hello.see('start'); }
     else if (name === 'settings' || name === 'desk') { base = 'notes'; basePath = '/notes'; }
     else if (name === 'walk') { base = 'trip'; basePath = '/trip'; }
     if (name !== 'trip' && name !== 'place') editing = false;
     if (name === 'find') { showCourses = a === 'courses'; renderFind(); }
-    if (name === 'near' || name === 'eat') paintNear();
+    if (['near','eat','first'].includes(name)) paintNear();
     if (name === 'trip') renderTrip();
     if (name === 'walk') renderWalk();
     if (name === 'way') renderWay();
@@ -282,7 +288,7 @@
   function paintFrame(name) {
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
-    for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || ((side || name === 'eat') && id === base));
+    for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || ((side || name === 'eat' || name === 'first') && id === base));
     for (const id of ['settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; const card = name === 'show' || name === 'say'; $('show').hidden = !card; $('main').hidden = card;
     document.querySelector('.mast').hidden = card;
@@ -397,7 +403,7 @@
     const areas = byArea(rows), around = !q && !showCourses && byDistance ? originOf() : null, split = !q && !showCourses && !around && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
     $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
-    renderExamples(!q && !showCourses);
+    renderExamples(!q && !showCourses); renderFirstOpen(!q && !showCourses);
     renderOrder(around);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
@@ -639,7 +645,7 @@
       if (p.hotel) {
         const mine = bed && bed.ko === p.ko && bed.cn === p.cn && (bed.near || !coords(p) || distance(bed,p) < .1);
         paths.append(mine ? el('p','내 숙소로 등록한 곳이에요.','sub paths-note') : button(bed ? '내 숙소를 여기로 바꾸기' : '내 숙소로 등록',() => useStay(cityOf(p),p,() => { paintPaths(); $('detail').focus({ preventScroll:true }); }),'btn-line btn-big btn-wide gap'));
-        if (mine) return;
+        if (mine) { paths.append(button('첫날 준비 보기',() => { if (city !== cityOf(p)) switchCity(cityOf(p)); go('/first'); },'btn-fill btn-big btn-wide')); return; }
       }
       const port = gate(p), to = port || p; if (!coords(to)) return;
       const pair = el('div',null,'choices'), km = bed && distance(bed,to);
@@ -801,7 +807,7 @@
     if (bed.cn) body.append(paren(bed.cn,'sub')); body.append(el('p',stayLine(bed),'sub'));
     acts.append(button('숙소로 가는 길',() => { way = { from:HERE, to:bed, mode:null }; go('/way'); },'btn-fill btn-big'));
     if (bed.cn || bed.address) acts.append(button('중국어로 보여주기',() => go('/show/' + bed.id),'btn-line btn-big'));
-    acts.append(button('다른 숙소로 바꾸기',() => pickStay(code),'btn-line btn-big'),button('숙소 지우기',() => { if (confirm(`‘${bed.ko}’ 숙소 등록을 지울까요?`)) saveStay(code,null); },'btn-text btn-danger btn-wide'));
+    acts.append(button('첫날 준비',() => go('/first'),'btn-line btn-big'),button('다른 숙소로 바꾸기',() => pickStay(code),'btn-line btn-big'),button('숙소 지우기',() => { if (confirm(`‘${bed.ko}’ 숙소 등록을 지울까요?`)) saveStay(code,null); },'btn-text btn-danger btn-wide'));
     acts.classList.add('gap'); body.append(acts);
   }
   // 지도 위치가 없는 호텔은 가까운 곳을 골라야 등록할 수 있다.
@@ -978,7 +984,40 @@
   function roadTo(p, o, cls = 'btn-text') {
     const to = o && gate(p) && crosses(o,p) ? gate(p) : p, a = coords(to) ? amap(to,'길찾기',cls,!o || o.me ? {} : { from:o }) : amapFind(p,'이름으로 찾기',cls); a.setAttribute('aria-label',`${p.ko} ${a.textContent}`); return a;
   }
-  const paintNear = () => basePath === '/eat' ? renderEat() : renderNear();
+  const paintNear = () => basePath === '/eat' ? renderEat() : basePath === '/first' ? renderFirst() : renderNear();
+  /* 첫날 준비. 숙소 하나로 도착 첫날에 쓸 것을 모은다. 도착하는 곳은 이 기기에만 기억한다. */
+  const ARRIVE = 'china.fieldnotes.arrival.v1', LOCAL_PORT = ['hub-yt-penglai-port','hub-yt-changdao-port','hub-wh-liugongdao']; // 섬으로만 가는 배
+  const arrivals = code => hubs.filter(h => cityOf(h) === code && !LOCAL_PORT.includes(h.id)).sort((a,b) => (b.category === '공항') - (a.category === '공항') || (b.category === '여객터미널') - (a.category === '여객터미널'));
+  let arrived = {}; try { const v = JSON.parse(localStorage.getItem(ARRIVE)); if (v && typeof v === 'object' && !Array.isArray(v)) arrived = v; } catch { /* 처음부터 고른다. */ }
+  function renderFirst() {
+    const box = $('near'), bed = stayOf(city), held = box.contains(document.activeElement) && document.activeElement.dataset, tag = (b,name) => { b.dataset.at = name; return b; };
+    const top = el('div',null,'detail-top'), back = button('',() => history.state?.d > 0 ? history.back() : go('/find',true),'btn-text back'), part = (title,...nodes) => { const s = el('section',null,'near-part first-part'); s.append(el('h2',title),...nodes); box.append(s); };
+    const again = () => { switchCity(city); $('near').querySelector('[data-at="stay"]')?.focus({ preventScroll:true }); }, pick = (text,cls) => tag(button(text,() => pickStay(city,again),cls),'stay');
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.replaceChildren(top,el('h1','첫날 준비'));
+    if (!bed) {
+      const list = el('ul',null,'first-list'); list.append(...['공항이나 항구에서 숙소까지 가는 길','택시 기사에게 보여 줄 중국어 이름과 주소','호텔에서 할 말','숙소 근처에서 첫 끼 먹을 곳'].map(t => el('li',t)));
+      box.append(el('p',`${cities.get(city)} 숙소만 고르면 도착해서 바로 쓸 것을 모아 줘요.`),list,stack(pick('숙소 고르기','btn-fill btn-big')),el('p','고른 숙소는 이 기기에만 저장해요.','sub after'));
+    } else {
+      const name = el('div',null,'first-stay'), text = el('div'); text.append(el('strong',bed.ko),el('span',stayLine(bed),'sub')); name.append(text,pick('바꾸기','btn-text')); box.append(name);
+      const gates = arrivals(city), from = gates.find(h => h.id === arrived[city]) || gates[0], ready = coords(bed), label = el('label','도착하는 곳','field'), select = tag(el('select'),'from');
+      select.append(...gates.map(h => { const o = el('option',h.ko); o.value = h.id; return o; })); select.value = from.id; label.append(select);
+      select.onchange = () => { arrived = { ...arrived, [city]:select.value }; try { localStorage.setItem(ARRIVE,JSON.stringify(arrived)); } catch { /* 이번 방문에는 기억한다. */ } renderFirst(); };
+      if (ready) { const acts = el('div',null,'choices'); acts.append(amap(bed,'택시로 가는 길','btn-fill',{ from }),amap(bed,'대중교통으로','btn-line',{ from, mode:'bus' })); part('숙소까지 가기',label,el('p',`직선거리 ${far(distance(from,bed))}예요. 실제 길은 더 길어요.${bed.near ? ` 숙소의 정확한 위치를 몰라서 ${spot(bed.near)?.ko || '가까운 장소'}까지 안내해요. 기사에게는 아래 중국어 화면을 보여 주세요.` : ''}`,'sub'),acts,el('p','걸리는 시간과 택시비는 고덕지도에 나와요.','sub after')); }
+      else part('숙소까지 가기',el('p','숙소의 지도 위치를 몰라서 이름으로 찾아야 해요.','sub'),...(bed.cn ? [amapFind(bed,'고덕지도에서 찾기','btn-fill btn-big btn-wide gap')] : []));
+      const known = [bed.cn && '이름',bed.address && '주소'].filter(Boolean).join('과 ');
+      part('택시에서 보여 주기',el('p',!known ? '숙소의 중국어 이름과 주소가 없어요. 예약 확인서에서 찾아 넣어 주세요.' : bed.address ? '숙소의 중국어 이름과 주소가 큰 글씨로 나와요.' : '숙소의 중국어 이름이 큰 글씨로 나와요. 주소는 몰라요. 같은 이름의 지점이 많으면 길찾기 화면도 함께 보여 주세요.','sub'),
+        stack(known ? button('중국어로 크게 보여주기',() => go('/show/' + bed.id),'btn-fill btn-big') : button('직접 적기',() => writeStay(city,bed.ko,again),'btn-fill btn-big'),button('기사가 연락하면: 택시 답장',() => go('/talk/reply'),'btn-line btn-big')));
+      const say = el('ul',null,'items'); say.append(...[0,1,2].map(i => { const li = el('li',null,'item'), b = button('',() => go('/say/hotel/' + i),'place'), n = el('span',null,'names'); n.append(el('strong',window.Talk.phrase('hotel',i).ko)); b.append(n,el('span','보여주기','end')); li.append(b); return li; }));
+      part('호텔에서 할 말',say,button('호텔에서 쓰는 말 모두 보기',() => go('/talk/hotel'),'btn-text undo'));
+      const meals = ready ? Near.pick(byKm(places.filter(p => cityOf(p) === city && p.category === '식당' && choice(p)?.state !== 'skip'),bed).map(r => ({ ...r, building:r.p.inside?.id })),null,1,3) : [];
+      const close = meals.some(r => r.km <= 3);
+      if (meals.length) { const ul = el('ul',null,'items'); ul.append(...meals.map(r => { const hits = window.Food.dishesOf(detailOf(r.p)?.menu); return item(r.p,{ line:hits.length ? `${detailOf(r.p).usual ? '보통 파는 메뉴' : '메뉴'}: ${dishNames(hits)}` : firstLine(r.p), note:howFar(r,bed), end:roadTo(r.p,bed) }); })); part(close ? '숙소 근처 첫 끼' : '첫 끼 먹을 곳',...(close ? [] : [el('p','숙소 3km 안에는 등록된 식당이 없어요. 그다음으로 가까운 곳이에요.','sub')]),...(bed.near ? [el('p',`${spot(bed.near)?.ko || '가까운 장소'}에서 잰 거리예요.`,'sub')] : []),ul,button('음식으로 더 찾기',() => { origin = null; go('/eat'); },'btn-line btn-big btn-wide gap')); }
+      else if (ready) part('숙소 근처 첫 끼',el('p','이 숙소 근처에는 등록된 식당이 없어요.','sub'));
+      box.append(el('p','인터넷이 끊겨도 이 화면과 중국어 화면은 열려요. 길찾기는 인터넷이 필요해요.','sub first-note'));
+    }
+    if (held?.at) box.querySelector(`[data-at="${held.at}"]`)?.focus({ preventScroll:true }); else if (held?.id) box.querySelector(`[data-id="${CSS.escape(held.id)}"]`)?.focus({ preventScroll:true });
+    markRows();
+  }
   /* 뭐 먹지?(food.js). 먹고 싶은 음식으로 이 도시의 식당을 찾는다. */
   const eat = { kind:'', word:'', mild:false, more:20, seen:new Set(), pick:null, city:'' };
   function renderEat() {
@@ -1027,7 +1066,7 @@
     const back = held && (held.at ? `[data-at="${held.at}"]` : held.id && `[data-id="${CSS.escape(held.id)}"]`), tag = (b,name) => { b.dataset.at = name; return b; };
     const again = () => { if (base === 'near') paintNear(); }, me = cls => { const b = tag(button(locating ? '위치를 찾고 있어요' : o?.me ? '내 위치 다시 찾기' : '내 위치로 찾기',() => findMe(again),cls),'me'); b.disabled = locating; return b; };
     const other = tag(button('기준 바꾸기',() => pickOrigin(again),'btn-line'),'other'), top = el('div',null,'near-from'), why = el('p',lostWhy,'error'); why.setAttribute('role','alert'); why.hidden = !lostWhy;
-    const head = el('div',null,'head'), quick = el('div',null,'near-quick'); quick.append(tag(button('뭐 먹지?',() => go('/eat'),'btn-line btn-big'),'eat'),tag(button('택시 답장',() => go('/talk/reply'),'btn-line btn-big'),'reply')); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head,quick);
+    const head = el('div',null,'head'), quick = el('div',null,'near-quick'); quick.append(tag(button('첫날 준비',() => go('/first'),'btn-line btn-big'),'first'),tag(button('뭐 먹지?',() => go('/eat'),'btn-line btn-big'),'eat'),tag(button('택시 답장',() => go('/talk/reply'),'btn-line btn-big'),'reply')); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head,quick);
     const finish = () => { if (back) box.querySelector(back)?.focus({ preventScroll:true }); markRows(); };
     if (!o) {
       other.textContent = '숙소나 장소로 보기';
