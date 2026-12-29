@@ -539,7 +539,7 @@
   // 이름이 이미 중국어 발음이면 되풀이하지 않는다.
   const spoken = p => p.say && !p.ko.replace(/\s/g,'').includes(p.say.replace(/\s/g,''));
   const leftReviews = p => { try { return window.Reviews.all().some(r => r.placeId === p.id && (r.key || !r.visitId)); } catch { return true; } };
-  // 다롄과 옌타이는 details.js에 자세한 설명이 있다.
+  // 모든 장소에 details.js와 details2.js의 자세한 설명이 있다.
   const detailOf = p => window.DETAILS && Object.hasOwn(window.DETAILS,p.id) ? window.DETAILS[p.id] : null;
   function guideTo(p) {
     const more = detailOf(p); if (!more) return [];

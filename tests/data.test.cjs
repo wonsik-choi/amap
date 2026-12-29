@@ -48,9 +48,9 @@ test('지형은 도시 상자 안에 있고 앱 파일 목록에도 들어 있�
   }
   for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/terrain\.js/,f);
 });
-test('다롄과 옌타이의 모든 장소에 자세한 설명이 있고, 한자는 메뉴의 중국어 이름에만 있다', () => {
-  vm.runInNewContext(fs.readFileSync(path.join(root,'details.js'),'utf8'),{ window:w },{ filename:'details.js' });
-  const here = w.PLACES.filter(p => ['dalian','yantai'].includes(p.city)), all = w.DETAILS;
+test('모든 장소에 자세한 설명이 있고, 한자는 메뉴의 중국어 이름에만 있다', () => {
+  for (const f of ['details.js','details2.js']) vm.runInNewContext(fs.readFileSync(path.join(root,f),'utf8'),{ window:w },{ filename:f });
+  const here = w.PLACES, all = w.DETAILS;
   assert.equal(here.filter(p => !all[p.id]).map(p => p.id).join(),''); assert.equal(Object.keys(all).length,here.length);
   for (const [id,d] of Object.entries(all)) {
     assert.ok(d.about.length >= 25 && d.about.length <= 220,`${id} ${d.about.length}`);
@@ -58,5 +58,5 @@ test('다롄과 옌타이의 모든 장소에 자세한 설명이 있고, 한자
     for (const text of [d.about,d.time,d.best,d.open,d.fee,d.tip]) assert.doesNotMatch(text || '',hanzi,id);
     for (const m of d.menu) { assert.match(m.cn,hanzi,m.ko); assert.doesNotMatch(m.ko + m.what + m.price,hanzi,m.ko); }
   }
-  for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/details\.js/,f);
+  for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/details\.js[\s\S]*details2\.js/,f);
 });
