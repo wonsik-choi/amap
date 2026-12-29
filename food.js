@@ -25,6 +25,14 @@
     [/^(완탕|훈둔|만둣국|만두국)$/,/완탕|훈툰/], [/^물만두$/,/水饺|饺子/], [/^(회|사시미)$/,/모둠회|회덮밥/], [/^(마라룽샤|마라롱샤)$/,/민물가재/], [/^(짜장면|자장면)$/,/짜장면|자장면/],
     [/^(커피)$/,/라떼|아메리카노|커피|핸드드립|플랫화이트|더티/], [/^(해물|해산물)$/,'sea'], [/^치킨$/,/치킨|닭튀김|통닭|지파이/], [/^(토달볶|토마토계란볶음|토마토달걀볶음)$/,/토마토 달걀볶음/], [/^(뱡뱡면|비앙비앙면)$/,/비앙비앙면/], [/^(홍샤오러우|홍소육)$/,/홍소육/]
   ];
+  CALLED.push(
+    [/^(빠오즈|바오즈|빠오쯔|바오쯔|파오즈|포자|포자만두)$/,/包子|鲜肉包/], [/^(유탸오|여우탸오|요우티아오|유티아오|요우탸오)$/,/油条/], [/^(더우장|또우장|도우장|떠우장)$/,/豆浆/], [/^(젠빙|지앤빙|전병|젠빙궈즈|지엔빙궈즈)$/,/煎饼果子/],
+    [/^(슈마이|사오마이|쇼마이|시우마이)$/,/샤오마이/], [/^(하까우|하카우|하가오|하까오)$/,/하가우/], [/^(청펀|창펜|장분|청펀면)$/,/창펀/], [/^(성지엔바오|셩젠바오|생전포|성젠빠오|셩지엔바오)$/,/성젠바오/], [/^(탕빠오|탕포)$/,/탕바오/],
+    [/^(양러우촨|양로우촨|양로우추안)$/,/양꼬치/], [/^(뉴러우몐|뉴로우미엔|니우러우미엔|니우로우미엔)$/,/우육면/], [/^(마포더우푸|마포또우푸|마포도푸)$/,/마파두부/], [/^(산차이위|쏸차이위|쑤안차이위|쏸차이위|수안차이위)$/,/솬차이위/],
+    [/^(궁보계정|꿍바오지딩|쿵파오치킨|궁바오치킨)$/,/궁바오지딩/], [/^(디산셴|디싼시엔|띠산시엔)$/,/지삼선/], [/^(동포러우|동포로우|둥포러우)$/,/동파육/], [/^(러우자모|로우지아모|러우쟈모)$/,/중국식 버거/], [/^(딴타|단타|에그타르트)$/,/에그타르트/], [/^(차사오|차샤오)$/,/차슈/], [/^(다오샤오몐|다오샤오미엔)$/,/도삭면/]
+  );
+  // 어디에나 있는 체인. 먼저 권하지 않는다. 직접 찾으면 나온다.
+  const isChain = p => /맥도날드|KFC|피자헛|버거킹|서브웨이|도미노/.test(p?.ko || '');
   const isKind = (dish, id) => { const k = KINDS.find(k => k[0] === id); return Boolean(k) && !OPTION.test(dish.ko) && !SNACK.test(dish.ko) && k[2].test(dish.ko) && !k[3]?.test(dish.ko); };
   const spicy = dish => HOT.test(`${dish.ko} ${dish.cn} ${String(dish.what || '').replace(/맵지 않\S*/g,'')}`);
   // 한 글자는 다르게 부르는 이름에 있거나 메뉴 이름과 똑같을 때만 찾는다.
@@ -41,13 +49,13 @@
     const n = new Map(); for (const d of details) if (d && !d.usual) for (const { dish } of dishesOf(d.menu)) if (dish.ko !== '소고기' && KINDS.some(k => isKind(dish,k[0]))) n.set(dish.ko,(n.get(dish.ko) || 0) + 1);
     return [...n].filter(([,c]) => c > 1).sort((a,b) => b[1] - a[1]).slice(0,count).map(([ko]) => ko);
   }
-  // 한 곳을 고른다. 가까운 곳에서 먼저 고르고, 담아 둔 곳과 메뉴를 확인한 곳이 더 자주 나온다. 이미 보여 준 곳은 뺀다.
+  // 한 곳을 고른다. 가까운 곳에서 먼저 고르고, 담아 둔 곳과 메뉴를 확인한 곳이 더 자주 나온다. 체인은 담아 두지 않았으면 근처의 다른 곳을 다 보여 준 뒤에 나온다. 이미 보여 준 곳은 뺀다.
   function choose(rows, seen, random = Math.random) {
     const left = rows.filter(r => !seen.has(r.p.id)); if (!left.length) return null;
-    const wide = [1.5,3,8,20].find(km => left.filter(r => r.km <= km).length >= 3), pool = wide ? left.filter(r => r.km <= wide) : left, weight = r => (r.saved ? 3 : 1) * (r.sure ? 2 : 1) * (r.been ? .5 : 1);
+    const wide = [1.5,3,8,20].find(km => left.filter(r => r.km <= km).length >= 3), close = wide ? left.filter(r => r.km <= wide) : left, own = close.filter(r => r.saved || !isChain(r.p)), pool = own.length ? own : close, weight = r => (r.saved ? 3 : 1) * (r.sure ? 2 : 1) * (r.been ? .5 : 1);
     let at = random() * pool.reduce((n,r) => n + weight(r),0); return pool.find(r => (at -= weight(r)) < 0) || pool.at(-1);
   }
-  const parts = { KINDS:KINDS.map(([id,name]) => [id,name]), OPTION, isKind, spicy, called, dishesOf, popular, choose };
+  const parts = { KINDS:KINDS.map(([id,name]) => [id,name]), OPTION, isKind, spicy, called, dishesOf, popular, choose, isChain };
   if (typeof module === 'object') module.exports = parts;
   else window.Food = Object.freeze(parts);
 })();

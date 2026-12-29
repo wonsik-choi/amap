@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { KINDS, OPTION, isKind, spicy, called, dishesOf, popular, choose } = require('../food.js');
+const { KINDS, OPTION, isKind, spicy, called, dishesOf, popular, choose, isChain } = require('../food.js');
 const w = {}; for (const f of ['data.js','destinations.js','cities.js','details.js','details2.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{ window:w });
 const eats = w.PLACES.filter(p => p.category === '식당'), dish = new Map(w.PLACES.flatMap(p => w.DETAILS[p.id].menu.map(d => [d.ko,d]))), kinds = ko => KINDS.map(k => k[0]).filter(id => isKind(dish.get(ko),id));
 
@@ -31,4 +31,14 @@ test('골라 줘는 가까운 곳에서 고르고 이미 보여 준 곳은 빼�
   for (let r; (r = choose(rows,seen,() => .999)); seen.add(r.p.id)) got.push(r.p.id);
   assert.deepEqual([...got].sort(),['a','b','c','d','e']); assert.equal(choose([],new Set()),null);
   const two = [{ p:{ id:'x' }, km:1 },{ p:{ id:'y' }, km:1, saved:true, sure:true }]; assert.equal(choose(two,new Set(),() => .2).p.id,'y');
+});
+test('소리 나는 대로 적은 음식 이름도 찾는다', () => {
+  for (const [word,ko] of [['빠오즈','고기 바오쯔'],['바오즈','왕만두'],['유탸오','튀김빵'],['더우장','콩국'],['젠빙','지엔빙'],['슈마이','새우 샤오마이'],['뉴러우몐','우육면'],['쏸차이위','솬차이위'],['양러우촨','양꼬치'],['로우지아모','중국식 버거']]) assert.ok(called(dish.get(ko),word),`${word} ${ko}`);
+  assert.ok(!called(dish.get('샤오룽바오'),'빠오즈'));
+});
+test('체인 식당은 근처의 다른 곳 뒤에 고르고 담아 둔 체인은 그대로 고른다', () => {
+  const rows = [['KFC 완다점',.1],['만두집',.5],['국숫집',1]].map(([ko,km]) => ({ p:{ id:ko, ko }, km })), seen = new Set(), got = [];
+  for (let r; (r = choose(rows,seen,() => 0)); seen.add(r.p.id)) got.push(r.p.ko);
+  assert.equal(got.at(-1),'KFC 완다점'); assert.equal(choose([{ ...rows[0], saved:true },rows[1]],new Set(),() => 0).p.ko,'KFC 완다점');
+  assert.equal(choose([rows[0]],new Set()).p.ko,'KFC 완다점'); assert.equal(eats.filter(isChain).length,6);
 });

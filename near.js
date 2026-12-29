@@ -48,11 +48,11 @@
     if (fits) return inSeason(text,month) ? 1 : -1;
     return when !== 'evening' && evening && !morning && !day ? -1 : 0;
   }
-  // 가까운 순으로 고르되 때가 맞는 곳을 앞에 둔다. 걸어갈 만한 곳이 모자라면 조금씩 넓힌다. 한 건물에서는 둘까지만 고른다.
+  // 가까운 순으로 고르되 때가 맞는 곳을 앞에 둔다. 걸어갈 만한 곳이 모자라면 조금씩 넓힌다. 한 건물에서는 둘까지만 고른다. last를 적은 곳(체인)은 뒤로 민다.
   function pick(rows, when, month, count = 4) {
     const fit = rows.map(r => ({ ...r, fit:suits(r.best,when,month) })).filter(r => r.fit >= (when === 'evening' ? 1 : 0)).sort((a,b) => a.km - b.km);
     const wide = [1.5,3,8,20].find(km => fit.filter(r => r.km <= km).length >= Math.min(count,3)) || 20, seen = new Map();
-    return fit.filter(r => r.km <= wide).sort((a,b) => b.fit - a.fit || a.km - b.km).filter(r => {
+    return fit.filter(r => r.km <= wide).sort((a,b) => b.fit - a.fit || Boolean(a.last) - Boolean(b.last) || a.km - b.km).filter(r => {
       if (!r.building) return true;
       const n = (seen.get(r.building) || 0) + 1; seen.set(r.building,n); return n <= 2;
     }).slice(0,count);

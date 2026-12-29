@@ -125,6 +125,7 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 
 /* 6. 코스 히어로 카드 */
 .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 9px; }
+.heroes > .back { grid-column: 1 / -1; justify-self: start; }
 .hero {
   --hero: var(--hero-shanghai);
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 340px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-hero);

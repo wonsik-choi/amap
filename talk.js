@@ -84,7 +84,10 @@
     const [ko,cn,say,{ note = '', ask = [] } = {}] = row, [han,read] = COUNT[Math.min(COUNT.length,Math.max(1,n)) - 1];
     return { ko:ko.replace('{n}',n), cn:cn.replace('{n}',han), say:say.replace('{n}',read), note, ask, counts:ko.includes('{n}') };
   }
-  const parts = { GROUPS, phrase, MOST:COUNT.length };
+  // 찾기에 적으면 바로 이어 줄 말. [적은 말, 묶음, 번호]
+  const ASKED = [[/화장실/,'help',0],[/약국/,'help',5],[/^(근처|가까운)?병원$/,'help',6],[/보조배터리/,'help',3]];
+  const askedFor = typed => { const hit = ASKED.find(a => a[0].test(String(typed || '').replace(/\s+/g,''))); return hit ? { path:`/say/${hit[1]}/${hit[2]}`, ...phrase(hit[1],String(hit[2])) } : null; };
+  const parts = { GROUPS, phrase, askedFor, MOST:COUNT.length };
   if (typeof module === 'object') module.exports = parts;
   else window.Talk = Object.freeze(parts);
 })();
