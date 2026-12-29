@@ -125,7 +125,7 @@
 - OpenStreetMap의 이름과 위치: 스타벅스 인민로점, 루이싱커피 인민로점, 신마트 백화점, 삼참시장, 자자웨 마트 해방로점, 스타벅스 리저브 조양가점, 루이싱커피 완샹후이점
 - 여행기나 검색 요약에서 이름만 확인: 루위 카오위, 예원 수제맥주
 
-## 웨이하이 (2026-12-29, 식당 71곳과 카페 21곳)
+## 웨이하이 (2026-12-29, 식당 94곳과 카페 29곳)
 
 현지 신문, 시청 안내, 여행 글에서 상호와 주소를 확인했다. 한국인 방문기 5건 기준으로 고른 것이 아니므로 설명에 방문기가 있다고 쓰지 않는다. 가게 홍보 글이 섞여 있어 순위와 평가는 옮기지 않았다.
 
@@ -134,6 +134,18 @@
 - **한 글에서만 본 식당이 많다.** 지금 영업하는지는 확인하지 않았다. 두스 개불구이는 2026년 4월 글에 공사 중으로 나온다.
 - **못 넣은 곳:** 한국어 글에 나오는 일미양꼬치, 홍진해물, 길평춘펑가상채, 카피바라 카페, Solitude Pact 카페, 옌다 야시장, 장구주이 기찻길은 정확한 상호나 주소를 확인하지 못했다. 小石岛海鲜大排档, 渔家老宁婆(공사 중), 石头烧烤(공사 중), 黏了咕叽도 뺐다.
 - 트립닷컴 여행기 페이지는 자동 접속 확인 화면이 떠서 읽지 않았다.
+
+### 웨이하이 완다광장 (32곳 더함, 모두 36곳)
+
+지도 목록의 상호와 주소로 확인했다. 방문 후기로 확인한 것이 아니고 목록이 언제 것인지 모르는 곳이 많다. 층은 자료에 적힌 곳만 썼다. 위치는 가져오지 않았다.
+
+- 4층: 뉴첸첸([지도 목록](https://m.map.360.cn/m/search/detail/pid=4ff1aaf792fd90f5)), 허뉴다오([지도 목록](https://m.map.360.cn/m/search/detail/pid=10e0e03c7b3f4acb)), 비거 피자([지도 목록](https://m.map.360.cn/m/search/detail/pid=aa4746750b021dee)), 쥔왕푸([주소록](https://m.city8.com/weihai/cater/8e33nc7f9r5eb007da)), 경미재([주소록](https://m.city8.com/weihai/cater/8e33947f9sgmb989d9)), 아수이 대배차([주소록](https://weihai.city8.com/cater/8e34cx7f9r9dbce933)). 하이디라오와 샤츠샤솬은 검색 결과의 요약에서만 4층으로 확인했다
+- 1층: 희차([지도 목록](https://m.map.360.cn/m/search/detail/pid=de7c0176ce862da1)), 만기디저트([지도 목록](https://m.map.360.cn/m/search/detail/pid=f5274cb4e90f27ed)), 화라이스([지도 목록](https://m.map.360.cn/m/search/detail/pid=88a1d347adb284a4)), 롤링빈즈([여행 글](https://www.sohu.com/a/917218443_122368453)). 맥도날드, 피자헛, 완무량톈은 검색 결과의 요약에서만 확인했다
+- 층을 모르는 곳: 슈커 할머니 떡볶이([지도 목록](https://m.map.360.cn/m/search/detail/pid=cd5216cf5e383807)), KFC([지도 목록](https://m.map.360.cn/m/search/detail/pid=ea26ce64238f4891)). 나머지는 [영화관 주변 목록](https://haoweizhi.com/huancuiqu/xiuxianyundong/77a3iw9ca47u5chf.html), [완다 금가 주변 목록](https://haoweizhi.com/huancuiqu/shangchanggouwu/79vuxh3cm3pw5chf.html), [주소록](https://weihai.city8.com/cater/8e34kb7f9rxub28f1f)에 지점 이름만 나온다. 설명에 `완다광장 쪽`이라고 적은 곳은 건물 안인지 옆 골목인지 모른다
+- 지하 1층 스청 샤오관은 2024년 3월 자료다
+- 옆 골목: 셴즈 연어([지도 목록](https://m.map.360.cn/m/search/detail/pid=80a4db70f1b7423e)), 샤오두커우 수제맥주([지도 목록](https://m.map.360.cn/m/search/detail/pid=f9d7e1672ce7b5e6)), 완다 야시장([지역 신문 2022](https://www.whnews.cn/news/node/2022-07/20/content_-12842.htm))
+- 층마다 무엇이 있는지: [개점 기사](http://sd.sina.com.cn/finance/swdt/2020-12-04/detail-iiznezxs5192942.shtml), [개점 때 둘러본 글](https://k.sina.cn/article_6884784109_19a5d77ed00100y8mu.html)
+- **못 넣은 곳:** 무엇을 파는지 모르거나 상호가 너무 흔한 곳(壹碗情深, 麦克罗伊, 韩式烤肉, 东北炭火烧烤, 螺蛳粉, 有幸相食, 冰城牛大碗, 姉的深夜食堂), 2020년 개점 기사에만 나온 快乐爱斯米
 
 ## 여행기 일정과 맞춰 넣은 상하이, 베이징, 칭다오, 광저우의 장소 (2026-12-29, 380곳)
 
