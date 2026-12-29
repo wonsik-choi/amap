@@ -2,7 +2,7 @@
 // 제로콜라 한 잔 사 주기(후원). 설계는 SCREENS.md 4.9-1.
 (() => {
   // 송금 링크(https로 시작)를 여기에 넣으면 실제 주소에도 나온다. 공개 저장소이니 계좌번호와 실명은 적지 않는다.
-  const LINK = '';
+  const LINK = 'https://qr.kakaopay.com/Ej9CsnRsG';
   const NAME = '제로콜라 한 잔 사 주기';
   const linked = link => /^https:\/\/\S+$/.test(link);
   // 링크가 없으면 이 PC에서 켠 데모에서만 보인다.
@@ -23,7 +23,7 @@
       body.replaceChildren(can(72),el('p','보냈다면 정말 고마워요. 시원하게 마시고 계속 고칠게요.','gap'),...(LINK ? [] : [el('p','데모예요. 송금 링크를 넣으면 송금 화면이 먼저 열려요.','sub after')]),foot); ok.focus();
     },LINK ? 600 : 0);
     acts.append(send,later);
-    body.append(can(72),el('p','고답이는 고덕지도가 답답해서 혼자 만들었어요. 여행이 조금 덜 답답했다면 제로콜라 한 잔 사 주세요.','gap'),el('p','금액은 마음대로 정하세요. 사 주지 않아도 모든 기능은 똑같이 무료예요.','sub after'),acts);
+    body.append(can(72),el('p','고답이는 고덕지도가 답답해서 혼자 만들었어요. 여행이 조금 덜 답답했다면 제로콜라 한 잔 사 주세요.','gap'),el('p','금액은 마음대로 정하세요. 휴대폰의 카카오페이로 열려요. 사 주지 않아도 모든 기능은 똑같이 무료예요.','sub after'),acts);
   }
   function opener(cls, tools) { const b = el('button',null,cls); b.type = 'button'; b.setAttribute('aria-haspopup','dialog'); b.onclick = () => open(tools); return b; }
   window.Cola = Object.freeze({
