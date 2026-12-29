@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="styles.css">
   <script defer src="hello.js"></script>
+  <script defer src="near.js"></script>
   <script defer src="data.js"></script>
   <script defer src="destinations.js"></script>
   <script defer src="cities.js"></script>
@@ -37,6 +38,7 @@
       <button type="button" id="home" class="brand" aria-label="고답이 첫 화면"><img src="icon.svg" width="44" height="44" alt=""><span class="wordmark">고답이</span><span class="tagline">고덕지도 답답해서 직접 만든 앱</span></button>
       <nav class="menu" aria-label="주 메뉴">
         <button type="button" data-view="find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>찾기</button>
+        <button type="button" data-view="near"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg>지금 여기</button>
         <button type="button" data-view="trip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>일정</button>
         <button type="button" data-view="notes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg>내 수첩</button>
       </nav>
@@ -60,11 +62,13 @@
       <p id="live" class="visually-hidden" aria-live="polite"></p>
       <div id="examples" class="examples" role="group" aria-labelledby="examples-title" hidden></div>
       <div class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
-      <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="way-open" class="btn-line">가는 법 찾기</button></div>
+      <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="origin-open" class="btn-line origin-open" aria-haspopup="dialog" hidden></button><button type="button" id="way-open" class="btn-line">가는 법 찾기</button></div>
+      <div id="order" class="pills order" role="group" aria-label="순서" hidden></div>
       <p id="map-note" class="sub" hidden></p>
       <div id="courses" class="heroes" hidden></div>
       <div class="split" id="browse"><div id="places"></div><figure id="map" class="map" hidden></figure></div>
     </section>
+    <section id="near" class="narrow" aria-label="지금 여기" hidden></section>
     <section id="trip" hidden>
       <div class="head trip-head"><h1 id="trip-name"></h1><button type="button" id="trip-more" class="btn-text" aria-haspopup="dialog">더 보기</button></div>
       <div id="stay" class="stay"></div>
@@ -86,7 +90,7 @@
       <h1>설정</h1>
       <section class="part"><h2>백업</h2><p class="sub">수첩은 이 기기에만 있어요. 기기를 바꾸거나 브라우저 자료를 지우기 전에 내려받으세요.</p><div id="backup-mount"></div></section>
       <section class="part"><h2>장소 자료</h2><p class="sub">호텔 목록과 지도 위치에는 OpenStreetMap 자료를 썼어요. © OpenStreetMap contributors, ODbL</p><p class="sub after">장소 사진은 위키미디어 공용에 올라온 것을 크기만 줄여 썼어요. 찍은 사람과 이용 조건은 사진 아래에 적었어요.</p></section>
-      <section class="part"><h2>별점과 제보</h2><p class="sub">남긴 별점, 한줄평, 별명, 제보는 모두가 보도록 온라인에 저장해요. 일정과 방문 기록, 내 위치는 보내지 않아요. 여러 번 보내는 것을 막으려고 인터넷 주소(IP)를 알아볼 수 없게 바꿔 하루 동안만 써요. 내가 남긴 것은 그 장소 화면에서 지울 수 있어요.</p></section>
+      <section class="part"><h2>별점과 제보</h2><p class="sub">남긴 별점, 한줄평, 별명, 제보는 모두가 보도록 온라인에 저장해요. 일정과 방문 기록은 보내지 않아요. 내 위치는 ‘내 위치로 찾기’를 누를 때만 읽고, 저장하거나 보내지 않아요. 여러 번 보내는 것을 막으려고 인터넷 주소(IP)를 알아볼 수 없게 바꿔 하루 동안만 써요. 내가 남긴 것은 그 장소 화면에서 지울 수 있어요.</p></section>
       <section class="part"><h2>계정</h2><p class="sub">로그인하면 일정 사본을 계정에 저장할 수 있어요. 직접 등록한 장소, 방문 기록, 사진은 보내지 않아요.</p><button id="account-open" class="btn-line gap" type="button" aria-haspopup="dialog">로그인 · 계정 관리</button></section>
     </section>
     <section id="desk" class="narrow" aria-label="제보 확인" hidden></section>
