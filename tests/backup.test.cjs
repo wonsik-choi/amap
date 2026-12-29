@@ -22,6 +22,10 @@ test('새 백업과 예전 네 형식을 모두 읽는다', () => {
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips }).plans,{ weihai:[trip] });
   assert.throws(() => read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips:{ ...trips, items:{ paris:[trip] } } }));
 });
+test('지도 위치를 모르는 숙소도 저장하고 백업에서 읽는다. 한쪽만 비면 받지 않는다', () => {
+  const { guide } = open(), bed = { ko:'숙소', cn:'酒店', address:'', lon:null, lat:null, near:'' }, read = s => plain(guide.parseBackup(JSON.stringify({ format:'china.fieldnotes.backup.v4', owner, choices, again, stays:{ ...stays, items:{ weihai:s } } })).beds);
+  assert.deepEqual(read(bed),{ weihai:bed }); assert.throws(() => read({ ...bed, lon:122 })); assert.throws(() => read({ ...bed, near:'wh-wego' }));
+});
 test('일정도 백업할 것으로 센다. 빈 일정은 세지 않는다', () => {
   assert.equal(open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }).guide.backupState().pending,0);
   assert.equal(open({ [KEY]:JSON.stringify({ trips:[trip], active:0 }) }).guide.backupState().pending,1);

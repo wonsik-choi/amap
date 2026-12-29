@@ -135,7 +135,7 @@
     for (const [city, s] of Object.entries(doc.items)) {
       shape(s, ['ko','cn','address','lon','lat','near']);
       check(Object.hasOwn(cities, city) && string(s.ko, 120) && s.ko.trim() && string(s.cn, 120) && string(s.address, 400), '숙소 이름과 주소를 확인하세요.');
-      check(Number.isFinite(s.lon) && s.lon >= 73 && s.lon <= 135 && Number.isFinite(s.lat) && s.lat >= 18 && s.lat <= 54 && (s.near === '' || (typeof s.near === 'string' && placeKey.test(s.near))), '숙소의 지도 위치를 확인하세요.');
+      check(s.lon === null && s.lat === null && s.near === '' || Number.isFinite(s.lon) && s.lon >= 73 && s.lon <= 135 && Number.isFinite(s.lat) && s.lat >= 18 && s.lat <= 54 && (s.near === '' || (typeof s.near === 'string' && placeKey.test(s.near))), '숙소의 지도 위치를 확인하세요.');
     }
     return doc;
   }
