@@ -27,3 +27,18 @@
 - 베이징: [베이징관광망의 자장면집](https://www.visitbeijing.com.cn/article/47QmQQeoM0p), [베이징관광망의 전문 맛집](https://www.visitbeijing.com.cn/article/4OMP0ZjVUTV), [미쉐린 가이드의 위더푸](https://guide.michelin.com/kr/ko/beijing-municipality/beijing/restaurant/yu-de-fu)
 - 광저우: [광저우 국숫집 16곳](https://www.sohu.com/a/923844413_99937685), [2026 광저우 미쉐린 발표](https://finance.sina.com.cn/roll/2026-08-19/doc-ininvfss8426356.shtml), [광저우 맛집](https://kr.trip.com/guide/food/%EA%B4%91%EC%A0%80%EC%9A%B0+%EB%A7%9B%EC%A7%91.html)
 - 나머지는 OpenStreetMap에 상호와 길 이름이 있는 널리 알려진 식당이다.
+
+## 옌타이 완다광장의 가게 (2026-12-29, 24곳)
+
+방문기 수를 세지 않았다. 몰의 위치로 가게 위치를 대신하지 않으므로 좌표는 비어 있다. ID는 `yt-…-zhifu-wanda`, `yt-…-kfq-wanda`.
+
+- 지부 완다광장 17곳
+  - 북개선생, 용가훠궈, 마지융, 샤오차이위안, 희가덕, 신장 알리바바, 지엔빙앨리, 칭톈 찹쌀떡, 차지: [옌타이 식당 여행기 모음](https://kr.trip.com/moments/theme/destination-yantai-170-restaurant-993134/)
+  - 희삼뚱, 미춘: [완다광장 여행기 모음](https://kr.trip.com/moments/poi-wanda-plaza-32858649/)
+  - 간판샹: [방문기 요약](https://keyzard.cc/views/nb/ODAzOzoxMzY5OgArKWVlbW1ram9maGxpb2Zo)
+  - 티엔푸궈: [마라샹궈 방문 글](https://bbs.ruliweb.com/hobby/board/300117/read/30704416). 글에는 한국어 이름만 있다. 중국어 상호는 발음과 메뉴가 같고 옌타이에 지점이 있는 [체인](https://m.map.360.cn/m/search/detail/pid=f5b4da29a5f556d4)으로 보았다.
+  - 하이디라오, 산첸샤, 진쭝 카레: [지부 완다광장 공식 웨이보](https://www.sina.cn/media/6152886310)
+  - 반티엔야오: 360지도 목록의 상호와 주소
+- 개발구 완다광장 7곳. 한국인 후기는 찾지 못했고 지도 목록에서 상호와 주소만 확인했다.
+  - [희가덕](https://m.map.360.cn/m/search/detail/pid=442c069fe59b237e), [티엔푸궈](https://m.map.360.cn/m/search/detail/pid=f5b4da29a5f556d4), [아지센라멘](https://m.map.360.cn/m/search/detail/pid=285f193926ef77fe), [딩샹셴](https://m.map.360.cn/m/search/detail/pid=20b7d1c71d2818e8), [리셴성](https://m.map.360.cn/m/search/detail/pid=1d559e235a26aebf), [구전가](https://yantai.city8.com/cater/8d5ka27fbuy6bc31e7), [반티엔야오](https://www.qinglite.cn/pedia/f124igh171981708933436)
+- 후기에 나오지만 중국어 상호나 지점을 확인하지 못해 뺀 곳: 훠저저, 마라롱샤집
