@@ -270,7 +270,7 @@
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
-    document.title = `${place ? place.ko : TITLES[name]} · 고답이`;
+    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : TITLES[name]} · 고답이`;
     const root = basePath.split('/')[1], side = [name,was.name].every(n => n === 'place' || n === root) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;
@@ -631,6 +631,7 @@
     }
     function paintPaths() {
       fillPaths(); if (coords(p)) paths.append(button('이 근처에 뭐가 있는지 보기',() => { if (cityOf(p) !== city) switchCity(cityOf(p)); origin = { id:p.id }; go('/near'); },'btn-text undo'));
+      paths.append(button('택시 기사에게 답장하기',() => go('/talk/reply'),'btn-line btn-wide'));
       if (p.hotel) paths.append(button('호텔에서 쓰는 말',() => go('/talk/hotel'),'btn-line btn-wide'));
     }
     function fillPaths() {
@@ -691,6 +692,7 @@
   /* 자주 쓰는 말(talk.js). 목록은 한국어만, 고르면 중국어를 크게 보여 준다. */
   let talkGroup = 'food', people = 2;
   function renderTalk(a) {
+    if (a === 'reply') return renderReply();
     const { GROUPS, phrase } = window.Talk; if (GROUPS.some(g => g[0] === a)) talkGroup = a;
     const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), pills = el('div',null,'pills'), ul = el('ul',null,'items'), group = GROUPS.find(g => g[0] === talkGroup), box = $('talk'), held = box.contains(document.activeElement) && document.activeElement.closest('.pills');
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); pills.setAttribute('role','group'); pills.setAttribute('aria-label','상황');
@@ -699,8 +701,50 @@
       const s = phrase(talkGroup,i,people), li = el('li',null,'item'), row = button('',() => go(`/say/${talkGroup}/${i}`),'place'), text = el('span',null,'names');
       text.append(el('strong',s.ko)); if (s.note) text.append(el('span',s.note,'sub')); row.append(text); li.append(row); return li;
     }));
-    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,ul);
+    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,...(talkGroup === 'taxi' ? [button('기사에게 보낼 답장 고르기',() => go('/talk/reply'),'btn-line btn-big btn-wide gap')] : []),ul);
     if (held) pills.querySelector('[aria-pressed=true]').focus({ preventScroll:true });
+  }
+  /* 택시 답장(reply.js). 고르면 중국어를 복사한다. 번호와 붙여 넣은 말은 저장하지 않는다. */
+  const reply = { heard:'', last:'', values:{}, city:'' };
+  function renderReply() {
+    const { SLOTS, GROUPS, write, read } = window.Reply, box = $('talk'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), label = el('label','기사가 보낸 말','field'), input = el('input'), heard = el('div'), lists = el('div');
+    if (reply.city !== city) { reply.city = city; delete reply.values.place; reply.last = ''; }
+    const o = originOf(), usable = p => p && !p.me && p.cn ? { ko:p.ko, cn:p.cn } : null; reply.values.place ||= usable(o) || usable(stayOf(city));
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back);
+    const send = async id => {
+      const s = write(id,reply.values);
+      if (!s.cn) { if (s.slot === 'place') pickPlace(id); else { lists.querySelector('[data-slot="tail"]')?.focus(); notice('끝 네 자리를 먼저 적어 주세요.'); } return; }
+      reply.last = id; paint(); const row = [...box.querySelectorAll(`[data-reply="${id}"]`)].find(n => n.offsetParent); row?.focus({ preventScroll:true });
+      try { await navigator.clipboard.writeText(s.cn); notice('복사했어요. 기사 대화창에 붙여 넣으세요.'); } catch { copy(s.cn); }
+    };
+    const pickPlace = id => {
+      const body = sheet('어디 앞에 있나요?'), find = el('label',null,'field'), q = el('input'), list = el('div'), pool = [...hubs.filter(h => cityOf(h) === city),...mineToo().filter(p => cityOf(p) === city && !p.hotel)].filter(p => p.cn);
+      q.type = 'search'; q.placeholder = '장소, 호텔, 역 이름으로 찾기'; q.autocomplete = 'off'; q.setAttribute('aria-label','지금 있는 곳 찾기'); find.append(q);
+      const show = () => {
+        const typed = q.value.trim(), saved = pool.filter(p => choice(p)?.state === 'want' || inTrip(p)), hits = norm(typed) ? [...search(pool,typed),...findHotels(hotelsIn(city).filter(p => p.cn),typed)].sort((a,b) => a.rank - b.rank).slice(0,40).map(r => r.p) : [stayOf(city),...saved].filter(p => p?.cn), ul = el('ul',null,'items');
+        list.replaceChildren(); if (!hits.length) { list.append(el('p',typed ? `${cities.get(city)}에서 ‘${typed}’에 맞는 곳을 찾지 못했어요.` : '지금 있는 건물이나 가게 이름을 적어 주세요.','none')); return; }
+        ul.append(...hits.map(p => { const li = el('li',null,'item'), row = button('',() => { reply.values.place = { ko:p.ko, cn:p.cn }; $('sheet').close(); send(id); },'place'), text = el('span',null,'names'); text.append(el('strong',p.ko),el('span',[p.area,p.category].filter(Boolean).join(', '),'sub')); row.append(catIcon(p),text); li.append(row); return li; })); list.append(ul);
+      };
+      q.oninput = show; show(); body.append(find,list);
+    };
+    const line = id => {
+      const s = write(id,reply.values), li = el('li',null,'item reply'), row = button('',() => send(id),'place'), text = el('span',null,'names'); row.dataset.reply = id;
+      text.append(el('strong',s.ko)); row.append(text,el('span',reply.last === id ? '다시 복사' : '복사','end')); li.append(row);
+      if (s.slot === 'place') li.append(button(reply.values.place ? '다른 곳 고르기' : '있는 곳 고르기',() => pickPlace(id),'btn-line reply-slot'));
+      else if (s.slot === 'tail') { const n = el('input',null,'reply-slot'); n.type = 'text'; n.inputMode = 'numeric'; n.maxLength = 4; n.autocomplete = 'off'; n.placeholder = '0000'; n.value = reply.values.tail || ''; n.dataset.slot = 'tail'; n.setAttribute('aria-label','휴대폰 번호 끝 네 자리'); n.oninput = () => { n.value = reply.values.tail = n.value.replace(/\D/g,''); text.querySelector('strong').textContent = write(id,reply.values).ko; }; li.append(n); }
+      else if (s.slot) { const pick = el('select',null,'reply-slot'), [name,list,first] = SLOTS[s.slot]; pick.setAttribute('aria-label',name); pick.append(...list.map(([v,ko]) => { const n = el('option',ko); n.value = v; return n; })); pick.value = reply.values[s.slot] || first; pick.onchange = () => { reply.values[s.slot] = pick.value; text.querySelector('strong').textContent = write(id,reply.values).ko; }; li.append(pick); }
+      if (reply.last === id && s.cn) { const done = el('div',null,'reply-done'); done.append(zh('p',s.cn)); if (chinese()) done.append(button('소리로 들려주기',() => speak(s.cn),'btn-text')); li.append(done); }
+      return li;
+    };
+    const paintHeard = () => {
+      const typed = reply.heard.trim(), { means, replies, chinese:han } = read(typed); heard.replaceChildren(); if (!typed) return;
+      if (!means.length) { heard.append(el('p',han ? '앱이 아는 말이 없어요. 번역 앱에 붙여 넣어 보세요. 급하면 아래에서 바로 답장하세요.' : '기사가 보낸 중국어를 그대로 붙여 넣어 주세요.','none')); return; }
+      const ul = el('ul',null,'reply-means'); ul.append(...means.map(m => el('li',m))); heard.append(el('p','이런 말이 들어 있어요. 글 전체를 번역한 것은 아니에요.','sub'),ul);
+      if (replies.length) { const list = el('ul',null,'items'); list.append(...replies.map(line)); heard.append(el('h2','이렇게 답해 보세요','area'),list); }
+    };
+    const paint = () => { paintHeard(); lists.replaceChildren(...GROUPS.flatMap(([title,rows]) => { const ul = el('ul',null,'items'); ul.append(...rows.map(r => line(r[0]))); return [el('h2',title,'area'),ul]; })); };
+    input.type = 'search'; input.value = reply.heard; input.placeholder = '여기에 붙여 넣으면 뜻을 알려 줘요'; input.autocomplete = 'off'; input.oninput = () => { reply.heard = input.value; paintHeard(); }; label.append(input);
+    paint(); box.tabIndex = -1; box.replaceChildren(top,el('h1','택시 답장'),el('p','누르면 중국어가 복사돼요. 기사 대화창에 붙여 넣으세요.','sub'),label,heard,lists);
   }
   // 휴대폰에 중국어 목소리가 있을 때만 소리로 들려준다. 목록이 늦게 오면 그때 버튼을 보인다.
   const chinese = () => { try { return speechSynthesis.getVoices().find(v => /^(zh|cmn)([-_](CN|Hans)|$)/i.test(v.lang)); } catch { return null; } };
@@ -983,7 +1027,7 @@
     const back = held && (held.at ? `[data-at="${held.at}"]` : held.id && `[data-id="${CSS.escape(held.id)}"]`), tag = (b,name) => { b.dataset.at = name; return b; };
     const again = () => { if (base === 'near') paintNear(); }, me = cls => { const b = tag(button(locating ? '위치를 찾고 있어요' : o?.me ? '내 위치 다시 찾기' : '내 위치로 찾기',() => findMe(again),cls),'me'); b.disabled = locating; return b; };
     const other = tag(button('기준 바꾸기',() => pickOrigin(again),'btn-line'),'other'), top = el('div',null,'near-from'), why = el('p',lostWhy,'error'); why.setAttribute('role','alert'); why.hidden = !lostWhy;
-    const head = el('div',null,'head'); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head,tag(button('뭐 먹지? 음식으로 식당 찾기',() => go('/eat'),'btn-line btn-big btn-wide'),'eat'));
+    const head = el('div',null,'head'), quick = el('div',null,'near-quick'); quick.append(tag(button('뭐 먹지?',() => go('/eat'),'btn-line btn-big'),'eat'),tag(button('택시 답장',() => go('/talk/reply'),'btn-line btn-big'),'reply')); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head,quick);
     const finish = () => { if (back) box.querySelector(back)?.focus({ preventScroll:true }); markRows(); };
     if (!o) {
       other.textContent = '숙소나 장소로 보기';
