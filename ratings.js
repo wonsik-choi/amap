@@ -1,7 +1,7 @@
 'use strict';
-// 별점과 한줄평 화면. 한 사람이 장소마다 하나씩 남기고 고친다. 서버와 기기 열쇠는 한 줄 제보와 같이 쓴다. 배포본에는 넣지 않는다(build-web.cjs).
+// 별점과 한줄평 화면. 한 사람이 장소마다 하나씩 남기고 고친다. 서버와 기기 열쇠는 한 줄 제보와 같이 쓴다.
 (() => {
-  const { LIMIT, NAME, REASONS, tidy, size, ratingProblem } = window.ReportRules, { api, deviceKey, hasKey, monthText, usable } = window.Reports, KEY = 'china.fieldnotes.ratings.v1';
+  const { LIMIT, NAME, REASONS, tidy, size, ratingProblem } = window.ReportRules, { api, read, deviceKey, hasKey, monthText, usable } = window.Reports, KEY = 'china.fieldnotes.ratings.v1';
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button',text,cls); b.type = 'button'; b.onclick = fn; return b; };
   const STATES = { pending:'별점은 평균에 들어갔어요. 한줄평은 확인한 뒤 모두에게 보여요.', hidden:'한줄평은 신고를 받아 다시 확인하고 있어요.', rejected:'한줄평은 공개하지 않기로 했어요. 별점은 남아 있어요.' };
@@ -16,7 +16,7 @@
   function keep(change) { Object.assign(kept,change); try { localStorage.setItem(KEY,JSON.stringify(kept)); } catch { /* 이번 방문에는 그대로 쓴다. */ } }
   async function pull(city) {
     const before = JSON.stringify(kept.cities[city]?.totals);
-    const [open, mine] = await Promise.all([api('ratings?city=' + encodeURIComponent(city)), hasKey() ? api('ratings/mine','POST',{ key:deviceKey() }) : { items:[] }]);
+    const [open, mine] = await Promise.all([read('ratings',city), hasKey() ? api('ratings/mine','POST',{ key:deviceKey() }) : { items:[] }]);
     keep({ cities:{ ...kept.cities, [city]:{ at:Date.now(), totals:sums(open.totals), items:list(open.items) } }, mine:list(mine.items) });
     if (JSON.stringify(kept.cities[city].totals) !== before) window.dispatchEvent(new Event('ratings-change'));
   }

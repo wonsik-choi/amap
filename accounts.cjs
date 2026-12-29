@@ -4,6 +4,7 @@ const { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } = require
 const derive = require('node:util').promisify(scrypt);
 const fs = require('node:fs');
 const path = require('node:path');
+const body = require('./body.cjs');
 
 const schema = `
 CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, password_hash BLOB NOT NULL) STRICT;
@@ -46,19 +47,6 @@ function privateFile(filename) {
   return target;
 }
 
-async function body(req, optional = false) {
-  if (optional && !req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) return {};
-  check(req.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json', 415);
-  check(!(Number(req.headers['content-length']) > 8192), 413);
-  let size = 0; const chunks = [];
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    size += chunk.length; check(size <= 8192, 413); chunks.push(chunk);
-  }
-  let data;
-  try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))); } catch { fail(400); }
-  check(data && typeof data === 'object' && !Array.isArray(data));
-  return data;
-}
 function destination(row) {
   try {
     const u = new URL(row.url);
@@ -188,7 +176,7 @@ function createAccounts({ dbPath, places }) {
   }
   return { handle, close: () => db.close() };
 }
-module.exports = { createAccounts, privateFile, body };
+module.exports = { createAccounts, privateFile };
 
 // API-only local entry point. The UI server can instead await handle() before static routing.
 if (require.main === module) {

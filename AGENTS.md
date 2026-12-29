@@ -27,7 +27,7 @@
 | `SCREENS.md` | 화면 구성과 흐름 | 화면이나 동작을 바꿀 때 |
 | `DESIGN.md` | 색, 글자, 간격, 부품의 확정값 | 모양을 바꿀 때 |
 | `REVIEW.md` | 전체 검토에서 나온 고칠 것과 순서 | 하나 고칠 때마다 |
-| `REPORTS.md` | 한 줄 제보, 별점과 한줄평 설계 (로컬 시험판까지 만듦) | 제보나 별점 기능을 바꿀 때 |
+| `REPORTS.md` | 한 줄 제보, 별점과 한줄평 설계와 온라인 서버 | 제보나 별점 기능을 바꿀 때 |
 | `FOOD-SOURCES.md` | 식당을 넣는 기준과 출처 | 식당을 더하거나 고칠 때 |
 | `SERVICE.md` | 이 PC용 서버, 계정, 제휴 자료 구조 | 서버나 운영 방식을 바꿀 때 |
 | `wireframes.html`, `design-guide.html` | 화면 그림, 디자인 견본 | 크게 바뀔 때 |
@@ -50,7 +50,7 @@
 
 ## 코드
 
-프레임워크와 패키지 없이 HTML, CSS, 자바스크립트로만 만든다. 설치할 것이 없다.
+화면은 프레임워크와 패키지 없이 HTML, CSS, 자바스크립트로만 만든다. 온라인 별점 서버만 패키지 둘(`pg`, `@vercel/functions`)을 쓴다. 화면만 고칠 때는 설치할 것이 없고, Postgres 시험까지 하려면 `npm install`을 한다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -62,14 +62,16 @@
 | `map.js` | 앱 안의 간단한 약도 그림 |
 | `terrain.js` | 약도 바탕의 강, 바다, 공원, 큰길, 지하철(OpenStreetMap, GCJ-02로 바꿈). `tools/terrain.cjs`가 만들며 손으로 고치지 않는다. 약도의 가운데가 이 범위 밖이면 격자로 그린다 |
 | `reviews.js`, `membership.js` | 후기와 계정. 로컬 서버가 있을 때만 동작 |
-| `reports.js`, `ratings.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 별점과 한줄평 화면, 화면과 서버가 함께 쓰는 글 규칙. 아직 배포본에 넣지 않는다 |
+| `reports.js`, `ratings.js`, `report-rules.js` | 한 줄 제보 화면과 운영자 화면(`#/desk`), 별점과 한줄평 화면, 화면과 서버가 함께 쓰는 글 규칙. |
 | `data.js`, `destinations.js` | 상하이 / 다롄·옌타이의 장소, 코스, 역·공항(`HUBS`) |
 | `hotels.js` | 일곱 도시의 숙소(`HOTELS`). 이름난 호텔이 앞, 체인이 뒤. 숙소 ID는 도시와 위치로 만들고 저장한 일정이 가리키므로, 위치를 고칠 때는 파일 맨 위 설명대로 예전 값을 고정 이름에 적는다 |
 | `cities.js` | 베이징, 칭다오, 광저우, 웨이하이의 모든 자료와 상하이, 다롄, 옌타이에 더한 장소. 위의 두 파일 다음에 읽는다 |
 | `tokens.css`, `styles.css` | 디자인 값, 모양. 색은 토큰으로만 쓴다 |
 | `sw.js` | 오프라인 저장. 앱 파일을 바꾸면 `version`의 숫자를 올린다. 새 파일은 목록에 더한다. 열자마자 새 버전을 받으면 `app.js`가 한 번 새로 연다 |
 | `build-web.cjs` | 배포본 `dist/`를 만든다. 새 앱 파일은 목록에 더한다 |
-| `server.cjs`, `accounts.cjs`, `reports.cjs` | 로컬 시험용 서버, 계정, 제보와 별점. 배포되지 않는다 |
+| `api/index.mjs` | 온라인 별점과 제보 서버(Vercel 함수, 싱가포르). `/api/`의 모든 주소를 받아 Postgres에 잇는다 |
+| `reports.cjs`, `catalog.cjs`, `body.cjs` | 제보와 별점의 규칙과 저장(이 PC는 SQLite, 온라인은 Postgres), 받아 줄 장소 목록, 요청 읽기. SQL은 두 저장소에서 모두 되는 문장만 쓴다 |
+| `server.cjs`, `accounts.cjs` | 로컬 시험용 서버와 계정. 배포되지 않는다 |
 
 - 장소 한 줄: `place(도시, id, 한국어 이름, 중국어 이름, 주소, 동네, 분류, 경도, 위도, 설명, 중국어 발음, [다른 이름])`. 상하이(`data.js`)는 도시 칸이 없고, `cities.js`에는 상하이도 도시 칸을 적는다. `id`는 저장된 일정이 참조하므로 바꾸지 않는다.
 - 배로만 들어가는 섬은 `cities.js`의 `FERRY`에 동네 이름과 배 타는 곳의 `id`를 적는다. 그 동네의 길찾기는 배 타는 곳으로 열리고, 그 섬의 코스는 배 타는 곳에서 시작해야 한다.
@@ -88,11 +90,12 @@ Node 24 이상이 필요하다.
 node server.cjs                    로컬 앱 http://127.0.0.1:8787 (계정, 후기, 한 줄 제보 포함). 새 파일을 만들었으면 껐다 켠다
 node --test                        자동 시험
 node build-web.cjs                 배포본 dist/ 만들기
-node tools/serve-dist.cjs          배포본 보기 http://web.localhost:8828
+node tools/serve-dist.cjs          배포본 보기 http://web.localhost:8828 (npm install을 했으면 메모리의 시험용 DB로 별점도 된다)
 node --use-system-ca tools/check-live.mjs    푸시한 뒤 실제 주소가 dist와 같은지 확인
 ```
 
 - `server.cjs`는 저장소의 바로 위 폴더에 `.china-trip-accounts`, `.china-trip-reviews`, `.china-trip-reports`를 만들어 자료를 둔다. 사용자의 자료가 있을 수 있으니 지우거나 시험용 글을 넣지 않는다. 화면 시험은 `dist`로 하고, 서버가 필요한 시험은 환경 변수 `CHINA_TRIP_DATA`에 빈 폴더를, `DESK_PASSWORD`에 시험용 비밀번호를 주고 다른 포트로 켠다.
+- 온라인 DB 주소(`DATABASE_URL`)와 운영자 비밀번호(`DESK_PASSWORD`)는 Vercel 환경 변수에만 있다. 값을 묻거나 파일에 적지 않는다. 환경 변수를 바꾸면 다시 배포해야 적용된다. 실제 DB에 시험용 글을 넣지 않는다.
 - 제보 확인은 `#/desk`. 로컬 비밀번호는 처음 켤 때 만들어지며 `.china-trip-reports/desk-password.txt`에 있다.
 - 화면을 바꾸면 320, 375, 768, 1100px에서 넘침과 콘솔 오류를 보고, 오프라인에서도 열리는지 확인한다.
 - 푸시하기 전에 `node --test`와 `node build-web.cjs`가 성공해야 한다.

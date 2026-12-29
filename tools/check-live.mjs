@@ -20,7 +20,12 @@ for (let i = 0; i < 4 && files.length; i++) {
 }
 console.log(`파일 ${total}개 중 ${total - files.length}개가 같아요.`, files.length ? '다른 파일: ' + files.join(', ') : '');
 
-const hidden = ['server.cjs','accounts.cjs','membership.js','reports.cjs','reports.js','report-rules.js','AGENTS.md','STATUS.md','REPORTS.md','SERVICE.md','tests/data.test.cjs','tools/check-live.mjs','.git/config','.env'];
+const hidden = ['server.cjs','accounts.cjs','membership.js','reports.cjs','catalog.cjs','body.cjs','package.json','api/index.mjs','AGENTS.md','STATUS.md','REPORTS.md','SERVICE.md','tests/data.test.cjs','tools/check-live.mjs','.git/config','.env'];
 const open = (await Promise.all(hidden.map(async p => [p, (await get(p)).status]))).filter(([, s]) => s !== 404);
 console.log(open.length ? '열리면 안 되는 파일: ' + open.join(' ') : '배포하지 않는 파일은 모두 막혀 있어요.');
-process.exitCode = live === want && !files.length && !open.length ? 0 : 1;
+// 별점 서버: 읽기는 되고, 운영자 자료는 잠겨 있어야 한다. 503이면 DB나 비밀번호가 아직 없다.
+const state = async p => { const r = await get(p); return [r.status, await r.json().catch(() => null)]; };
+const [[rate, data], [desk]] = await Promise.all([state('api/ratings?city=weihai'), state('api/desk')]);
+const server = rate === 200 && Array.isArray(data?.totals) && desk === 401;
+console.log(server ? '별점 서버와 DB가 답하고, 운영자 화면은 잠겨 있어요.' : `별점 서버를 확인해 주세요. 별점 ${rate}, 운영자 ${desk}`);
+process.exitCode = live === want && !files.length && !open.length && server ? 0 : 1;

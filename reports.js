@@ -1,17 +1,17 @@
 'use strict';
-// 한 줄 제보 화면. 제보 읽기, 쓰기(창), 운영자 확인(#/desk). 배포본에는 넣지 않는다(build-web.cjs).
+// 한 줄 제보 화면. 제보 읽기, 쓰기(창), 운영자 확인(#/desk). 이 PC에서는 server.cjs, 온라인에서는 api/index.mjs가 답한다.
 (() => {
   const { KINDS, REASONS, LIMIT, tidy, size, problem } = window.ReportRules, KEY = 'china.fieldnotes.reports.v1';
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button',text,cls); b.type = 'button'; b.onclick = fn; return b; };
-  const usable = location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname);
+  const usable = /^https?:$/.test(location.protocol);
   const monthText = m => `${m.slice(0,4)}년 ${+m.slice(5)}월`;
   const STATES = { pending:'확인 중이에요. 나에게만 보여요.', public:'내가 쓴 제보예요.', hidden:'신고를 받아 다시 확인하고 있어요. 나에게만 보여요.', rejected:'공개하지 않기로 했어요. 나에게만 보여요.' };
 
   /* 이 기기에 두는 것: 내 제보를 지우는 열쇠, 쓰던 글, 도시별로 마지막에 받은 제보. */
   const row = r => r && /^[a-f0-9]{32}$/.test(r.id) && typeof r.place === 'string' && Object.hasOwn(KINDS,r.kind) && typeof r.text === 'string' && /^\d{4}-\d\d$/.test(r.month);
   const list = v => Array.isArray(v) ? v.filter(row) : [];
-  let broken = false, kept = { format:KEY, key:'', draft:null, cities:{}, mine:[] };
+  let broken = false, kept = { format:KEY, key:'', draft:null, cities:{}, mine:[], wrote:0 };
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d) { if (d.format !== KEY || !/^([a-f0-9]{64})?$/.test(d.key) || typeof d.cities !== 'object') throw Error(); kept = { ...kept, ...d }; }
@@ -27,11 +27,14 @@
     let res, body;
     try { res = await fetch('/api/' + path,{ method, credentials:'same-origin', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000), headers:data ? { 'Content-Type':'application/json' } : {}, body:data && JSON.stringify(data) }); body = await res.json(); }
     catch { throw Object.assign(Error('인터넷에 연결한 뒤 다시 해 주세요.'),{ offline:true }); }
+    if (res.ok && method !== 'GET' && !path.endsWith('/mine')) keep({ wrote:Date.now() });
     if (!res.ok) throw Object.assign(Error(typeof body?.error === 'string' ? body.error : '처리하지 못했어요. 잠시 뒤 다시 해 주세요.'),{ status:res.status });
     return body;
   }
+  // 읽은 답은 서버 앞에서 1분 동안 다시 쓰인다. 내가 쓴 뒤에는 주소를 달리해 새 답을 받는다.
+  const read = (what, city) => api(`${what}?city=${encodeURIComponent(city)}${kept.wrote ? `&v=${kept.wrote}` : ''}`);
   async function pull(city) {
-    const [open, mine] = await Promise.all([api('reports?city=' + encodeURIComponent(city)), kept.key ? api('reports/mine','POST',{ key:kept.key }) : { items:[] }]);
+    const [open, mine] = await Promise.all([read('reports',city), kept.key ? api('reports/mine','POST',{ key:kept.key }) : { items:[] }]);
     keep({ cities:{ ...kept.cities, [city]:{ at:Date.now(), items:list(open.items) } }, mine:list(mine.items) });
   }
 
@@ -159,5 +162,5 @@
     }
     host.replaceChildren(title(),el('p','불러오고 있어요.','none')); load();
   }
-  window.Reports = { usable, mount, desk, api, deviceKey, hasKey:() => Boolean(kept.key), monthText };
+  window.Reports = { usable, mount, desk, api, read, deviceKey, hasKey:() => Boolean(kept.key), monthText };
 })();

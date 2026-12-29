@@ -1,8 +1,7 @@
 'use strict';
-// 한 줄 제보와 별점·한줄평 서버. 지금은 이 PC의 server.cjs만 쓴다. 저장은 store에 모아 두어, 온라인에서는 같은 함수를 가진 Postgres store로 바꾼다.
-const { DatabaseSync } = require('node:sqlite');
+// 한 줄 제보와 별점·한줄평 서버. 이 PC의 server.cjs는 SQLite에, 온라인의 api/index.mjs는 Postgres에 저장한다. SQL은 둘 다 되는 문장만 쓴다.
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
-const { privateFile, body } = require('./accounts.cjs');
+const body = require('./body.cjs');
 const { REASONS, tidy, problem, ratingProblem } = require('./report-rules.js');
 
 const DAY = 86400000, SESSION = 12 * 3600000, COOKIE = 'godabi_desk';
@@ -24,7 +23,45 @@ CREATE INDEX ratings_city ON ratings(city,place);
 CREATE TABLE rating_flags(rating TEXT NOT NULL REFERENCES ratings ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(rating,device)) STRICT;
 PRAGMA user_version=2;`;
 
+// all은 줄 목록을, run은 바뀐 줄 수를 준다. SQLite는 바로, Postgres는 약속(Promise)으로 준다.
+function storeOf({ all, run, close }) {
+  const get = async (...q) => (await all(...q))[0];
+  return {
+    open: city => all("SELECT id,place,kind,text,month FROM reports WHERE state='public' AND city=? ORDER BY month DESC, created DESC LIMIT 2000",city),
+    mine: device => all('SELECT id,place,kind,text,month,state FROM reports WHERE device=? ORDER BY created DESC LIMIT 200',device),
+    get: id => get('SELECT * FROM reports WHERE id=?',id),
+    same: r => get("SELECT id,state FROM reports WHERE device=? AND place=? AND kind=? AND text=? AND month=? AND state<>'rejected'",r.device,r.place,r.kind,r.text,r.month),
+    add: r => run("INSERT INTO reports VALUES(?,?,?,?,?,?,'pending',?,?,NULL)",r.id,r.city,r.place,r.kind,r.text,r.month,r.device,r.created),
+    remove: (id,device) => run('DELETE FROM reports WHERE id=? AND device=?',id,device),
+    setState: (id,state,now) => run('UPDATE reports SET state=?, handled=? WHERE id=?',state,now,id),
+    flag: async (id,device,reason,now) => { await run('INSERT INTO flags VALUES(?,?,?,?) ON CONFLICT DO NOTHING',id,device,reason,now); return (await get('SELECT count(*) AS n FROM flags WHERE report=?',id)).n; },
+    clearFlags: id => run('DELETE FROM flags WHERE report=?',id),
+    desk: () => all("SELECT * FROM reports WHERE state<>'rejected' ORDER BY created LIMIT 1000"),
+    flags: () => all('SELECT report,reason FROM flags'),
+    blocked: async device => Boolean(await get('SELECT 1 AS yes FROM blocks WHERE device=?',device)),
+    block: async (device,now) => { await run('INSERT INTO blocks VALUES(?,?) ON CONFLICT DO NOTHING',device,now); await run("UPDATE reports SET state='rejected', handled=? WHERE device=? AND state='pending'",now,device); await run("UPDATE ratings SET state='rejected', handled=? WHERE device=? AND text<>''",now,device); },
+    unblock: () => run('DELETE FROM blocks'),
+    blocks: async () => (await get('SELECT count(*) AS n FROM blocks')).n,
+    hit: async (day,who) => (await get('INSERT INTO hits VALUES(?,?,1) ON CONFLICT(day,who) DO UPDATE SET n=hits.n+1 RETURNING n',day,who)).n,
+    hits: async (day,who) => (await get('SELECT n FROM hits WHERE day=? AND who=?',day,who))?.n || 0,
+    sweep: async (day,old) => { await run('DELETE FROM hits WHERE day<>?',day); await run("DELETE FROM reports WHERE state='rejected' AND handled<?",old); await run("UPDATE ratings SET text='', state='public' WHERE state='rejected' AND handled<?",old); },
+    totals: city => all('SELECT place, sum(half) AS half, count(*) AS n FROM ratings WHERE city=? AND device NOT IN (SELECT device FROM blocks) GROUP BY place',city),
+    lines: city => all("SELECT id,place,half,name,text,created FROM ratings WHERE city=? AND state='public' AND text<>'' ORDER BY created DESC LIMIT 2000",city),
+    myRatings: device => all('SELECT id,place,half,name,text,created,state FROM ratings WHERE device=? ORDER BY created DESC LIMIT 2000',device),
+    rating: id => get('SELECT * FROM ratings WHERE id=?',id),
+    myRating: (device,place) => get('SELECT * FROM ratings WHERE device=? AND place=?',device,place),
+    rate: async r => (await get('INSERT INTO ratings VALUES(?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(device,place) DO UPDATE SET half=excluded.half,name=excluded.name,text=excluded.text,state=excluded.state,created=excluded.created,handled=CASE WHEN excluded.state=ratings.state THEN ratings.handled END RETURNING id',r.id,r.city,r.place,r.half,r.name,r.text,r.state,r.device,r.created)).id,
+    unrate: (id,device) => run('DELETE FROM ratings WHERE id=? AND device=?',id,device),
+    setLine: (id,state,now) => run('UPDATE ratings SET state=?, handled=? WHERE id=?',state,now,id),
+    flagLine: async (id,device,reason,now) => { await run('INSERT INTO rating_flags VALUES(?,?,?,?) ON CONFLICT DO NOTHING',id,device,reason,now); return (await get('SELECT count(*) AS n FROM rating_flags WHERE rating=?',id)).n; },
+    clearLineFlags: id => run('DELETE FROM rating_flags WHERE rating=?',id),
+    deskLines: () => all("SELECT * FROM ratings WHERE state<>'rejected' AND text<>'' ORDER BY created LIMIT 1000"),
+    lineFlags: () => all('SELECT rating,reason FROM rating_flags'),
+    close
+  };
+}
 function sqliteStore(file) {
+  const { DatabaseSync } = require('node:sqlite'), { privateFile } = require('./accounts.cjs');
   const db = new DatabaseSync(privateFile(file), { enableForeignKeyConstraints:true });
   try {
     db.exec('PRAGMA busy_timeout=3000; BEGIN IMMEDIATE');
@@ -33,39 +70,30 @@ function sqliteStore(file) {
     db.exec('COMMIT');
   } catch (e) { db.close(); throw e; }
   const kept = new Map(), sql = q => { if (!kept.has(q)) kept.set(q,db.prepare(q)); return kept.get(q); };
-  return {
-    open: city => sql("SELECT id,place,kind,text,month FROM reports WHERE state='public' AND city=? ORDER BY month DESC, created DESC LIMIT 2000").all(city),
-    mine: device => sql('SELECT id,place,kind,text,month,state FROM reports WHERE device=? ORDER BY created DESC LIMIT 200').all(device),
-    get: id => sql('SELECT * FROM reports WHERE id=?').get(id),
-    same: r => sql("SELECT id,state FROM reports WHERE device=? AND place=? AND kind=? AND text=? AND month=? AND state<>'rejected'").get(r.device,r.place,r.kind,r.text,r.month),
-    add: r => sql("INSERT INTO reports VALUES(?,?,?,?,?,?,'pending',?,?,NULL)").run(r.id,r.city,r.place,r.kind,r.text,r.month,r.device,r.created),
-    remove: (id,device) => sql('DELETE FROM reports WHERE id=? AND device=?').run(id,device).changes,
-    setState: (id,state,now) => sql('UPDATE reports SET state=?, handled=? WHERE id=?').run(state,now,id).changes,
-    flag: (id,device,reason,now) => { sql('INSERT INTO flags VALUES(?,?,?,?) ON CONFLICT DO NOTHING').run(id,device,reason,now); return sql('SELECT count(*) AS n FROM flags WHERE report=?').get(id).n; },
-    clearFlags: id => sql('DELETE FROM flags WHERE report=?').run(id),
-    desk: () => sql("SELECT * FROM reports WHERE state<>'rejected' ORDER BY created LIMIT 1000").all(),
-    flags: () => sql('SELECT report,reason FROM flags').all(),
-    blocked: device => Boolean(sql('SELECT 1 FROM blocks WHERE device=?').get(device)),
-    block: (device,now) => { sql('INSERT INTO blocks VALUES(?,?) ON CONFLICT DO NOTHING').run(device,now); sql("UPDATE reports SET state='rejected', handled=? WHERE device=? AND state='pending'").run(now,device); sql("UPDATE ratings SET state='rejected', handled=? WHERE device=? AND text<>''").run(now,device); },
-    unblock: () => sql('DELETE FROM blocks').run().changes,
-    blocks: () => sql('SELECT count(*) AS n FROM blocks').get().n,
-    hit: (day,who) => sql('INSERT INTO hits VALUES(?,?,1) ON CONFLICT(day,who) DO UPDATE SET n=n+1 RETURNING n').get(day,who).n,
-    hits: (day,who) => sql('SELECT n FROM hits WHERE day=? AND who=?').get(day,who)?.n || 0,
-    sweep: (day,old) => { sql('DELETE FROM hits WHERE day<>?').run(day); sql("DELETE FROM reports WHERE state='rejected' AND handled<?").run(old); sql("UPDATE ratings SET text='', state='public' WHERE state='rejected' AND handled<?").run(old); },
-    totals: city => sql('SELECT place, sum(half) AS half, count(*) AS n FROM ratings WHERE city=? AND device NOT IN (SELECT device FROM blocks) GROUP BY place').all(city),
-    lines: city => sql("SELECT id,place,half,name,text,created FROM ratings WHERE city=? AND state='public' AND text<>'' ORDER BY created DESC LIMIT 2000").all(city),
-    myRatings: device => sql('SELECT id,place,half,name,text,created,state FROM ratings WHERE device=? ORDER BY created DESC LIMIT 2000').all(device),
-    rating: id => sql('SELECT * FROM ratings WHERE id=?').get(id),
-    myRating: (device,place) => sql('SELECT * FROM ratings WHERE device=? AND place=?').get(device,place),
-    rate: r => sql('INSERT INTO ratings VALUES(?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(device,place) DO UPDATE SET half=excluded.half,name=excluded.name,text=excluded.text,state=excluded.state,created=excluded.created,handled=CASE WHEN excluded.state=state THEN handled END').run(r.id,r.city,r.place,r.half,r.name,r.text,r.state,r.device,r.created),
-    unrate: (id,device) => sql('DELETE FROM ratings WHERE id=? AND device=?').run(id,device).changes,
-    setLine: (id,state,now) => sql('UPDATE ratings SET state=?, handled=? WHERE id=?').run(state,now,id).changes,
-    flagLine: (id,device,reason,now) => { sql('INSERT INTO rating_flags VALUES(?,?,?,?) ON CONFLICT DO NOTHING').run(id,device,reason,now); return sql('SELECT count(*) AS n FROM rating_flags WHERE rating=?').get(id).n; },
-    clearLineFlags: id => sql('DELETE FROM rating_flags WHERE rating=?').run(id),
-    deskLines: () => sql("SELECT * FROM ratings WHERE state<>'rejected' AND text<>'' ORDER BY created LIMIT 1000").all(),
-    lineFlags: () => sql('SELECT rating,reason FROM rating_flags').all(),
-    close: () => db.close()
+  return storeOf({ all:(q,...v) => sql(q).all(...v), run:(q,...v) => sql(q).run(...v).changes, close:() => db.close() });
+}
+// 표는 처음 연결할 때 만든다. 여러 함수가 함께 켜져도 한 번에 하나만 만들도록 잠근다. 표를 바꾸면 여기에 ALTER TABLE ... IF NOT EXISTS를 더한다.
+const online = `SELECT pg_advisory_xact_lock(720251);
+CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, city TEXT NOT NULL, place TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, month TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN('pending','public','rejected','hidden')), device TEXT NOT NULL, created BIGINT NOT NULL, handled BIGINT);
+CREATE INDEX IF NOT EXISTS reports_city ON reports(state,city);
+CREATE INDEX IF NOT EXISTS reports_device ON reports(device);
+CREATE TABLE IF NOT EXISTS flags(report TEXT NOT NULL REFERENCES reports ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(report,device));
+CREATE TABLE IF NOT EXISTS blocks(device TEXT PRIMARY KEY, created BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS hits(day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day,who));
+CREATE TABLE IF NOT EXISTS ratings(id TEXT PRIMARY KEY, city TEXT NOT NULL, place TEXT NOT NULL, half INTEGER NOT NULL CHECK(half BETWEEN 1 AND 10), name TEXT NOT NULL, text TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN('pending','public','rejected','hidden')), device TEXT NOT NULL, created BIGINT NOT NULL, handled BIGINT, UNIQUE(device,place));
+CREATE INDEX IF NOT EXISTS ratings_city ON ratings(city,place);
+CREATE TABLE IF NOT EXISTS rating_flags(rating TEXT NOT NULL REFERENCES ratings ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(rating,device));`;
+// pool은 pg의 Pool. 어느 Postgres든 된다.
+function postgresStore(pool) {
+  let made; const kept = new Map();
+  const ask = async (q,v) => {
+    made ??= pool.query(online); try { await made; } catch (e) { made = null; throw e; }
+    if (!kept.has(q)) { let n = 0; kept.set(q,q.replace(/\?/g,() => '$' + ++n)); }
+    return pool.query(kept.get(q),v);
   };
+  return storeOf({ all:async (q,...v) => (await ask(q,v)).rows, run:async (q,...v) => (await ask(q,v)).rowCount, close:() => pool.end() });
 }
 
 const MESSAGES = { 400:'보낸 내용을 확인해 주세요.', 401:'운영자 비밀번호가 필요해요.', 403:'허용되지 않은 요청이에요.', 404:'이미 지워졌거나 없는 제보예요.', 413:'내용이 너무 길어요.', 415:'보낸 내용을 읽을 수 없어요.', 429:'오늘 보낼 수 있는 만큼 보냈어요. 내일 다시 보내 주세요.', 503:'운영자 화면이 아직 준비되지 않았어요.' };
@@ -77,7 +105,7 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
   const cities = new Map(places.map(p => [p.id, p.city || 'shanghai'])), names = new Set(cities.values());
   const rated = new Map([...cities,...hotels.map(p => [p.id, p.city])]); // 숙소에도 별점을 준다.
   const line = r => ({ id:r.id, place:r.place, stars:r.half / 2, name:r.name, text:r.text, month:new Date(r.created + 9 * 3600000).toISOString().slice(0,7), ...(r.state && { state:r.state }) });
-  const secret = createHash('sha256').update('godabi:' + password).digest(), ready = password.length >= 12;
+  let swept = 0; const secret = createHash('sha256').update('godabi:' + password).digest(), ready = password.length >= 12;
   const sign = text => createHmac('sha256',secret).update(text).digest('hex');
   const same = (a,b) => timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
   const today = () => new Date(now() + 9 * 3600000).toISOString().slice(0,10); // 한국 날짜
@@ -100,12 +128,12 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
     const p = url.pathname, m = req.method, route = `${m} ${p}`;
     if (route === 'GET /api/reports') {
       const city = url.searchParams.get('city'); check(names.has(city));
-      res.setHeader('Cache-Control','public, max-age=0, s-maxage=300');
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
       return { items:await store.open(city) };
     }
     if (route === 'GET /api/ratings') {
       const city = url.searchParams.get('city'); check(names.has(city));
-      res.setHeader('Cache-Control','public, max-age=0, s-maxage=300');
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
       return { totals:(await store.totals(city)).map(t => ({ place:t.place, stars:t.half / 2 / t.n, count:t.n })), items:(await store.lines(city)).map(line) };
     }
     if (route === 'GET /api/desk') {
@@ -120,7 +148,7 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
     let from; try { from = new URL(req.headers.origin).host; } catch { fail(403); }
     check(from === req.headers.host && (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin'),403);
     const b = await body(req);
-    await store.sweep(today(),now() - 30 * DAY);
+    if (now() - swept > 3600000) { swept = now(); await store.sweep(today(),swept - 30 * DAY); }
     if (route === 'POST /api/reports') {
       const device = deviceOf(b); check(typeof b.text === 'string' && typeof b.kind === 'string');
       check(cities.has(b.place),400,'제보할 수 없는 장소예요.');
@@ -153,8 +181,8 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
       if (kept && old.half === b.stars * 2) return { id:old.id, state:old.state }; // 연결이 끊겨 다시 보낸 별점
       await limit('rate:' + device,LIMITS.rate); await limit(whoIp(req,'rate'),LIMITS.rateIp);
       // 한줄평이나 별명을 고치면 다시 확인받는다. 별점만 고치면 공개 상태를 그대로 둔다.
-      const state = kept ? old.state : text ? 'pending' : 'public', id = old?.id || randomBytes(16).toString('hex');
-      await store.rate({ id, city:rated.get(b.place), place:b.place, half:b.stars * 2, name, text, state, device, created:now() });
+      const state = kept ? old.state : text ? 'pending' : 'public';
+      const id = await store.rate({ id:old?.id || randomBytes(16).toString('hex'), city:rated.get(b.place), place:b.place, half:b.stars * 2, name, text, state, device, created:now() });
       if (old && !kept) await store.clearLineFlags(id);
       return { id, state };
     }
@@ -196,9 +224,9 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
     res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
     let status = 200, value;
     try { value = await answer(req,res,url); }
-    catch (e) { req.resume(); status = e.status || 500; res.setHeader('Cache-Control','no-store'); value = { error:e.status ? e.message || MESSAGES[status] || MESSAGES[400] : '서버에서 처리하지 못했어요. 잠시 뒤 다시 해 주세요.' }; }
+    catch (e) { req.resume(); status = e.status || 500; if (!e.status) console.error('제보 서버 오류',e.code || '',e.message); res.setHeader('Cache-Control','no-store'); value = { error:e.status ? e.message || MESSAGES[status] || MESSAGES[400] : '서버에서 처리하지 못했어요. 잠시 뒤 다시 해 주세요.' }; }
     res.writeHead(status,{ 'Content-Type':'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); return true;
   }
   return { handle, close:() => store.close() };
 }
-module.exports = { createReports, sqliteStore };
+module.exports = { createReports, sqliteStore, postgresStore };

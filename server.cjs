@@ -11,9 +11,8 @@ const root = fs.realpathSync(__dirname);
 const home = path.resolve(process.env.CHINA_TRIP_DATA || path.dirname(root));
 const dir = path.join(home, '.china-trip-reviews');
 const port = Number(process.argv[2] || 8787);
-const catalog = {};
-for(const file of ['data.js','destinations.js','cities.js','hotels.js']) require('node:vm').runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),{window:catalog},{filename:file});
-const accounts = require('./accounts.cjs').createAccounts({dbPath:path.join(home,'.china-trip-accounts/accounts.sqlite'),places:catalog.PLACES});
+const { places, hotels } = require('./catalog.cjs');
+const accounts = require('./accounts.cjs').createAccounts({dbPath:path.join(home,'.china-trip-accounts/accounts.sqlite'),places});
 const { createReports, sqliteStore } = require('./reports.cjs');
 const reportsDir = path.join(home,'.china-trip-reports'), store = sqliteStore(path.join(reportsDir,'reports.sqlite'));
 // 운영자 비밀번호. 정해 두지 않았으면 이 PC에서만 쓰는 비밀번호를 한 번 만들어 자료 폴더에 적어 둔다.
@@ -23,9 +22,7 @@ function deskPassword() {
   try { fs.writeFileSync(f,crypto.randomBytes(12).toString('base64url'),{mode:0o600,flag:'wx'}); } catch(e) { if(e.code!=='EEXIST') throw e; }
   return fs.readFileSync(f,'utf8').trim();
 }
-// 숙소 ID는 app.js와 같은 방법으로 만든다.
-const hotels = Object.entries(catalog.HOTELS).flatMap(([city,list])=>list.map(([,,lon,lat,,,key])=>({city,id:`hotel-${city}-${key || `${lon}_${lat}`.replace(/\./g,'')}`})));
-const reports = createReports({store,places:catalog.PLACES,hotels,password:deskPassword()});
+const reports = createReports({store,places,hotels,password:deskPassword()});
 const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','hotels.js','terrain.js','reviews.js','report-rules.js','reports.js','ratings.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
 const mime = {'.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const idRE = /^[a-f0-9]{32}$/;
