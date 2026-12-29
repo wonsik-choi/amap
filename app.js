@@ -222,7 +222,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { start:'어디로 가세요?', find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
+  const TITLES = { start:'어디로 가세요?', find:'찾기', near:'지금 여기', trip:'일정', walk:'걷기', notes:'내 수첩', settings:'설정', course:'추천 코스', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -251,7 +251,7 @@
     if (name === 'place' || name === 'show') { place = find(a) || (name === 'show' && (spot(a) || [...cities.keys()].map(stayOf).find(s => s?.id === a))); if (!place) return missing(s,path); }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
-    else if (!['start','find','near','trip','walk','notes','settings','way'].includes(name) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
+    else if (!['start','find','near','trip','walk','notes','settings','way','talk'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
@@ -266,6 +266,8 @@
     if (name === 'trip') renderTrip();
     if (name === 'walk') renderWalk();
     if (name === 'way') renderWay();
+    if (name === 'talk') renderTalk(a);
+    if (name === 'say') renderSay(a,b);
     if (name === 'notes') renderNotes(a);
     if (name === 'settings') window.OwnerGuide.mount($('backup-mount'),{ mode:'backup', resolvePlace:id => byId.get(id) });
     if (name === 'desk') window.Reports.desk($('desk'),{ find:id => byId.get(id), cityName, goPlace:p => go('/place/' + p.id), notice });
@@ -284,7 +286,7 @@
     if (was.k === null) return;
     // 돌아왔으면 눌렀던 줄로, 새 화면이면 그 제목으로 초점을 옮긴다.
     const row = was.name === 'place' && name === base && [...$(base).querySelectorAll('button[data-id]:not(.num)')].find(n => n.offsetParent && n.dataset.id === was.path.split('/')[2]);
-    const target = row || (name === 'place' ? $('detail') : name === 'show' ? $('show') : name === 'course' ? $('course') : name === 'way' ? $('way') : name === 'walk' ? $('walk').querySelector('h1') : name === was.name ? null : $('main'));
+    const target = row || (name === 'place' ? $('detail') : name === 'show' || name === 'say' ? $('show') : name === 'talk' ? $('talk') : name === 'course' ? $('course') : name === 'way' ? $('way') : name === 'walk' ? $('walk').querySelector('h1') : name === was.name ? null : $('main'));
     target?.focus({ preventScroll:true });
   }
   function paintFrame(name) {
@@ -292,9 +294,9 @@
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
     showCity(); // 숨어 있던 동안 바뀐 도시도 보이게 한다.
-    for (const id of ['start','settings','course','walk','way','desk']) if ($(id)) $(id).hidden = id !== name;
-    $('detail').hidden = !side; $('show').hidden = name !== 'show'; $('main').hidden = name === 'show';
-    document.querySelector('.mast').hidden = name === 'show';
+    for (const id of ['start','settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
+    $('detail').hidden = !side; const card = name === 'show' || name === 'say'; $('show').hidden = !card; $('main').hidden = card;
+    document.querySelector('.mast').hidden = card;
     $('main').classList.toggle('with-detail',side);
     document.querySelectorAll('.menu [data-view]').forEach(b => { if (b.dataset.view === base) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     markRows();
@@ -581,6 +583,7 @@
       });
       out.push(el('h3',more.usual ? '이런 집에서 보통 파는 메뉴' : '메뉴'),el('p',more.usual ? '이 가게에 있는지는 확인하지 못했어요. 직원에게 보여 주고 물어보세요.' : '보여주기를 누르면 직원에게 보여 줄 중국어 이름이 나와요.','sub'),list);
     }
+    if (/식당|카페/.test(p.category)) out.push(button('식당에서 쓰는 말',() => go('/talk/food'),'btn-line talk-open'));
     if (more.fee || more.open || more.menu.some(m => m.price)) out.push(el('p','값과 시간은 2026년 12월에 찾아본 방문기와 여행 안내에서 옮겼어요. 바뀌었을 수 있어요.','sub after'));
     return out;
   }
@@ -636,6 +639,7 @@
     }
     function paintPaths() {
       fillPaths(); if (coords(p)) paths.append(button('이 근처에 뭐가 있는지 보기',() => { if (cityOf(p) !== city) switchCity(cityOf(p)); origin = { id:p.id }; go('/near'); },'btn-text undo'));
+      if (p.hotel) paths.append(button('호텔에서 쓰는 말',() => go('/talk/hotel'),'btn-line btn-wide'));
     }
     function fillPaths() {
       paths.replaceChildren(); const bed = stayOf(cityOf(p));
@@ -689,6 +693,38 @@
     }
     if (p.address) foot.append(button('중국어 주소 복사',() => copy(p.address),'btn-line btn-big'));
     else if (p.cn) foot.append(button('중국어 이름 복사',() => copy(p.cn),'btn-line btn-big'));
+    $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot);
+  }
+
+  /* 자주 쓰는 말(talk.js). 목록은 한국어만, 고르면 중국어를 크게 보여 준다. */
+  let talkGroup = 'food', people = 2;
+  function renderTalk(a) {
+    const { GROUPS, phrase } = window.Talk; if (GROUPS.some(g => g[0] === a)) talkGroup = a;
+    const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), pills = el('div',null,'pills'), ul = el('ul',null,'items'), group = GROUPS.find(g => g[0] === talkGroup), box = $('talk'), held = box.contains(document.activeElement) && document.activeElement.closest('.pills');
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); pills.setAttribute('role','group'); pills.setAttribute('aria-label','상황');
+    for (const [id,name] of GROUPS) { const b = button(name,() => go('/talk/' + id,true)); b.setAttribute('aria-pressed',String(id === talkGroup)); pills.append(b); }
+    ul.append(...group[2].map((_,i) => {
+      const s = phrase(talkGroup,i,people), li = el('li',null,'item'), row = button('',() => go(`/say/${talkGroup}/${i}`),'place'), text = el('span',null,'names');
+      text.append(el('strong',s.ko)); if (s.note) text.append(el('span',s.note,'sub')); row.append(text); li.append(row); return li;
+    }));
+    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,ul);
+    if (held) pills.querySelector('[aria-pressed=true]').focus({ preventScroll:true });
+  }
+  // 휴대폰에 중국어 목소리가 있을 때만 소리로 들려준다. 목록이 늦게 오면 그때 버튼을 보인다.
+  const chinese = () => { try { return speechSynthesis.getVoices().find(v => /^(zh|cmn)([-_](CN|Hans)|$)/i.test(v.lang)); } catch { return null; } };
+  function speak(text) { const u = new SpeechSynthesisUtterance(text); u.voice = chinese(); u.lang = 'zh-CN'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  function renderSay(group,i) {
+    const s = window.Talk.phrase(group,i,people), top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
+    const back = button('',() => history.state?.d > 0 ? history.back() : go('/talk/' + group,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
+    top.append(back,el('p','상대에게 화면을 보여 주세요','sub')); face.append(zh('p',s.cn.replace(/。(?=.)/g,'。\n'),s.cn.length > 6 ? 'plate-name is-long' : 'plate-name'));
+    if (s.ask.length) { const asks = el('div',null,'plate-asks'), row = el('div'); row.append(...s.ask.map(([cn,ko]) => { const n = el('span'); n.append(zh('b',cn),ko); return n; })); asks.append(zh('p','请用手指一下您的回答'),row); face.append(asks); }
+    if (s.counts) {
+      const row = el('div',null,'talk-count'), step = (label,path,by) => { const b = iconButton(label,path,() => { people += by; renderSay(group,i); [...$('show').querySelectorAll('.talk-count button')].find(b => b.title === label && !b.disabled)?.focus(); }); b.disabled = people + by < 1 || people + by > window.Talk.MOST; return b; };
+      const count = el('strong',`${people}명`); count.setAttribute('aria-live','polite'); row.append(step('한 명 줄이기','M6 12h12',-1),count,step('한 명 늘리기','M6 12h12M12 6v12',1)); foot.append(row);
+    }
+    foot.append(el('p',s.ko,'talk-ko'),el('p',`이렇게 읽어요: ${s.say}`,'sub')); if (s.ask.length) foot.append(el('p','상대가 대답을 손가락으로 가리켜 줄 거예요.','sub')); if (s.note) foot.append(el('p',s.note,'sub'));
+    const voice = button('중국어 소리로 들려주기',() => speak(s.cn),'btn-line btn-big'); voice.hidden = !chinese(); foot.append(voice,button('중국어 복사',() => copy(s.cn),'btn-line btn-big'));
+    if (voice.hidden && 'speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged',() => { voice.hidden = !chinese(); },{ once:true });
     $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot);
   }
 
@@ -906,7 +942,7 @@
     const back = held && (held.at ? `[data-at="${held.at}"]` : held.id && `[data-id="${CSS.escape(held.id)}"]`), tag = (b,name) => { b.dataset.at = name; return b; };
     const again = () => { if (base === 'near') renderNear(); }, me = cls => { const b = tag(button(locating ? '위치를 찾고 있어요' : o?.me ? '내 위치 다시 찾기' : '내 위치로 찾기',() => findMe(again),cls),'me'); b.disabled = locating; return b; };
     const other = tag(button('기준 바꾸기',() => pickOrigin(again),'btn-line'),'other'), top = el('div',null,'near-from'), why = el('p',lostWhy,'error'); why.setAttribute('role','alert'); why.hidden = !lostWhy;
-    box.replaceChildren(el('h1','지금 여기'));
+    const head = el('div',null,'head'); head.append(el('h1','지금 여기'),tag(button('자주 쓰는 말',() => go('/talk'),'btn-text'),'talk')); box.replaceChildren(head);
     const finish = () => { if (back) box.querySelector(back)?.focus({ preventScroll:true }); markRows(); };
     if (!o) {
       other.textContent = '숙소나 장소로 보기';
@@ -1258,6 +1294,7 @@
       if (status(p)) content.append(el('p',status(p),'note-line'));
       if (!spots) content.append(...photoOf(p));
       if (advice(p)) content.append(rich('p',advice(p),'pre gap'));
+      if (/식당|카페/.test(p.category)) content.append(button('식당에서 쓰는 말',() => go('/talk/food'),'btn-line'));
       content.append(button('장소 정보 보기',() => openDetail(p),'btn-text undo'));
       if (spots && !together(from,p)) { const map = el('figure',null,'map'); content.append(map); window.WalkMap.render(map,[from,p].map(place => ({ place, n:ps.indexOf(place) + 1 })),{ route:true }); }
       const local = p.cn || p.address;

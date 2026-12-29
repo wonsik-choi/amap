@@ -16,7 +16,7 @@ a { color: var(--accent); }
 img { display: block; max-width: 100%; height: auto; border-radius: var(--r-cover); outline: 1px solid var(--cover-line); outline-offset: -1px; }
 button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-:is(main, #detail, #course, #way, #show):focus { outline: none; }
+:is(main, #detail, #course, #talk, #way, #show):focus { outline: none; }
 .sub { font: var(--type-sub); color: var(--text-sub); }
 .pre { white-space: pre-wrap; }
 .keep-together { white-space: nowrap; }
@@ -53,7 +53,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .cities button { min-width: 44px; min-height: 44px; padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 600; color: var(--text-sub); cursor: pointer; }
 .cities button:first-child { margin-left: calc(var(--s-8) * -1); }
 .cities [aria-pressed='true'] { color: var(--text); font-weight: 700; }
-body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way'], [data-view='start']) .cities, body[data-view='start'] .search { display: none; }
+body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way'], [data-view='start']) .cities, body[data-view='start'] .search { display: none; }
 .alerts > :first-child:not(:empty) { margin-top: var(--s-16); }
 main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .section { margin-top: var(--section); }
@@ -365,10 +365,22 @@ form > details { margin-top: var(--s-16); }
 .plate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-20); padding: var(--s-24) var(--gutter); background: var(--accent); color: var(--on-fill); text-align: center; }
 .plate-name { font: 700 clamp(2.5rem, 13vw, 5rem)/1.3 var(--font-zh); text-wrap: balance; word-break: normal; }
 .plate-branch { font: 700 1.75rem/1.4 var(--font-zh); }
+.plate-name.is-long { white-space: pre-line; font-size: clamp(1.75rem, 9vw, 3.5rem); }
+.plate-asks { display: grid; gap: var(--s-8); }
+.plate-asks > p { font: 500 1rem/1.5 var(--font-zh); }
+.plate-asks > div { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-8); }
+.plate-asks span { display: grid; padding: var(--s-8) var(--s-16); border-radius: var(--r-field); background: var(--on-fill); color: var(--text); font: var(--type-caption); }
+.plate-asks b { font: 700 1.25rem/1.4 var(--font-zh); }
+.talk-count { display: flex; align-items: center; justify-content: center; gap: var(--s-12); margin-bottom: var(--s-4); }
+.show .dock .talk-count button { width: 44px; margin: 0; }
+/* 남에게 보여 주는 화면에는 연결 안내를 두지 않는다. */
+body:is([data-view='show'], [data-view='say']) > .alerts { display: none; }
+.talk-ko { font-weight: 600; }
+.talk-open { margin-top: var(--s-12); }
 .plate-address { font: 500 1.625rem/1.5 var(--font-zh); text-wrap: balance; word-break: normal; }
 .show .dock { display: block; padding: var(--s-12) var(--gutter) calc(var(--s-16) + env(safe-area-inset-bottom)); text-align: center; }
 .show .dock :is(button, a) { width: 100%; max-width: 420px; margin-top: var(--s-8); }
-body[data-view='show'] > #toast { bottom: calc(124px + env(safe-area-inset-bottom)); }
+body:is([data-view='show'], [data-view='say']) > #toast { bottom: calc(124px + env(safe-area-inset-bottom)); }
 /* 걷기 */
 .walk-label { margin-top: var(--s-16); font-weight: 600; color: var(--accent); }
 #walk h1 { font-size: 1.75rem; line-height: 1.3; text-wrap: balance; }
@@ -466,8 +478,8 @@ details[open] > summary::before { rotate: 45deg; }
   .cities button:focus-visible { outline-offset: -2px; }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) .mast { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .mast { display: none; }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
   body:is([data-view='place'], [data-view='walk'], [data-view='way']) main.wrap { padding-bottom: 0; }
   #detail, #walk, #way { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top)); }
   #way > .dock { margin-top: auto; }
