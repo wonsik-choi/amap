@@ -124,3 +124,246 @@
 
 - OpenStreetMap의 이름과 위치: 스타벅스 인민로점, 루이싱커피 인민로점, 신마트 백화점, 삼참시장, 자자웨 마트 해방로점, 스타벅스 리저브 조양가점, 루이싱커피 완샹후이점
 - 여행기나 검색 요약에서 이름만 확인: 루위 카오위, 예원 수제맥주
+
+## 여행기 일정과 맞춰 넣은 상하이, 베이징, 칭다오, 광저우의 장소 (2026-12-29, 380곳)
+
+공개 여행기 770편에 나온 이름을 앱과 맞춰 보고 빠진 곳을 넣었다. 방문기 수로 고른 것이 아니므로 설명에 방문기 건수를 쓰지 않는다. 글과 사진, 별점은 옮기지 않았다.
+
+- **맞춰 본 결과:** 채울 때 보지 않고 따로 둔 여행기(상하이 60편, 베이징 59편, 광저우 59편)로 세었다. 이름이 나온 곳 가운데 앱에 있는 비율이 상하이 40%에서 75%(108곳 중 81곳), 베이징 68%에서 85%(75곳 중 64곳), 광저우 64%에서 87%(86곳 중 75곳)가 되었다. 이름을 자동으로 맞추고 빠진 곳은 손으로 골라 센 어림수다.
+- 여기서 드러난 빠진 곳 32곳도 이어서 넣었다. 그 뒤의 비율은 새 여행기로 다시 재지 않았다. 칭다오는 따로 둔 여행기가 없어 비율이 없다.
+- **위치:** OpenStreetMap에 같은 이름이 있는 곳만 넣었다. 나머지는 비워 두고 고덕지도에서 이름으로 찾는다. 쇼핑몰 안의 가게에는 쇼핑몰의 위치를 붙이지 않는다. 번지를 확인하지 못한 주소는 길 이름까지만 적었다.
+- **여행기 밖에서 확인한 것:** 징웨이스광과 투얼예 가게([북경 관광 누리집](https://www.visitbeijing.com.cn/article/4U7cFULXFeu), [양매죽사가 소개](https://www.visitbeijing.com.cn/article/4TghnGNxOqG)), 뤄춘거([기사](https://sina.cn/detail/niizvpc1231404)), 민지 솥밥([기사](https://www.stheadline.com/zh-hans/travel/3288032/)).
+- **못 넣은 곳(중국어 상호나 위치를 확인하지 못함):** 상하이 쑤샤오아이 나비파이, Moetime, 이치이후이, 리틀 루머스 가든, 세라, 보테가 이쿠, 라 디오사, 베이글러스 뮤지엄, 세가. 칭다오 Chuan Fengxiangang Seafood. 광저우 우차이지, MIÁN, 몬스터 빌딩, 와이키 국수 카페. 베이징 별빛열차는 기간이 정해진 운행이라 넣지 않았다.
+
+### 상하이 (128곳)
+
+- [여행기 120095411](https://kr.trip.com/moments/detail/shanghai-2-120095411/): 팝마트 난징둥루 플래그십
+- [여행기 147752838](https://kr.trip.com/moments/detail/shanghai-2-147752838/): 둥성 무한리필 뷔페
+- [여행기 147765718](https://kr.trip.com/moments/detail/shanghai-2-147765718/): 매너커피 난징둥루점
+- [여행기 152212937](https://kr.trip.com/moments/detail/shanghai-2-152212937/): 톈산 차시장, 상하이 옛거리
+- [여행기 154791618](https://kr.trip.com/moments/detail/shanghai-2-154791618/): 미스터 앤 미세스 번드, 메르카토, 로스트 헤븐 와이탄점
+- [여행기 155944168](https://kr.trip.com/moments/detail/shanghai-2-155944168/): 고의원
+- [여행기 156489272](https://kr.trip.com/moments/detail/shanghai-2-156489272/): 희차 인민광장점, 차지
+- [여행기 156563136](https://kr.trip.com/moments/detail/shanghai-2-156563136/): 칭즈 핸드크림
+- [여행기 157188054](https://kr.trip.com/moments/detail/shanghai-2-157188054/): 하메이 신천지점, 버터풀 앤 크리머러스
+- [여행기 157419789](https://kr.trip.com/moments/detail/shanghai-2-157419789/): M&M's 월드
+- [여행기 158213211](https://kr.trip.com/moments/detail/shanghai-2-158213211/): 점도덕 환우후이점
+- [여행기 158216333](https://kr.trip.com/moments/detail/shanghai-2-158216333/): 자기부상열차 룽양루역
+- [여행기 158218090](https://kr.trip.com/moments/detail/shanghai-2-158218090/): 와이포지아 쉬자후이점
+- [여행기 158218097](https://kr.trip.com/moments/detail/shanghai-2-158218097/): 릴리안 베이커리 인민광장역점
+- [여행기 158623677](https://kr.trip.com/moments/detail/shanghai-2-158623677/): 디즈니 스토어 루자쭈이
+- [여행기 158738987](https://kr.trip.com/moments/detail/shanghai-2-158738987/): 하우스 노웨어 상하이
+- [여행기 158809506](https://kr.trip.com/moments/detail/shanghai-2-158809506/): 미니소 랜드 난징둥루점
+- [여행기 158832116](https://kr.trip.com/moments/detail/shanghai-2-158832116/): 징안 케리센터, 상하이 서커스월드
+- [여행기 158863385](https://kr.trip.com/moments/detail/shanghai-2-158863385/): 상하이 기프트 난징루점
+- [여행기 158889228](https://kr.trip.com/moments/detail/shanghai-2-158889228/): 아라훈툰 홍이플라자점, 웨이아이 해산물 훠궈 뷔페 난징둥루점
+- [여행기 158904391](https://kr.trip.com/moments/detail/shanghai-2-158904391/): TX 화이하이
+- [여행기 158941421](https://kr.trip.com/moments/detail/shanghai-2-158941421/): 13데마르조 카페, HAI550 쇼핑몰, 도파스타, 타오타오 마츠
+- [여행기 158963086](https://kr.trip.com/moments/detail/shanghai-2-158963086/): 루이비통 루이호, 백옥란광장
+- [여행기 159094623](https://kr.trip.com/moments/detail/shanghai-2-159094623/): 홍이플라자, 치이카와 라멘 부타
+- [여행기 159218467](https://kr.trip.com/moments/detail/shanghai-2-159218467/): 산성유신 예원점, 산성유신 티엔즈팡점
+- [여행기 159320940](https://kr.trip.com/moments/detail/shanghai-2-159320940/): 더 비스트 와이탄점
+- [여행기 159513538](https://kr.trip.com/moments/detail/shanghai-2-159513538/): 메트로시티, 도토리 공화국 메트로시티점
+- [여행기 159600674](https://kr.trip.com/moments/detail/shanghai-2-159600674/): 넛 펀 랜드, 뉴월드 다이마루
+- [여행기 159700690](https://kr.trip.com/moments/detail/shanghai-2-159700690/): 시지 강주 다파이당
+- [여행기 159739834](https://kr.trip.com/moments/detail/shanghai-2-159739834/): 플라자 66
+- [여행기 159781568](https://kr.trip.com/moments/detail/shanghai-2-159781568/): K11 상하이, 래플스시티 창닝점, 래플스시티 북와이탄점
+- [여행기 159831023](https://kr.trip.com/moments/detail/shanghai-2-159831023/): 그랜드 게이트웨이 66
+- [여행기 160012442](https://kr.trip.com/moments/detail/shanghai-2-160012442/): 스류푸 부두
+- [여행기 160060938](https://kr.trip.com/moments/detail/shanghai-2-160060938/): 시마오 광장
+- [여행기 160111135](https://kr.trip.com/moments/detail/shanghai-2-160111135/): 라이이펀, 링스헌망 쓰촨베이루점
+- [여행기 160194981](https://kr.trip.com/moments/detail/shanghai-2-160194981/): 3 웨어하우스, 뉴월드시티, 허성후이 우자오창점
+- [여행기 160246816](https://kr.trip.com/moments/detail/shanghai-2-160246816/): 논나 창러루점
+- [여행기 160247957](https://kr.trip.com/moments/detail/shanghai-2-160247957/): 아티스트 라 피
+- [여행기 160301157](https://kr.trip.com/moments/detail/shanghai-2-160301157/): 산리오 기프트게이트 홍이플라자점
+- [여행기 160316242](https://kr.trip.com/moments/detail/shanghai-2-160316242/): 포토그라피스카 상하이
+- [여행기 160321030](https://kr.trip.com/moments/detail/shanghai-2-160321030/): 웨이징거
+- [여행기 160348687](https://kr.trip.com/moments/detail/shanghai-2-160348687/): 퍼센트 아라비카 록번드점
+- [여행기 160359845](https://kr.trip.com/moments/detail/shanghai-2-160359845/): 시안산지 버섯 훠궈
+- [여행기 160362596](https://kr.trip.com/moments/detail/shanghai-2-160362596/): 리바이셰 와이탄점
+- [여행기 160453701](https://kr.trip.com/moments/detail/shanghai-2-160453701/): 소도원 청진사
+- [여행기 160464901](https://kr.trip.com/moments/detail/shanghai-2-160464901/): 하카산 상하이
+- [여행기 160538478](https://kr.trip.com/moments/detail/shanghai-2-160538478/): 셰산바오 인민광장점
+- [여행기 160542244](https://kr.trip.com/moments/detail/shanghai-2-160542244/): 펑성리, 아판티
+- [여행기 160547599](https://kr.trip.com/moments/detail/shanghai-2-160547599/): 서 엘리스
+- [여행기 160549993](https://kr.trip.com/moments/detail/shanghai-2-160549993/): 핫맥스, 맛차왕 HAI550점
+- [여행기 160572967](https://kr.trip.com/moments/detail/shanghai-2-160572967/): 아폴리 이타베이커리
+- [여행기 160573212](https://kr.trip.com/moments/detail/shanghai-2-160573212/): 제일식품상점
+- [여행기 160616674](https://kr.trip.com/moments/detail/shanghai-2-160616674/): 와이탄 황소상
+- [여행기 160636450](https://kr.trip.com/moments/detail/shanghai-2-160636450/): 메탈핸즈 화이하이루점
+- [여행기 160654713](https://kr.trip.com/moments/detail/shanghai-2-160654713/): 홀리랜드
+- [여행기 160665794](https://kr.trip.com/moments/detail/shanghai-2-160665794/): 난샹 옛거리
+- [여행기 160669217](https://kr.trip.com/moments/detail/shanghai-2-160669217/): 블루글래스 요거트
+- [여행기 160735185](https://kr.trip.com/moments/detail/shanghai-2-160735185/): 훙창싱
+- [여행기 160738776](https://kr.trip.com/moments/detail/shanghai-2-160738776/): 레고 디스커버리 센터
+- [여행기 160770619](https://kr.trip.com/moments/detail/shanghai-2-160770619/): 쑤허샹 국숫집
+- [여행기 160783485](https://kr.trip.com/moments/detail/shanghai-2-160783485/): 상하이 온실가든
+- [여행기 160783744](https://kr.trip.com/moments/detail/shanghai-2-160783744/): 중궈웨이 몰입형 식당
+- [여행기 160801608](https://kr.trip.com/moments/detail/shanghai-2-160801608/): 하오하오찬스
+- [여행기 160819892](https://kr.trip.com/moments/detail/shanghai-2-160819892/): 셰산바오 베이징시루점, 샤오추 가정식, 후시 라오눙탕 국숫집 징안쓰점, 니우뉴 스키야키 화이하이755점, 츠위와 디즈니타운점, 야키니쿠 라이크 디즈니타운점, 아마서우쭤 디즈니타운점, 미스터 예런 젤라토
+- [여행기 160843048](https://kr.trip.com/moments/detail/shanghai-2-160843048/): 쓰촨베이루 공원
+- [여행기 160883921](https://kr.trip.com/moments/detail/shanghai-2-160883921/): 이궁위안 실내 스포츠 파크
+- [여행기 160901071](https://kr.trip.com/moments/detail/shanghai-2-160901071/): 소프 가든
+- [여행기 160905278](https://kr.trip.com/moments/detail/shanghai-2-160905278/): 상하이 천고정
+- [여행기 160960487](https://kr.trip.com/moments/detail/shanghai-2-160960487/): 신롱지 난양루점, 푸1088, BFC 와이탄 금융센터
+- [여행기 161084463](https://kr.trip.com/moments/detail/shanghai-2-161084463/): HKRI 타이쿠후이
+- [여행기 161142011](https://kr.trip.com/moments/detail/shanghai-2-161142011/): 바오산 강변공원
+- [여행기 161280519](https://kr.trip.com/moments/detail/shanghai-2-161280519/): 뤄춘거 성젠
+- [여행기 161385072](https://kr.trip.com/moments/detail/shanghai-2-161385072/): 진링둥루 페리 선착장, 둥창루 페리 선착장
+- [여행기 161535858](https://kr.trip.com/moments/detail/shanghai-2-161535858/): 우쑹커우 크루즈터미널
+- [여행기 161536538](https://kr.trip.com/moments/detail/shanghai-2-161536538/): 푸싱둥루 페리 선착장, 궁핑루 페리 선착장
+- [여행기 161541914](https://kr.trip.com/moments/detail/shanghai-2-161541914/): 서안 몽중심, 훙차오 파라다이스 워크
+- [여행기 161547528](https://kr.trip.com/moments/detail/shanghai-2-161547528/): 북와이탄 강변공원, 대세계
+
+### 베이징 (103곳)
+
+- [여행기 140291587](https://kr.trip.com/moments/detail/beijing-1-140291587/): 버터풀 앤 크리머러스 싼리툰점
+- [여행기 143693139](https://kr.trip.com/moments/detail/beijing-1-143693139/): 금산령 만리장성
+- [여행기 154192880](https://kr.trip.com/moments/detail/beijing-1-154192880/): 북경방
+- [여행기 154527221](https://kr.trip.com/moments/detail/beijing-1-154527221/): 샤오닝 비누
+- [여행기 154697167](https://kr.trip.com/moments/detail/beijing-1-154697167/): 단셰 기념품점
+- [여행기 155189246](https://kr.trip.com/moments/detail/beijing-1-155189246/): 은하 소호
+- [여행기 155408087](https://kr.trip.com/moments/detail/beijing-1-155408087/): 블루프로그 싼리툰점
+- [여행기 155787340](https://kr.trip.com/moments/detail/beijing-1-155787340/): 슈퍼 초콜릿 컴퍼니
+- [여행기 155993455](https://kr.trip.com/moments/detail/beijing-1-155993455/): 자금성 서원, 중국미술관
+- [여행기 156142856](https://kr.trip.com/moments/detail/beijing-1-156142856/): 사이테크 아울렛
+- [여행기 156144382](https://kr.trip.com/moments/detail/beijing-1-156144382/): 완리 왕푸징 아울렛
+- [여행기 156841071](https://kr.trip.com/moments/detail/beijing-1-156841071/): 샨딩 커피 비보다오점, 야미리셔스 바이 자자, 나와 지단 카페, 순스얼인, 페이지원 싼리툰점, 페이지원 북경방점, 16mm 카페
+- [여행기 157013768](https://kr.trip.com/moments/detail/beijing-1-157013768/): 베이징 우의상점
+- [여행기 157096830](https://kr.trip.com/moments/detail/beijing-1-157096830/): 옌샤 아울렛
+- [여행기 157294489](https://kr.trip.com/moments/detail/beijing-1-157294489/): 전취덕 량마차오점
+- [여행기 157328845](https://kr.trip.com/moments/detail/beijing-1-157328845/): 라이차이 연근탕 시웨톈제점, 팡산 시웨톈제
+- [여행기 157332975](https://kr.trip.com/moments/detail/beijing-1-157332975/): 머달린 베이커리 시웨톈제점
+- [여행기 157683535](https://kr.trip.com/moments/detail/beijing-1-157683535/): 노석교자관
+- [여행기 157698430](https://kr.trip.com/moments/detail/beijing-1-157698430/): 징웨이스광 기념품점
+- [여행기 157956976](https://kr.trip.com/moments/detail/beijing-1-157956976/): 황화성 수장성
+- [여행기 158206505](https://kr.trip.com/moments/detail/beijing-1-158206505/): 보야지 커피 남라고항점, 스틸워터 카페, 루화싱선 커피
+- [여행기 158214310](https://kr.trip.com/moments/detail/beijing-1-158214310/): 푸화자이 궁중과자
+- [여행기 158363893](https://kr.trip.com/moments/detail/beijing-1-158363893/): 방전창 청송별원 일단공원점
+- [여행기 158522037](https://kr.trip.com/moments/detail/beijing-1-158522037/): 베리빈스 전문점, 베리빈스 우의상점점, 메탈핸즈 우의상점점, 차오지좐좐 중고 명품, 카르보, 더 비스트 싼리툰점
+- [여행기 158912539](https://kr.trip.com/moments/detail/beijing-1-158912539/): 전문 당당차
+- [여행기 158977121](https://kr.trip.com/moments/detail/beijing-1-158977121/): 워터폴 카페 반리촌점
+- [여행기 159221015](https://kr.trip.com/moments/detail/beijing-1-159221015/): 탕팡 커피 후하이점, 백탑의 빛 카페, MO 바 왕푸징
+- [여행기 159465336](https://kr.trip.com/moments/detail/beijing-1-159465336/): 거차산 왕푸중환점, WF 센트럴
+- [여행기 159597356](https://kr.trip.com/moments/detail/beijing-1-159597356/): 쥐징민푸 오리구이
+- [여행기 159833249](https://kr.trip.com/moments/detail/beijing-1-159833249/): 차지 왕푸징점
+- [여행기 159927497](https://kr.trip.com/moments/detail/beijing-1-159927497/): 팝마트 왕푸징점
+- [여행기 160035283](https://kr.trip.com/moments/detail/beijing-1-160035283/): 나이스크림 우의상점점
+- [여행기 160182926](https://kr.trip.com/moments/detail/beijing-1-160182926/): 중국 국가도서관
+- [여행기 160249762](https://kr.trip.com/moments/detail/beijing-1-160249762/): 수강공원
+- [여행기 160252185](https://kr.trip.com/moments/detail/beijing-1-160252185/): 이디강 쇼핑몰
+- [여행기 160334379](https://kr.trip.com/moments/detail/beijing-1-160334379/): 북경 고대건축박물관, 붉은벽돌미술관, 봉황중심, 법해사
+- [여행기 160337689](https://kr.trip.com/moments/detail/beijing-1-160337689/): 북경 세계공원, 남해자공원
+- [여행기 160364668](https://kr.trip.com/moments/detail/beijing-1-160364668/): 라 카사 베르데, 난관공원
+- [여행기 160467183](https://kr.trip.com/moments/detail/beijing-1-160467183/): 이러우이 식당 싼리툰점
+- [여행기 160468681](https://kr.trip.com/moments/detail/beijing-1-160468681/): 위안구 찻집, 비욜로 차이스커우점
+- [여행기 160556300](https://kr.trip.com/moments/detail/beijing-1-160556300/): 자죽원공원, 북경 대관원, 북경 원박원
+- [여행기 160662700](https://kr.trip.com/moments/detail/beijing-1-160662700/): 석화동
+- [여행기 160687263](https://kr.trip.com/moments/detail/beijing-1-160687263/): 오탑사
+- [여행기 160787202](https://kr.trip.com/moments/detail/beijing-1-160787202/): 도도거 싼리툰점
+- [여행기 160898306](https://kr.trip.com/moments/detail/beijing-1-160898306/): 소대동 왕푸징점, 북경 APM
+- [여행기 160916247](https://kr.trip.com/moments/detail/beijing-1-160916247/): 네오바이오 과학관
+- [여행기 160995466](https://kr.trip.com/moments/detail/beijing-1-160995466/): 샌드글래스 커피, 문우 치즈 가게, 라오베이징 종이공예, 셴예자이
+- [여행기 161105499](https://kr.trip.com/moments/detail/beijing-1-161105499/): 래플스시티 동직문점
+- [여행기 161109034](https://kr.trip.com/moments/detail/beijing-1-161109034/): 751 디자인 광장
+- [여행기 161145021](https://kr.trip.com/moments/detail/beijing-1-161145021/): 왕푸징 시웨 쇼핑몰, SKP 베이징, SKP-S 베이징, 파크뷰 그린, 더 박스 차오와이, 우커쑹 완다플라자, 허성후이 차오양점, M·CUBE 숭문문, 징시 조이시티, 차오양 조이시티
+- [여행기 161147274](https://kr.trip.com/moments/detail/beijing-1-161147274/): 북경야생동물원
+- [여행기 161434183](https://kr.trip.com/moments/detail/beijing-1-161434183/): 런딩후공원
+- [여행기 161472236](https://kr.trip.com/moments/detail/beijing-1-161472236/): 셩융싱 오리구이 싼리툰점
+- [여행기 161542257](https://kr.trip.com/moments/detail/beijing-1-161542257/): 군도산 스키장
+
+### 칭다오 (63곳)
+
+- [여행기 144797739](https://kr.trip.com/moments/detail/qingdao-5-144797739/): 선경항 초록 잡화점, 위산루
+- [여행기 145176516](https://kr.trip.com/moments/detail/qingdao-5-145176516/): 희차 완샹청점, 차지 완샹청점, 차지 중산로점, 버터풀 앤 크리머러스 완샹청점
+- [여행기 146179252](https://kr.trip.com/moments/detail/qingdao-5-146179252/): 푸커라이 해산물 꼬치구이
+- [여행기 147268151](https://kr.trip.com/moments/detail/qingdao-5-147268151/): 블랑버니 식물차
+- [여행기 147701724](https://kr.trip.com/moments/detail/qingdao-5-147701724/): 라이프슈퍼
+- [여행기 149229418](https://kr.trip.com/moments/detail/qingdao-5-149229418/): 산리오 완샹청점, 팝마트 완샹청점, 와우뷰티 완샹청점
+- [여행기 149338933](https://kr.trip.com/moments/detail/qingdao-5-149338933/): RT마트 닝샤루점
+- [여행기 151860760](https://kr.trip.com/moments/detail/qingdao-5-151860760/): 스라오런 해산물 시장
+- [여행기 153028514](https://kr.trip.com/moments/detail/qingdao-5-153028514/): 칭다오 수족관
+- [여행기 153053357](https://kr.trip.com/moments/detail/qingdao-5-153053357/): 사쯔커우 레저광장
+- [여행기 156389375](https://kr.trip.com/moments/detail/qingdao-5-156389375/): 라오산 완샹후이
+- [여행기 157321495](https://kr.trip.com/moments/detail/qingdao-5-157321495/): 이우 소상품 도매성, BDW 외무 창고, 러커청 쇼핑몰, 리춘 야시장
+- [여행기 158448719](https://kr.trip.com/moments/detail/qingdao-5-158448719/): 쭈이 칭다오 바비큐
+- [여행기 158708286](https://kr.trip.com/moments/detail/qingdao-5-158708286/): 선가어수교 중산로점
+- [여행기 158711086](https://kr.trip.com/moments/detail/qingdao-5-158711086/): 하이옌 할머니 군만두 난징루점
+- [여행기 158790963](https://kr.trip.com/moments/detail/qingdao-5-158790963/): 니모 커피 인하이점, 인하이 대세계
+- [여행기 158801274](https://kr.trip.com/moments/detail/qingdao-5-158801274/): 메이다얼 바비큐 중산로점
+- [여행기 159008866](https://kr.trip.com/moments/detail/qingdao-5-159008866/): 허마셴셩 지모점, 허마셴셩 라오산점
+- [여행기 159318518](https://kr.trip.com/moments/detail/qingdao-5-159318518/): 쉐지 견과 완샹청점
+- [여행기 159506153](https://kr.trip.com/moments/detail/qingdao-5-159506153/): 칭다오 왕훙벽
+- [여행기 159518452](https://kr.trip.com/moments/detail/qingdao-5-159518452/): 홀리랜드 완샹청점
+- [여행기 159605217](https://kr.trip.com/moments/detail/qingdao-5-159605217/): 미니소 완샹청점
+- [여행기 159631810](https://kr.trip.com/moments/detail/qingdao-5-159631810/): 택전본가 도라야키
+- [여행기 159793587](https://kr.trip.com/moments/detail/qingdao-5-159793587/): 중핀라오팡즈 5·4광장점
+- [여행기 160070829](https://kr.trip.com/moments/detail/qingdao-5-160070829/): 무민카페 완샹청점
+- [여행기 160090268](https://kr.trip.com/moments/detail/qingdao-5-160090268/): 자오둥 톈마마 타이둥점
+- [여행기 160351417](https://kr.trip.com/moments/detail/qingdao-5-160351417/): 피프티파이브 완샹청점
+- [여행기 160361252](https://kr.trip.com/moments/detail/qingdao-5-160361252/): 웨이야 3호점 바다 카페
+- [여행기 160469528](https://kr.trip.com/moments/detail/qingdao-5-160469528/): 룽장루
+- [여행기 160566135](https://kr.trip.com/moments/detail/qingdao-5-160566135/): 총유가 반려동물 가게
+- [여행기 160667810](https://kr.trip.com/moments/detail/qingdao-5-160667810/): 동방조차
+- [여행기 160676763](https://kr.trip.com/moments/detail/qingdao-5-160676763/): 푸푸랜드 완샹청점
+- [여행기 160683343](https://kr.trip.com/moments/detail/qingdao-5-160683343/): 칭다오 천고정
+- [여행기 160690259](https://kr.trip.com/moments/detail/qingdao-5-160690259/): 노산광천수 박물관, 해시산맹광장
+- [여행기 160803862](https://kr.trip.com/moments/detail/qingdao-5-160803862/): 드림라이프 완샹청점
+- [여행기 160837567](https://kr.trip.com/moments/detail/qingdao-5-160837567/): 올레 슈퍼 완샹청점
+- [여행기 161038558](https://kr.trip.com/moments/detail/qingdao-5-161038558/): 피차이위안 게살탕바오
+- [여행기 161071472](https://kr.trip.com/moments/detail/qingdao-5-161071472/): 바오스푸 완샹청점
+- [여행기 161221685](https://kr.trip.com/moments/detail/qingdao-5-161221685/): 동천선경 타이둥
+- [여행기 161280044](https://kr.trip.com/moments/detail/qingdao-5-161280044/): 하주야 유례
+- [여행기 161394893](https://kr.trip.com/moments/detail/qingdao-5-161394893/): 이우 소백화 타이둥점
+
+### 광저우 (86곳)
+
+- [여행기 141494579](https://kr.trip.com/moments/detail/guangzhou-152-141494579/): 다거판 북경로점, 차지 북경로점
+- [여행기 142610085](https://kr.trip.com/moments/detail/guangzhou-152-142610085/): 다먼궁 순더 요리, 무더딩 순더 식당, 천하성 북경로점
+- [여행기 147085857](https://kr.trip.com/moments/detail/guangzhou-152-147085857/): 광저우 원형빌딩
+- [여행기 147861464](https://kr.trip.com/moments/detail/guangzhou-152-147861464/): 톈쯔 부두
+- [여행기 151256352](https://kr.trip.com/moments/detail/guangzhou-152-151256352/): 칭핑시장, 영남인상원
+- [여행기 152652831](https://kr.trip.com/moments/detail/guangzhou-152-152652831/): 란콰이퐁 사면도점
+- [여행기 153477242](https://kr.trip.com/moments/detail/guangzhou-152-153477242/): 서관죽원 죽승면 북경로점
+- [여행기 153544330](https://kr.trip.com/moments/detail/guangzhou-152-153544330/): 민지 솥밥
+- [여행기 153558190](https://kr.trip.com/moments/detail/guangzhou-152-153558190/): 차오지 솥밥
+- [여행기 153786999](https://kr.trip.com/moments/detail/guangzhou-152-153786999/): 정가 자연과학박물관
+- [여행기 155949621](https://kr.trip.com/moments/detail/guangzhou-152-155949621/): 리완광장, 화림옥기성, 백운 피혁성, 사허 의류시장, 중다 원단시장, 해인 촬영성
+- [여행기 156037303](https://kr.trip.com/moments/detail/guangzhou-152-156037303/): 만국 아울렛, 원링크 플라자, IGC 천회광장
+- [여행기 157291849](https://kr.trip.com/moments/detail/guangzhou-152-157291849/): 혜여루, 쥐룽완 타이쿠리
+- [여행기 157456231](https://kr.trip.com/moments/detail/guangzhou-152-157456231/): 룽수터우 닭 훠궈, 장난시 먹자거리
+- [여행기 157891876](https://kr.trip.com/moments/detail/guangzhou-152-157891876/): 황포고항
+- [여행기 158060667](https://kr.trip.com/moments/detail/guangzhou-152-158060667/): 조이시즌 M·LIVE점, 메이린 M·LIVE
+- [여행기 158506812](https://kr.trip.com/moments/detail/guangzhou-152-158506812/): 희차 북경로점, 홀리랜드
+- [여행기 158576980](https://kr.trip.com/moments/detail/guangzhou-152-158576980/): 광저우타워 부두
+- [여행기 158961266](https://kr.trip.com/moments/detail/guangzhou-152-158961266/): 광위쉬안, 바이어탄 완샹청, 사키모토 베이커리 바이어탄점, 다룽이 훠궈
+- [여행기 159037719](https://kr.trip.com/moments/detail/guangzhou-152-159037719/): 하이주 습지공원
+- [여행기 159255539](https://kr.trip.com/moments/detail/guangzhou-152-159255539/): 위하이옌 해산물 뷔페
+- [여행기 159258752](https://kr.trip.com/moments/detail/guangzhou-152-159258752/): 화청후이
+- [여행기 159309229](https://kr.trip.com/moments/detail/guangzhou-152-159309229/): 어시웨 거위구이 창룽점
+- [여행기 159316649](https://kr.trip.com/moments/detail/guangzhou-152-159316649/): 파크 센트럴
+- [여행기 159494337](https://kr.trip.com/moments/detail/guangzhou-152-159494337/): 싱싱왕 닭전골, 서화로 미식거리
+- [여행기 159530891](https://kr.trip.com/moments/detail/guangzhou-152-159530891/): 루윈차쥐, 코야마 일식당, 송 카페, 이치 이탈리안, 환환촨창, 맘마미아 피자, 차오카오카오, 춘샤 일식당, 칠 포 쌀국수, 비니 비스트로, 동동 한식당, 바오바오지, 하카타 샤라쿠, 바팡라이차오
+- [여행기 159614785](https://kr.trip.com/moments/detail/guangzhou-152-159614785/): 광저우 예술박물원
+- [여행기 159760568](https://kr.trip.com/moments/detail/guangzhou-152-159760568/): 어나더 아트 뮤지엄
+- [여행기 159772958](https://kr.trip.com/moments/detail/guangzhou-152-159772958/): 칭즈 핸드크림
+- [여행기 160029102](https://kr.trip.com/moments/detail/guangzhou-152-160029102/): 광명광장
+- [여행기 160154234](https://kr.trip.com/moments/detail/guangzhou-152-160154234/): 다샤터우 부두
+- [여행기 160220510](https://kr.trip.com/moments/detail/guangzhou-152-160220510/): 만링후이
+- [여행기 160272394](https://kr.trip.com/moments/detail/guangzhou-152-160272394/): 파저우 하늘정원
+- [여행기 160557867](https://kr.trip.com/moments/detail/guangzhou-152-160557867/): 석문 국가삼림공원
+- [여행기 160576348](https://kr.trip.com/moments/detail/guangzhou-152-160576348/): 바이어탄 대만구 예술센터
+- [여행기 160619741](https://kr.trip.com/moments/detail/guangzhou-152-160619741/): 브레드 미츠 티 허성점
+- [여행기 160701004](https://kr.trip.com/moments/detail/guangzhou-152-160701004/): 해심교, 여지만 운하
+- [여행기 160746006](https://kr.trip.com/moments/detail/guangzhou-152-160746006/): 이소룡 조상 집
+- [여행기 161121123](https://kr.trip.com/moments/detail/guangzhou-152-161121123/): 은녕로
+- [여행기 161155093](https://kr.trip.com/moments/detail/guangzhou-152-161155093/): 판탕우웨
+- [여행기 161327700](https://kr.trip.com/moments/detail/guangzhou-152-161327700/): 미니소 랜드 정가광장점, 미니소 랜드 북경로점, 톈허 체육센터
+- [여행기 161433490](https://kr.trip.com/moments/detail/guangzhou-152-161433490/): 사허펀 빌리지, 루후공원, 윈뤄 식물원, 명춘곡
+- [여행기 161460098](https://kr.trip.com/moments/detail/guangzhou-152-161460098/): 바오스푸
+- [여행기 161513031](https://kr.trip.com/moments/detail/guangzhou-152-161513031/): 백운 완다플라자
+
+### 여행기 링크를 짝짓지 못한 곳
+
+- OpenStreetMap의 이름과 위치: 마담투소 상하이, 첸탄 타이쿠리, 지우광 백화점, 영안백화점, 상하이서성, 둬윈서원 희극점, 서안미술관, 탱크 상하이, 스타미술관, 상하이 영화박물관, 금강낙원, 완샹청 상하이, 룽즈멍 중산공원점, 룽즈멍 훙커우점, 넥스트에이지 백화점, 과학기술관 지하시장, 동방신천지, 왕푸징 인타이 in88, 국무상성, 희차 전문점, 퍼센트 아라비카 왕푸징점, 루이싱커피 왕푸징점, 미야자키 만화거리, 리춘 보행가, 하이센스플라자, 이온몰 동부점, 마이카러 백화점, 해천 MALL, 량유서방, 은어항 시간박물관, 동만성성, 소주촌, 몰리차 톈허점, 1200북숍 톈허점
+- 지점이나 표기가 달라 자동으로 짝짓지 못했거나 이름만 확인: 시안 카페, 투얼예 인형 가게, 울렌스 현대미술센터, 우가 거리, 청식 플래그십 매장, 선룽이 해산물
