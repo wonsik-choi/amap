@@ -74,3 +74,14 @@ test('장소 사진은 있는 장소의 것이고, 파일과 찍은 사람과 �
   for (const f of files) assert.ok(fs.statSync(path.join(root,'photos',f)).size < 160_000,f);
   for (const f of ['index.html','sw.js','build-web.cjs','server.cjs']) assert.match(fs.readFileSync(path.join(root,f),'utf8'),/photos\.js/,f);
 });
+
+test('건물 안의 가게는 위치를 아는 건물에만 잇고, 같은 도시의 가게가 있다', () => {
+  const byId = new Map(w.PLACES.map(p => [p.id,p])), code = p => p.city || 'shanghai', linked = new Map();
+  for (const [id,word] of Object.entries(w.MALLS)) {
+    const mall = byId.get(id); assert.ok(mall && Number.isFinite(mall.lon) && Number.isFinite(mall.lat),id);
+    const inside = w.PLACES.filter(p => !Number.isFinite(p.lon) && code(p) === code(mall) && (p.address || '').includes(word));
+    assert.ok(inside.length,`${id} 가게 없음`);
+    for (const p of inside) { assert.ok(!linked.has(p.id),`${p.id} 두 건물`); linked.set(p.id,id); assert.ok(!/对面|旁|附近/.test(p.address),`${p.id}는 건물 밖`); }
+  }
+  assert.equal(linked.get('wh-kfc-wanda'),'wh-wanda'); assert.ok(!linked.has('wh-xianzhi') && !linked.has('dl-mengge')); // 이름에 건물이 있어도 밖에 있는 가게
+});

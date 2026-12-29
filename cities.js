@@ -1400,6 +1400,13 @@
   // 가는 법 화면에서만 고르는 역, 공항, 여객터미널.
   // 배로만 들어가는 섬의 동네와 배 타는 곳. 앱은 이 동네의 길찾기를 섬 안이 아니라 배 타는 곳으로 연다.
   window.FERRY = { '유공도': 'wh-liugongdao-ferry' };
+  // 지도 위치를 모르는 가게라도 주소에 건물 이름이 있으면 그 건물까지는 길을 찾을 수 있다. 건물의 장소 ID와 주소에 나오는 말을 적는다.
+  // 주소만 본다. 이름에 ‘완다점’이 있어도 건물 밖의 가게일 수 있다. ‘○○ 맞은편’도 안이 아니므로 말을 좁게 적는다.
+  window.MALLS = {
+    'wh-wanda':'威海万达广场', 'wh-wego':'新威路17号威高', 'yt-wanda':'芝罘万达广场', 'yt-kfq-wanda':'开发区万达广场', 'yt-joycity':'烟台大悦城',
+    'dl-parkland':'柏威年购物广场', 'dl-kaidan':'凯丹广场', 'dl-olympia66':'五四路66号恒隆广场', 'dl-intime':'银泰城', 'qd-mixc':'青岛万象城',
+    'gz-zhengjia':'正佳广场', 'gz-mlive':'美林M·LIVE天地', 'sh-metrocity':'美罗城', 'sh-disneytown':'迪士尼小镇', 'bj-apm':'北京apm', 'bj-wfcentral':'王府中环', 'bj-sanlitun':'三里屯太古里'
+  };
   const hub = (city, id, ko, cn, lon, lat, category, aliases = []) => ({ id: 'hub-' + id, city, ko, cn, lon, lat, category, aliases, hub: true });
   window.HUBS.push(
     hub('beijing', 'bj-pek-3', '베이징 서우두공항 3터미널', '北京首都国际机场T3航站楼', 116.6133, 40.0667, '공항', ['수도공항', '북경공항', '서우두']),
