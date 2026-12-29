@@ -26,6 +26,11 @@ test('지도 위치를 모르는 숙소도 저장하고 백업에서 읽는다. 
   const { guide } = open(), bed = { ko:'숙소', cn:'酒店', address:'', lon:null, lat:null, near:'' }, read = s => plain(guide.parseBackup(JSON.stringify({ format:'china.fieldnotes.backup.v4', owner, choices, again, stays:{ ...stays, items:{ weihai:s } } })).beds);
   assert.deepEqual(read(bed),{ weihai:bed }); assert.throws(() => read({ ...bed, lon:122 })); assert.throws(() => read({ ...bed, near:'wh-wego' }));
 });
+test('일정에 담은 곳은 가볼 곳에 들어가고, 이미 정한 곳은 그대로 둔다', () => {
+  const skip = { state:'skip', why:'멀어요', at:1 }, { guide, get } = open({ 'china.fieldnotes.choices.v1':JSON.stringify({ ...choices, items:{ yuyuan:skip } }) });
+  guide.wantAll(['bund','bund','yuyuan']); const saved = get('china.fieldnotes.choices.v1').items;
+  assert.equal(saved.bund.state,'want'); assert.deepEqual(saved.yuyuan,skip); assert.equal(Object.keys(saved).length,2);
+});
 test('일정도 백업할 것으로 센다. 빈 일정은 세지 않는다', () => {
   assert.equal(open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }).guide.backupState().pending,0);
   assert.equal(open({ [KEY]:JSON.stringify({ trips:[trip], active:0 }) }).guide.backupState().pending,1);

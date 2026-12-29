@@ -40,7 +40,7 @@
   }
 
   /* 장소 상세의 별점 칸. score는 장소 이름 아래 평균 자리다. */
-  function mount(host, { place, city, score, openSheet, closeSheet, notice }) {
+  function mount(host, { place, city, score, focus, changed, openSheet, closeSheet, notice }) {
     let stale = '', loaded = false;
     const my = () => kept.mine.find(r => r.place === place.id);
     function entry(r, own) {
@@ -48,30 +48,29 @@
       head.append(starsOf(r.stars),el('strong',fixed(r.stars)),el('span',own ? `${r.name} (나)` : r.name,'sub')); a.append(head);
       if (r.text) a.append(el('p',r.text));
       if (own && r.text && STATES[r.state]) a.append(el('p',STATES[r.state],'help'));
-      acts.append(own ? button('지우기',() => erase(r),'btn-text btn-danger') : button('신고',() => flag(r),'btn-text')); foot.append(el('span',monthText(r.month),'sub'),acts); a.append(foot); return a;
+      if (own) acts.append(button('고치기',compose,'btn-text')); acts.append(own ? button('지우기',() => erase(r),'btn-text btn-danger') : button('신고',() => flag(r),'btn-text')); foot.append(el('span',monthText(r.month),'sub'),acts); a.append(foot); return a;
     }
     function paint() {
       const mine = my(), sum = total(place.id), others = list(kept.cities[city]?.items).filter(r => r.place === place.id && r.id !== mine?.id), wasOpen = host.querySelector('details')?.open;
-      const head = el('div',null,'beside'); head.append(el('h2','별점과 한줄평')); if (sum) head.append(el('span',`${sum.count}명`)); host.replaceChildren(head);
+      const head = el('div',null,'beside'); head.append(el('h3','별점과 한줄평')); if (sum) head.append(el('span',`${sum.count}명`)); host.replaceChildren(head);
       if (stale) host.append(el('p',stale,'sub'));
       if (sum) { const big = el('p',null,'score-big'); big.append(el('strong',fixed(sum.stars)),starsOf(sum.stars)); host.append(big); }
       if (mine) host.append(entry(mine,true));
       host.append(...others.slice(0,3).map(r => entry(r)));
       if (others.length > 3) { const more = el('details'); more.open = Boolean(wasOpen); more.append(el('summary',`한줄평 ${others.length - 3}개 더 보기`),...others.slice(3).map(r => entry(r))); host.append(more); }
-      if (!sum && !mine && !stale) host.append(el('p',loaded || kept.cities[city] ? '아직 별점이 없어요. 다녀왔다면 첫 별점을 남겨 주세요.' : '별점을 불러오고 있어요.','none'));
-      const write = button(mine ? '내 별점 고치기' : '별점 남기기',compose,'btn-line'); write.setAttribute('aria-haspopup','dialog'); host.append(write);
+      host.hidden = !sum && !mine && !others.length; // 비었으면 상세의 한 줄이 대신 말한다.
       score.hidden = !sum; score.replaceChildren(); if (sum) score.append(starsOf(sum.stars),label(place.id));
+      changed();
     }
     async function refresh() {
       try { await pull(city); stale = ''; loaded = true; }
       catch (e) { stale = !e.offline ? e.message : kept.cities[city] ? '인터넷이 끊겨 마지막에 받은 별점을 보여 줘요.' : '별점은 인터넷에 연결되면 볼 수 있어요.'; }
       if (host.isConnected) paint();
     }
-    const back = () => host.querySelector(':scope > .btn-line')?.focus({ preventScroll:true });
     async function erase(r) {
       if (!confirm('내 별점과 한줄평을 지울까요? 되돌릴 수 없어요.')) return;
       try { await api('ratings?id=' + r.id,'DELETE',{ key:deviceKey() }); } catch (e) { if (e.status !== 404) return notice(e.offline ? e.message : '지우지 못했어요. 잠시 뒤 다시 해 주세요.'); }
-      keep({ mine:kept.mine.filter(x => x.id !== r.id) }); await refresh(); back(); notice('내 별점을 지웠어요.');
+      keep({ mine:kept.mine.filter(x => x.id !== r.id) }); await refresh(); focus(); notice('내 별점을 지웠어요.');
     }
     function flag(r) {
       const body = openSheet('한줄평 신고'), status = el('p',null,'status'), acts = el('div',null,'choices-list gap'); status.setAttribute('role','status');
@@ -104,13 +103,14 @@
         form.inert = true; send.textContent = '보내는 중';
         try {
           await api('ratings','POST',{ ...r, key:deviceKey() }); keep({ draft:null, name:r.name });
-          closeSheet(); await refresh(); back(); notice(r.text && my()?.state === 'pending' ? '별점을 남겼어요. 한줄평은 확인한 뒤 보여요.' : '별점을 남겼어요.');
+          closeSheet(); await refresh(); focus(); notice(r.text && my()?.state === 'pending' ? '별점을 남겼어요. 한줄평은 확인한 뒤 보여요.' : '별점을 남겼어요.');
         } catch (err) { status.classList.add('is-error'); status.textContent = err.message + (err.offline ? ' 쓴 글은 그대로 두었어요.' : ''); status.scrollIntoView({ block:'nearest' }); }
         finally { form.inert = false; send.textContent = mine ? '고친 내용 보내기' : '보내기'; }
       };
       body.append(form);
     }
     paint(); refresh();
+    return { compose, mine:() => Boolean(my()), shown:() => !host.hidden, stale:() => stale, loading:() => !loaded && !kept.cities[city] };
   }
   window.Ratings = { usable, mount, load, label };
 })();

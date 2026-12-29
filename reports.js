@@ -39,7 +39,7 @@
   }
 
   /* 장소 상세의 고답이 제보 칸. warn은 장소 이름 아래 문 닫음 알림 자리다. */
-  function mount(host, { place, city, warn, openSheet, closeSheet, notice, copy }) {
+  function mount(host, { place, city, warn, focus, changed, openSheet, closeSheet, notice, copy }) {
     let stale = '', loaded = false;
     const live = () => host.isConnected;
     function entry(r, own) {
@@ -53,28 +53,27 @@
     function paint() {
       const mine = new Map(kept.mine.filter(r => r.place === place.id).map(r => [r.id,r])), open = list(kept.cities[city]?.items).filter(r => r.place === place.id);
       const rows = [...[...mine.values()].filter(r => !open.some(o => o.id === r.id)),...open], wasOpen = host.querySelector('details')?.open;
-      const head = el('div',null,'beside'); head.append(el('h2','고답이 제보')); if (open.length) head.append(el('span',`${open.length}개`));
+      const head = el('div',null,'beside'); head.append(el('h3','고답이 제보')); if (open.length) head.append(el('span',`${open.length}개`));
       host.replaceChildren(head);
       if (stale) host.append(el('p',stale,'sub'));
       const shown = rows.map(r => entry(r,mine.get(r.id)));
-      if (shown.length) host.append(...shown.slice(0,3)); else if (loaded || kept.cities[city]) host.append(el('p','아직 제보가 없어요. 다녀왔다면 한 줄 남겨 주세요.','none')); else if (!stale) host.append(el('p','제보를 불러오고 있어요.','none'));
+      host.append(...shown.slice(0,3)); host.hidden = !shown.length && !broken; // 비었으면 상세의 한 줄이 대신 말한다.
       if (shown.length > 3) { const more = el('details'); more.open = Boolean(wasOpen); more.append(el('summary',`제보 ${shown.length - 3}개 더 보기`),...shown.slice(3)); host.append(more); }
-      const write = button('한 줄 제보하기',compose,'btn-line'); write.setAttribute('aria-haspopup','dialog'); host.append(write);
       const shut = open.filter(r => r.kind === 'closed').map(r => r.month).sort().at(-1);
       warn.hidden = !shut; warn.textContent = shut ? `문을 닫았다는 제보가 있어요(${monthText(shut)} 확인). 가기 전에 확인하세요.` : '';
+      changed();
     }
     async function refresh() {
       try { await pull(city); stale = ''; loaded = true; }
       catch (e) { const at = kept.cities[city]?.at, d = at && new Date(at); stale = d ? `${d.getMonth() + 1}월 ${d.getDate()}일에 받은 제보예요.${e.offline ? ' 연결되면 새로 받아요.' : ''}` : e.offline ? '제보는 인터넷에 연결되면 볼 수 있어요.' : e.message; }
       if (live()) paint();
     }
-    const back = () => host.querySelector(':scope > .btn-line')?.focus({ preventScroll:true });
     async function erase(r) {
       if (!confirm('이 제보를 지울까요? 되돌릴 수 없어요.')) return;
       try { await api('reports?id=' + r.id,'DELETE',{ key:kept.key }); } catch (e) { if (e.status !== 404) return notice(e.message); }
       const drop = v => list(v).filter(x => x.id !== r.id), c = kept.cities[city];
       keep({ mine:drop(kept.mine), cities:c ? { ...kept.cities, [city]:{ ...c, items:drop(c.items) } } : kept.cities });
-      paint(); back(); notice('제보를 지웠어요.');
+      paint(); focus(); notice('제보를 지웠어요.');
     }
     function flag(r) {
       const body = openSheet('제보 신고'), status = el('p',null,'status'), acts = el('div',null,'choices-list'); status.setAttribute('role','status');
@@ -112,7 +111,7 @@
         try {
           const r = { place:place.id, kind, text:value, month:month.value }, got = await api('reports','POST',{ ...r, key:deviceKey() });
           keep({ draft:null, mine:[{ ...r, id:got.id, state:got.state },...kept.mine.filter(x => x.id !== got.id)] });
-          closeSheet(); paint(); back(); notice('보냈어요. 확인한 뒤 모두에게 보여요.');
+          closeSheet(); paint(); focus(); notice('보냈어요. 확인한 뒤 모두에게 보여요.');
         } catch (err) { store(); status.classList.add('is-error'); status.textContent = err.message + (err.offline ? ' 쓴 글은 그대로 두었어요.' : ''); status.scrollIntoView({ block:'nearest' }); }
         finally { form.inert = false; send.textContent = '보내기'; }
       };
@@ -120,6 +119,7 @@
     }
     if (broken) stale = '이 기기의 제보 자료를 읽지 못해 새 제보를 보낼 수 없어요.';
     paint(); refresh();
+    return { compose, shown:() => !host.hidden, stale:() => stale, loading:() => !loaded && !kept.cities[city] };
   }
 
   /* 운영자 화면. 비밀번호는 저장하지 않고, 서버가 준 쿠키로 12시간 열어 둔다. */

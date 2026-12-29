@@ -368,6 +368,16 @@ form > details { margin-top: var(--s-16); }
 .way-info { min-height: 96px; margin-block: var(--s-16) var(--s-24); }
 .way-info strong { font: var(--type-h2); }
 .paths-note { margin-top: var(--s-8); }
+.go-row { width: 100%; min-height: 52px; color: var(--text); text-decoration: none; }
+.go-row > .names { align-self: center; }
+.part > .items > .item:last-child { border-bottom: 0; }
+.lead:not(:empty) { margin-top: var(--s-12); }
+.about > h2 { margin-top: var(--s-24); }
+.about > .btn-line { margin-top: var(--s-12); }
+.went-part { margin-top: var(--s-16); }
+.went-part + .btn-wide, .none + .btn-wide, .bed { margin-top: var(--s-12); }
+#detail .choices .icon { flex: none; width: 20px; height: 20px; }
+#detail .choices .btn-line { gap: var(--s-6); }
 
 /* 숙소 */
 .stay { margin-top: var(--s-12); border-block: 1px solid var(--line); }

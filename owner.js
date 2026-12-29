@@ -112,6 +112,12 @@
     if (state) items[id] = { state, why: why.trim(), at: Date.now() }; else delete items[id];
     writeChoices(items);
   }
+  // 일정에 담은 곳. 이미 정한 곳(가볼 곳, 안 갈 곳)은 그대로 둔다.
+  function wantAll(ids) {
+    const items = { ...choices() }, fresh = [...new Set(ids)].filter(id => !Object.hasOwn(items,id)); if (!fresh.length) return;
+    for (const id of fresh) items[id] = { state:'want', why:'', at:Date.now() };
+    writeChoices(items);
+  }
   // 또 갈까요? 방문 기록마다 하나씩 답한다.
   function validateAgain(doc) {
     shape(doc, ['format','items']);
@@ -429,6 +435,6 @@
   window.OwnerGuide = Object.freeze({
     places: () => parse(read()).places,
     visits: () => parse(read()).entries,
-    again, choices, choose, stays, setStay, backupState, hasDraft, parseBackup, newTrips, addTrips, mount
+    again, choices, wantAll, choose, stays, setStay, backupState, hasDraft, parseBackup, newTrips, addTrips, mount
   });
 })();
