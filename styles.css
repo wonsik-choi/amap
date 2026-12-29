@@ -603,3 +603,28 @@ details[open] > summary::before { rotate: 45deg; }
 .place-photo .is-tall { aspect-ratio: 4 / 5; max-height: 440px; object-position: 50% 30%; }
 .place-photo figcaption { margin-top: var(--s-4); font: var(--type-sub); color: var(--text-sub); overflow-wrap: anywhere; }
 .place-photo a { color: inherit; }
+
+/* 물어보기 (asks.js) */
+.ask:focus { outline: none; }
+.ask > .answer { margin-top: var(--s-10); padding-left: var(--s-12); border-left: 3px solid var(--accent); }
+.ask details .answer { margin-top: var(--s-10); padding-left: var(--s-12); border-left: 3px solid var(--accent); }
+.ask p { overflow-wrap: anywhere; }
+.answer p { margin-top: 0; }
+.ask .same { font-variant-numeric: tabular-nums; color: var(--text-sub); }
+.ask .same[aria-pressed='true'] { color: var(--accent); font-weight: 700; }
+.ask .btn-quiet { color: var(--text-sub); font-weight: 400; }
+.ask-chips { margin-bottom: var(--s-16); }
+.ask-near:not(:empty) { margin-bottom: var(--s-16); padding: var(--s-12); border-radius: var(--r-field); background: var(--bg-box); }
+.ask-same { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-12); width: 100%; min-height: 44px; padding: var(--s-10) 0 0; border: 0; background: none; font: inherit; color: var(--accent); text-align: left; cursor: pointer; }
+.ask-same .sub { flex: none; }
+.ask-title { margin-bottom: var(--s-12); font-weight: 700; overflow-wrap: anywhere; }
+.ask-tip { margin-bottom: var(--s-12); padding: var(--s-16); border-radius: var(--r-field); background: var(--accent-soft); }
+.ask-tip strong { display: block; margin-top: var(--s-4); overflow-wrap: anywhere; }
+.ask-tip .choices { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); margin-top: var(--s-12); }
+.ask-tip .choices > button { padding-inline: var(--s-6); }
+.ask-tip > .btn-text { padding-inline: 0; }
+#ask-news:not([hidden]) { display: grid; gap: var(--s-8); margin-bottom: var(--s-8); }
+.ask-new { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); width: 100%; min-height: 60px; padding: var(--s-10) var(--s-12); border: 0; border-radius: var(--r-field); background: var(--accent-soft); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ask-new > span:first-child { min-width: 0; }
+.ask-new strong, .ask-new .sub { display: block; overflow-wrap: anywhere; }
+.ask-count { flex: none; color: var(--accent-strong); font-weight: 700; }

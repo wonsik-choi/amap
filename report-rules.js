@@ -1,5 +1,5 @@
 'use strict';
-// 한 줄 제보의 규칙. 화면(브라우저)과 서버(Node)가 같은 파일을 쓴다.
+// 한 줄 제보, 별점, 물어보기의 규칙. 화면(브라우저)과 서버(Node)가 같은 파일을 쓴다.
 (() => {
   const LIMIT = 80;
   // name: 고르는 이름, title: 보이는 이름, ask: 쓰는 칸의 이름, hint: 보기 글
@@ -35,6 +35,28 @@
     if (size(name) > NAME) return ['name',`별명은 ${NAME}자까지 쓸 수 있어요.`];
     return problem('tip',name) ? ['name',problem('tip',name)] : null;
   }
-  const rules = { LIMIT, NAME, KINDS, REASONS, tidy, size, problem, ratingProblem };
+  // 물어보기. 질문과 답은 확인을 기다리지 않고 바로 보이므로 욕설도 거른다. 신고와 운영자 화면이 그다음이다.
+  const ASK = 60, RUDE = /씨발|씨팔|시발(?![점역차])|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|개새끼|개색기|지랄|좆|존나|미친 ?(?:놈|년)|섹스|창녀/;
+  function askProblem(text, answer) {
+    if (!text) return answer ? '답을 적어 주세요.' : '궁금한 것을 적어 주세요.';
+    if (!answer && size(text) > ASK) return `${ASK}자까지 쓸 수 있어요.`;
+    return problem('tip',text) || (RUDE.test(text.normalize('NFKC').replace(/\s+/g,'')) ? '거친 말이 있어요. 바꿔서 보내 주세요.' : '');
+  }
+  // 누르기만 해도 되는 질문이면 [그렇다, 아니다]의 답을 준다. ‘얼마나’, ‘어디’처럼 말로 답해야 하면 null.
+  function quickAnswers(text) {
+    if (/얼마|언제|어디|어느|어떤|어때|어떻|무엇|무슨|뭐|뭘|몇|왜|누구|추천/.test(text)) return null;
+    if (/만 ?(?:돼|되|받|있)/.test(text)) return ['네, 맞아요','아니요'];
+    if (/있(?:어요|나요|을까요|습니까|어)\s*\??$/.test(text)) return ['있어요','없어요'];
+    if (/(?:돼요|되나요|될까요|돼|됩니까)\s*\??$/.test(text)) return ['돼요','안 돼요'];
+    return /(?:요|까|나|죠)\s*\?+$/.test(text) ? ['네, 맞아요','아니요'] : null;
+  }
+  // 같은 것을 묻는 질문을 찾는다. 같은 이야깃거리이거나 두 글자씩 겹치는 곳이 많으면 비슷하다고 본다.
+  const TOPICS = [/기다|웨이팅|대기|줄 ?서/,/카드|알리페이|위챗|결제|계산|현금/,/혼자|1인|혼밥/,/매워|매운|맵/,/아이|아기|유아|유모차/,/예약/,/메뉴판|한국어|영어/,/화장실/,/몇 ?시|영업|문 ?(?:열|닫)|언제까지/,/주차/,/포장/,/짐|캐리어/,/입장료|가격|얼마예요|비싸/];
+  const pairs = s => { const v = s.replace(/[^\p{L}\p{N}]/gu,''); return new Set(Array.from({ length:Math.max(0,v.length - 1) },(_,i) => v.slice(i,i + 2))); };
+  function alike(text, others) {
+    const mine = pairs(text), about = TOPICS.filter(t => t.test(text)); if (mine.size < 2) return [];
+    return others.map(q => { const theirs = pairs(q.text), both = [...mine].filter(x => theirs.has(x)).length; return { q, near:both / (mine.size + theirs.size - both || 1) + (about.some(t => t.test(q.text)) ? 1 : 0) }; }).filter(r => r.near >= .35).sort((a,b) => b.near - a.near).map(r => r.q);
+  }
+  const rules = { LIMIT, NAME, ASK, KINDS, REASONS, tidy, size, problem, ratingProblem, askProblem, quickAnswers, alike };
   if (typeof module === 'object') module.exports = rules; else window.ReportRules = rules;
 })();

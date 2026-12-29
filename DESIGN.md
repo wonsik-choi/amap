@@ -301,6 +301,12 @@
 - `.warn-line`: 문 닫음과 신고 알림. `--type-sub` 600, `--danger`. 바탕색은 넣지 않는다.
 - 쓰는 칸 `.one-line`은 높이 80px, 오른쪽 아래에 글자 수 `.count`. 80자를 넘으면 `--danger`.
 
+### 8.2-2 물어보기
+
+- 질문 한 건은 `.entry.ask`: 질문(14px 600), 답, 아래줄 `.entry-foot`. 답 `.answer`는 왼쪽 3px `--accent` 선과 12px 안쪽 여백으로 질문과 나눈다. `신고`는 눈에 띄지 않게 `--text-sub`.
+- `나도 궁금했어요`는 누르면 `--accent` 700.
+- 부탁 상자 `.ask-tip`과 답 알림 `.ask-new`는 `--accent-soft` 바탕, `--r-field`. 비슷한 질문 `.ask-near`는 `--bg-box`.
+
 ### 8.3 초점, 알림, 진행
 
 - **초점:** 모든 조작 요소에 `outline: 3px solid var(--text); outline-offset: 2px`. 어두운 카드에서도 바깥쪽 흰 바탕 위에 그려진다. 가로 레일은 윤곽이 잘리지 않도록 위아래 6px 여백을 둔다.

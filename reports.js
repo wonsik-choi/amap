@@ -1,7 +1,7 @@
 'use strict';
 // 한 줄 제보 화면. 제보 읽기, 쓰기(창), 운영자 확인(#/desk). 이 PC에서는 server.cjs, 온라인에서는 api/index.mjs가 답한다.
 (() => {
-  const { KINDS, REASONS, LIMIT, tidy, size, problem } = window.ReportRules, KEY = 'china.fieldnotes.reports.v1';
+  const { KINDS, REASONS, LIMIT, tidy, size, problem, askProblem } = window.ReportRules, KEY = 'china.fieldnotes.reports.v1';
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button',text,cls); b.type = 'button'; b.onclick = fn; return b; };
   const usable = /^https?:$/.test(location.protocol);
@@ -150,11 +150,26 @@
       a.append(pair,button('이 기기 막기',() => { if (confirm('이 글을 거절하고, 이 기기에서 새 제보와 별점을 받지 않을까요? 기다리는 다른 제보와 한줄평도 거절하고, 이 기기의 별점은 평균에서 빼요.')) act({ ...of, id:r.id, act:'block' },'이 기기를 막았어요.'); },'btn-text btn-danger'));
       return a;
     }
+    // 물어보기의 질문과 답. 답 없는 질문에는 운영자가 바로 답할 수 있다.
+    function askCard(r) {
+      const a = el('article',null,'entry'), place = find(r.place), pair = el('div',null,'choices'), sent = new Date(r.created), send = (act2,done,more) => act({ of:'ask', id:r.id, act:act2, ...more },done);
+      a.append(button(place ? `${cityName(place)}, ${place.ko}` : '없어진 장소',() => place && goPlace(place),'btn-text'),el('strong',r.up ? `답: ${r.text}` : `질문: ${r.text}`));
+      if (r.up) a.append(el('p',r.question ? `질문: ${r.question}` : '질문이 지워졌어요.','sub'));
+      a.append(el('p',`${r.desk ? '운영자의 답, ' : ''}${sent.getMonth() + 1}월 ${sent.getDate()}일에 보냄${r.up ? '' : `, 답 ${r.answers}개`}`,'sub'));
+      if (r.flags.length) a.append(el('p',`신고 ${r.flags.length}번: ${[...new Set(r.flags)].map(f => REASONS[f] || f).join(', ')}${r.state === 'hidden' ? '. 지금은 숨겼어요.' : ''}`,'warn-line'));
+      if (!r.up && r.state === 'public') {
+        const more = el('details'), form = el('form'), wrap = el('label','답','field'), text = el('textarea',null,'one-line'), bad = el('span',null,'error'), ok = el('button','답 보내기','btn-fill btn-big btn-wide'); ok.type = 'submit'; text.rows = 2; bad.setAttribute('role','alert'); wrap.append(text,bad); form.append(wrap,ok);
+        form.onsubmit = e => { e.preventDefault(); const line = tidy(text.value), wrong = askProblem(line,true); bad.textContent = wrong; if (wrong) text.focus(); else send('answer','답을 보냈어요.',{ text:line }); }; more.append(el('summary','답하기'),form); a.append(more);
+      }
+      pair.append(button('내리기',() => send('reject','내렸어요. 30일 뒤에 지워요.'),'btn-line btn-big')); if (r.state !== 'public' || r.flags.length) pair.append(button('문제없어요',() => send('publish','모두에게 보여요.'),'btn-fill btn-big')); a.append(pair);
+      if (!r.desk) a.append(button('이 기기 막기',() => { if (confirm('이 기기가 쓴 질문과 답을 모두 내리고, 새 글을 받지 않을까요? 기다리는 제보와 한줄평도 거절하고, 별점은 평균에서 빼요.')) send('block','이 기기를 막았어요.'); },'btn-text btn-danger'));
+      return a;
+    }
     function paint() {
-      const groups = { pending:data.items.filter(r => r.state === 'pending'), flagged:data.items.filter(r => r.state === 'hidden' || (r.state === 'public' && r.flags.length)), public:data.items.filter(r => r.state === 'public').reverse() };
+      const groups = { asks:data.items.filter(r => r.of === 'ask' && !r.up && r.state === 'public' && !r.answers), pending:data.items.filter(r => r.state === 'pending'), flagged:data.items.filter(r => r.state === 'hidden' || (r.state === 'public' && r.flags.length)), public:data.items.filter(r => r.state === 'public').reverse() };
       const tabs = el('div',null,'pills gap'), rows = el('div'); tabs.setAttribute('role','group'); tabs.setAttribute('aria-label','글 나누기');
-      for (const [k,name] of [['pending','기다리는 글'],['flagged','신고된 글'],['public','공개 중']]) { const b = button(name,() => { tab = k; paint(); host.querySelector('.pills [aria-pressed="true"]').focus({ preventScroll:true }); }); b.append(' ',el('span',groups[k].length)); b.setAttribute('aria-pressed',String(tab === k)); tabs.append(b); }
-      if (groups[tab].length) rows.append(...groups[tab].map(card)); else rows.append(el('p',{ pending:'기다리는 글이 없어요.', flagged:'신고된 글이 없어요.', public:'공개한 글이 없어요.' }[tab],'none'));
+      for (const [k,name] of [['pending','기다리는 글'],['asks','답 없는 질문'],['flagged','신고된 글'],['public','공개 중']]) { const b = button(name,() => { tab = k; paint(); host.querySelector('.pills [aria-pressed="true"]').focus({ preventScroll:true }); }); b.append(' ',el('span',groups[k].length)); b.setAttribute('aria-pressed',String(tab === k)); tabs.append(b); }
+      if (groups[tab].length) rows.append(...groups[tab].map(r => r.of === 'ask' ? askCard(r) : card(r))); else rows.append(el('p',{ pending:'기다리는 글이 없어요.', asks:'답을 기다리는 질문이 없어요.', flagged:'신고된 글이 없어요.', public:'공개한 글이 없어요.' }[tab],'none'));
       const foot = el('div',null,'part actions');
       if (data.blocked) foot.append(button(`막은 기기 ${data.blocked}대 모두 풀기`,() => { if (confirm('막은 기기를 모두 풀까요?')) act({ act:'unblock' },'모두 풀었어요.'); },'btn-text undo'));
       foot.append(button('운영자 화면 잠그기',async () => { try { await api('desk/logout','POST',{}); } catch (e) { return notice(e.message); } login(); },'btn-text undo'));

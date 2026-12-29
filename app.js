@@ -172,6 +172,17 @@
     const box = $('first-open'); box.hidden = !(show && !stayOf(city) && Hello.fresh('first')); box.replaceChildren(); if (box.hidden) return;
     box.append(button('공항에서 숙소까지, 첫날 준비하기',() => go('/first'),'btn-text'),iconButton('첫날 준비 알림 닫기','M6 6l12 12M18 6 6 18',() => { Hello.see('first'); box.hidden = true; $('main').focus({ preventScroll:true }); }));
   }
+  // 물어본 것에 답이 오면 찾기 맨 위에 알린다. 누르면 그 질문으로 간다.
+  let askedFor = '';
+  function renderAskNews(show) {
+    const box = $('ask-news'), news = show && window.Asks?.usable ? window.Asks.news().filter(n => find(n.place)) : [], held = box.contains(document.activeElement); box.hidden = !news.length; box.replaceChildren();
+    for (const n of news.slice(0,2)) {
+      const b = button('',() => { askedFor = n.id; openDetail(find(n.place)); },'ask-new'), text = el('span'); text.append(el('strong','물어본 것에 답이 왔어요'),el('span',`${find(n.place).ko}, ${n.text}`,'sub'));
+      b.append(text,el('span',`답 ${n.count}개`,'ask-count')); box.append(b);
+    }
+    if (news.length > 2) box.append(el('p',`답이 온 질문이 ${news.length - 2}개 더 있어요. 위의 질문을 열면 이어서 보여요.`,'sub'));
+    if (held) (box.querySelector('button') || $('main')).focus({ preventScroll:true });
+  }
   // 예시는 무엇을 적을지 고민하는 때, 검색창을 눌렀을 때 나온다. 예시를 누르는 동안 사라지지 않게 초점이 떠나도 둔다.
   let asking = false;
   function renderExamples(show) {
@@ -280,6 +291,7 @@
       if (first && Hello.fresh('start')) landed = a;
       if (!first) { Hello.see('examples'); $('examples').hidden = true; }
       if (openPlace?.id !== a) renderDetail(place); else openPlace.paint(); // 그사이 기준이 바뀌었을 수 있다.
+      if (askedFor) { const q = askedFor; askedFor = ''; openPlace.asks?.open(q); }
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
@@ -366,10 +378,10 @@
     b.innerHTML = svg('<path d="M6 3.5h12V21l-6-4.5L6 21z"/>'); b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${p.ko} 가볼 곳`); b.dataset.keep = p.id; return b;
   }
   const where = p => [`${cityName(p)} ${p.hotel && !p.area.endsWith('근처') ? '' : p.area || ''}`.trim(),p.category].filter(Boolean).join(', ');
-  const scoreOf = p => window.Ratings?.usable ? window.Ratings.label(p.id) : '';
+  const scoreOf = p => window.Ratings?.usable ? window.Ratings.label(p.id) : '', saidOf = p => [scoreOf(p),window.Asks?.usable && window.Asks.label(p.id)].filter(Boolean).join(', ');
   function item(p,{ line, note, end }) {
     const li = el('li',null,'item'), row = button('',() => openDetail(p),'place'), text = el('span',null,'names');
-    row.dataset.id = p.id; text.append(el('strong',p.ko)); if (line) text.append(rich('span',line,'sub line')); if (note) text.append(el('span',note,'note-line')); const stars = scoreOf(p); if (stars) text.append(el('span',stars,'sub'));
+    row.dataset.id = p.id; text.append(el('strong',p.ko)); if (line) text.append(rich('span',line,'sub line')); if (note) text.append(el('span',note,'note-line')); const stars = saidOf(p); if (stars) text.append(el('span',stars,'sub'));
     row.append(catIcon(p),text); li.append(row); if (end) li.append(end); return li;
   }
   function renderFilters(scope,beds,ports) {
@@ -415,7 +427,7 @@
     const areas = byArea(rows), around = !q && !showCourses && byDistance ? originOf() : null, split = !q && !showCourses && !around && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
     $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
-    renderExamples(!q && !showCourses); renderFirstOpen(!q && !showCourses);
+    renderExamples(!q && !showCourses); renderAskNews(!q && !showCourses); renderFirstOpen(!q && !showCourses);
     renderOrder(around);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
@@ -626,7 +638,7 @@
   }
   function renderDetail(place) {
     let p = place;
-    const top = el('div',null,'detail-top'), info = el('div'), lead = el('div',null,'lead'), pick = el('div'), about = el('div',null,'about'), paths = el('section',null,'part'), went = el('section',null,'part'), lone = el('p',null,'none'), ratings = el('div',null,'went-part'), reports = el('div',null,'went-part'), records = el('div',null,'went-part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
+    const top = el('div',null,'detail-top'), info = el('div'), lead = el('div',null,'lead'), pick = el('div'), about = el('div',null,'about'), paths = el('section',null,'part'), asks = el('section',null,'part asks'), went = el('section',null,'part'), lone = el('p',null,'none'), ratings = el('div',null,'went-part'), reports = el('div',null,'went-part'), records = el('div',null,'went-part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
     const back = button('',closeDetail,'btn-text back'); back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}<span class="when-narrow">뒤로</span><span class="when-wide">닫기</span>`;
     const more = button('더 보기',openMore,'btn-text'), been = button('',openWent,'btn-line btn-big btn-wide'), said = {}; more.setAttribute('aria-haspopup','dialog'); been.setAttribute('aria-haspopup','dialog'); top.append(back,more);
     const act = (key,text,path,fn) => { const b = button('',fn,'btn-line'); b.innerHTML = svg(path); b.append(text); b.dataset.pick = key; return b; };
@@ -640,9 +652,9 @@
     // 다녀온 뒤 쓰는 것은 여기서 고른다. 누가 보는지를 함께 적는다.
     function openWent() {
       if (!said.rate && !said.report) return writeVisit(p);
-      const body = sheet('다녀왔어요'), ul = el('ul',null,'items'), draft = window.OwnerGuide.hasDraft(p.id);
+      const body = sheet('다녀왔어요'), asked = said.asks?.request(), ul = el('ul',null,'items'), draft = window.OwnerGuide.hasDraft(p.id);
       for (const [text,sub,fn] of [said.rate && [said.rate.mine() ? '내 별점 고치기' : '별점 남기기','별점과 한줄평이 모두에게 보여요',said.rate.compose],said.report && ['한 줄 제보하기','문 닫음, 바뀐 이름처럼 알려 줄 것을 적어요',said.report.compose],[draft ? '쓰던 기록 이어 쓰기' : '내 기록 쓰기','사진, 먹은 것, 느낀 점. 나만 봐요',() => { $('sheet').close(); writeVisit(p); }]].filter(Boolean)) ul.append(goRow(button('',fn),text,sub));
-      body.append(ul);
+      body.append(...(asked ? [asked] : []),ul);
     }
     function paintLone() {
       const parts = [said.rate,said.report].filter(Boolean); if (!parts.length) { lone.hidden = true; return; }
@@ -714,7 +726,7 @@
     if (landed === place.id) { const intro = el('p',null,'landed'); intro.append(el('span','중국여행 장소를 한국어로 찾는 앱, 고답이'),button('다른 곳도 보기',() => go('/find'),'btn-text')); content.append(intro); }
     const rate = !isMine(p) && window.Ratings?.usable, focus = () => been.focus({ preventScroll:true });
     went.append(el('h2',rate || report ? '다녀온 사람들' : '내 기록'),lone,...(rate ? [ratings] : []),...(report ? [reports] : []),records,been); ratings.hidden = reports.hidden = records.hidden = true;
-    content.append(info,...photoOf(p),lead,pick,about,paths,went,...(reviews ? [others] : []));
+    content.append(info,...photoOf(p),lead,pick,about,paths,...(!isMine(p) && window.Asks?.usable ? [asks] : []),went,...(reviews ? [others] : []));
     $('detail').tabIndex = -1; $('detail').replaceChildren(top,content,dock); $('detail').scrollTop = 0;
     warn.hidden = score.hidden = true;
     if (rate) said.rate = window.Ratings.mount(ratings,{ place:p, city:cityOf(p), score, focus, changed:() => paintLone(), openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
@@ -724,7 +736,8 @@
       if (reviews) try { window.Reviews.mount(host,p.id,id => visits.some(v => v.id === id)); } catch { host.replaceChildren(el('p','여행자 후기를 읽을 수 없어요.','status is-error')); }
       window.Membership?.offers(content,p.id);
     }
-    openPlace = { id:p.id, paint }; paint();
+    if (asks.isConnected) said.asks = window.Asks.mount(asks,{ place:p, city:cityOf(p), openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
+    openPlace = { id:p.id, paint, asks:said.asks }; paint();
   }
   function renderShow(p, dish) {
     const top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
@@ -1226,7 +1239,7 @@
     if (here.name === 'way') renderWay();
   }
   window.addEventListener('owner-guide-change',refreshAll);
-  window.addEventListener('ratings-change',() => { if (base === 'find') renderFind(); if (base === 'near') paintNear(); });
+  for (const name of ['ratings-change','asks-change']) window.addEventListener(name,() => { if (base === 'find') renderFind(); if (base === 'near') paintNear(); });
 
   /* 일정. 평소에는 읽기만 하고, 순서와 빼기는 편집을 눌렀을 때만 나온다. */
   function distance(a,b) { const r = Math.PI/180, h = Math.sin((b.lat-a.lat)*r/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2; return 12742*Math.asin(Math.sqrt(Math.min(1,h))); }
@@ -1624,7 +1637,7 @@
     if (remember) try { const seen = recentCities(); localStorage.setItem(cityKey,city); localStorage.setItem(recentKey,JSON.stringify([city,...seen.filter(c => c !== city)].slice(0,3))); } catch { notice('이 기기에 도시 선택을 저장할 수 없어요.'); }
     showCity();
     $('query').value = ''; filter = '전체'; area = ''; editing = false; way = null;
-    renderFind(); renderTrip(); if (base === 'near') paintNear(); window.Ratings?.load(city);
+    renderFind(); renderTrip(); if (base === 'near') paintNear(); window.Ratings?.load(city); window.Asks?.load(city);
     $('save-warning').textContent = tripsOf(city).canSave ? '' : '저장된 일정을 읽지 못했어요. 원본은 덮어쓰지 않으며, 지금 바꾼 내용은 저장되지 않아요.';
   }
   $('city-open').onclick = $('city-ask').onclick = pickCity;

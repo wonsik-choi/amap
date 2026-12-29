@@ -27,6 +27,7 @@
   <script defer src="report-rules.js"></script>
   <script defer src="reports.js"></script>
   <script defer src="ratings.js"></script>
+  <script defer src="asks.js"></script>
   <script defer src="membership.js"></script>
   <script defer src="owner.js"></script>
   <script defer src="terrain.js"></script>
@@ -62,6 +63,7 @@
     <section id="find" aria-labelledby="find-title">
       <h1 id="find-title"></h1>
       <p id="live" class="visually-hidden" aria-live="polite"></p>
+      <div id="ask-news" hidden></div>
       <div id="first-open" class="first-open" hidden></div>
       <div id="examples" class="examples" role="group" aria-labelledby="examples-title" hidden></div>
       <div class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
@@ -93,7 +95,7 @@
       <h1>설정</h1>
       <section class="part"><h2>백업</h2><p class="sub">수첩은 이 기기에만 있어요. 기기를 바꾸거나 브라우저 자료를 지우기 전에 내려받으세요.</p><div id="backup-mount"></div></section>
       <section class="part"><h2>장소 자료</h2><p class="sub">호텔 목록과 지도 위치에는 OpenStreetMap 자료를 썼어요. © OpenStreetMap contributors, ODbL</p><p class="sub after">장소 사진은 위키미디어 공용에 올라온 것을 크기만 줄여 썼어요. 찍은 사람과 이용 조건은 사진 아래에 적었어요.</p></section>
-      <section class="part"><h2>별점과 제보</h2><p class="sub">남긴 별점, 한줄평, 별명, 제보는 모두가 보도록 온라인에 저장해요. 일정과 방문 기록은 보내지 않아요. 내 위치는 ‘내 위치로 찾기’를 누를 때만 읽고, 저장하거나 보내지 않아요. 여러 번 보내는 것을 막으려고 인터넷 주소(IP)를 알아볼 수 없게 바꿔 하루 동안만 써요. 내가 남긴 것은 그 장소 화면에서 지울 수 있어요.</p></section>
+      <section class="part"><h2>별점, 제보, 물어보기</h2><p class="sub">남긴 별점, 한줄평, 별명, 제보, 질문과 답은 모두가 보도록 온라인에 저장해요. 일정과 방문 기록은 보내지 않아요. 내 위치는 ‘내 위치로 찾기’를 누를 때만 읽고, 저장하거나 보내지 않아요. 여러 번 보내는 것을 막으려고 인터넷 주소(IP)를 알아볼 수 없게 바꿔 하루 동안만 써요. 내가 남긴 것은 그 장소 화면에서 지울 수 있어요.</p></section>
       <section class="part"><h2>계정</h2><p class="sub">로그인하면 일정 사본을 계정에 저장할 수 있어요. 직접 등록한 장소, 방문 기록, 사진은 보내지 않아요.</p><button id="account-open" class="btn-line gap" type="button" aria-haspopup="dialog">로그인 · 계정 관리</button></section>
     </section>
     <section id="desk" class="narrow" aria-label="제보 확인" hidden></section>

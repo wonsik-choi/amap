@@ -1,11 +1,11 @@
 'use strict';
-// 한 줄 제보와 별점·한줄평 서버. 이 PC의 server.cjs는 SQLite에, 온라인의 api/index.mjs는 Postgres에 저장한다. SQL은 둘 다 되는 문장만 쓴다.
+// 한 줄 제보, 별점·한줄평, 물어보기 서버. 이 PC의 server.cjs는 SQLite에, 온라인의 api/index.mjs는 Postgres에 저장한다. SQL은 둘 다 되는 문장만 쓴다.
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const body = require('./body.cjs');
-const { REASONS, tidy, problem, ratingProblem } = require('./report-rules.js');
+const { REASONS, tidy, problem, ratingProblem, askProblem } = require('./report-rules.js');
 
 const DAY = 86400000, SESSION = 12 * 3600000, COOKIE = 'godabi_desk';
-const LIMITS = { device:10, ip:30, flag:10, desk:20, rate:30, rateIp:90 }; // 하루에 받는 수
+const LIMITS = { device:10, ip:30, flag:10, desk:20, rate:30, rateIp:90, ask:10, askIp:30, answer:30, answerIp:60, same:60 }; // 하루에 받는 수
 const schema = `
 CREATE TABLE reports(id TEXT PRIMARY KEY, city TEXT NOT NULL, place TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, month TEXT NOT NULL,
   state TEXT NOT NULL CHECK(state IN('pending','public','rejected','hidden')), device TEXT NOT NULL, created INTEGER NOT NULL, handled INTEGER) STRICT;
@@ -22,6 +22,16 @@ CREATE TABLE ratings(id TEXT PRIMARY KEY, city TEXT NOT NULL, place TEXT NOT NUL
 CREATE INDEX ratings_city ON ratings(city,place);
 CREATE TABLE rating_flags(rating TEXT NOT NULL REFERENCES ratings ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(rating,device)) STRICT;
 PRAGMA user_version=2;`;
+// 물어보기. up이 비었으면 질문, 아니면 그 질문의 답이다. 답은 한 기기가 질문마다 하나. 운영자의 답은 device가 'desk'다.
+const asks = `
+CREATE TABLE asks(id TEXT PRIMARY KEY, up TEXT NOT NULL, city TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN('public','rejected','hidden')), device TEXT NOT NULL, created INTEGER NOT NULL, handled INTEGER) STRICT;
+CREATE INDEX asks_city ON asks(city,state);
+CREATE INDEX asks_device ON asks(device);
+CREATE UNIQUE INDEX asks_once ON asks(up,device) WHERE up<>'';
+CREATE TABLE ask_same(ask TEXT NOT NULL REFERENCES asks ON DELETE CASCADE, device TEXT NOT NULL, PRIMARY KEY(ask,device)) STRICT;
+CREATE TABLE ask_flags(ask TEXT NOT NULL REFERENCES asks ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(ask,device)) STRICT;
+PRAGMA user_version=3;`;
 
 // all은 줄 목록을, run은 바뀐 줄 수를 준다. SQLite는 바로, Postgres는 약속(Promise)으로 준다.
 function storeOf({ all, run, close }) {
@@ -39,12 +49,12 @@ function storeOf({ all, run, close }) {
     desk: () => all("SELECT * FROM reports WHERE state<>'rejected' ORDER BY created LIMIT 1000"),
     flags: () => all('SELECT report,reason FROM flags'),
     blocked: async device => Boolean(await get('SELECT 1 AS yes FROM blocks WHERE device=?',device)),
-    block: async (device,now) => { await run('INSERT INTO blocks VALUES(?,?) ON CONFLICT DO NOTHING',device,now); await run("UPDATE reports SET state='rejected', handled=? WHERE device=? AND state='pending'",now,device); await run("UPDATE ratings SET state='rejected', handled=? WHERE device=? AND text<>''",now,device); },
+    block: async (device,now) => { await run('INSERT INTO blocks VALUES(?,?) ON CONFLICT DO NOTHING',device,now); await run("UPDATE reports SET state='rejected', handled=? WHERE device=? AND state='pending'",now,device); await run("UPDATE ratings SET state='rejected', handled=? WHERE device=? AND text<>''",now,device); await run("UPDATE asks SET state='rejected', handled=? WHERE device=?",now,device); },
     unblock: () => run('DELETE FROM blocks'),
     blocks: async () => (await get('SELECT count(*) AS n FROM blocks')).n,
     hit: async (day,who) => (await get('INSERT INTO hits VALUES(?,?,1) ON CONFLICT(day,who) DO UPDATE SET n=hits.n+1 RETURNING n',day,who)).n,
     hits: async (day,who) => (await get('SELECT n FROM hits WHERE day=? AND who=?',day,who))?.n || 0,
-    sweep: async (day,old) => { await run('DELETE FROM hits WHERE day<>?',day); await run("DELETE FROM reports WHERE state='rejected' AND handled<?",old); await run("UPDATE ratings SET text='', state='public' WHERE state='rejected' AND handled<?",old); },
+    sweep: async (day,old) => { await run('DELETE FROM hits WHERE day<>?',day); await run("DELETE FROM reports WHERE state='rejected' AND handled<?",old); await run("UPDATE ratings SET text='', state='public' WHERE state='rejected' AND handled<?",old); await run("DELETE FROM asks WHERE state='rejected' AND handled<?",old); await run("DELETE FROM asks WHERE up<>'' AND up NOT IN (SELECT id FROM asks)"); },
     totals: city => all('SELECT place, sum(half) AS half, count(*) AS n FROM ratings WHERE city=? AND device NOT IN (SELECT device FROM blocks) GROUP BY place',city),
     lines: city => all("SELECT id,place,half,name,text,created FROM ratings WHERE city=? AND state='public' AND text<>'' ORDER BY created DESC LIMIT 2000",city),
     myRatings: device => all('SELECT id,place,half,name,text,created,state FROM ratings WHERE device=? ORDER BY created DESC LIMIT 2000',device),
@@ -57,6 +67,23 @@ function storeOf({ all, run, close }) {
     clearLineFlags: id => run('DELETE FROM rating_flags WHERE rating=?',id),
     deskLines: () => all("SELECT * FROM ratings WHERE state<>'rejected' AND text<>'' ORDER BY created LIMIT 1000"),
     lineFlags: () => all('SELECT rating,reason FROM rating_flags'),
+    questions: city => all("SELECT id,place,text,created,(SELECT count(*) FROM ask_same s WHERE s.ask=asks.id) AS same FROM asks WHERE city=? AND state='public' AND up='' ORDER BY created DESC LIMIT 1000",city),
+    answers: city => all("SELECT id,up,text,created,device FROM asks WHERE city=? AND state='public' AND up<>'' ORDER BY created LIMIT 4000",city),
+    myAsks: device => all('SELECT id,up,place,text,created,state,(SELECT count(*) FROM ask_same s WHERE s.ask=asks.id) AS same FROM asks WHERE device=? ORDER BY created DESC LIMIT 200',device),
+    answersToMe: device => all("SELECT id,up,text,created,device FROM asks WHERE state='public' AND up IN (SELECT id FROM asks WHERE device=? AND up='') ORDER BY created LIMIT 1000",device),
+    mySame: device => all('SELECT ask FROM ask_same WHERE device=? LIMIT 1000',device),
+    ask: id => get('SELECT * FROM asks WHERE id=?',id),
+    sameAsk: r => get("SELECT id FROM asks WHERE device=? AND place=? AND text=? AND up='' AND state='public'",r.device,r.place,r.text),
+    addAsk: r => run("INSERT INTO asks VALUES(?,'',?,?,?,'public',?,?,NULL)",r.id,r.city,r.place,r.text,r.device,r.created),
+    myAnswer: (up,device) => get('SELECT * FROM asks WHERE up=? AND device=?',up,device),
+    answer: async r => (await get("INSERT INTO asks VALUES(?,?,?,?,?,'public',?,?,NULL) ON CONFLICT(up,device) WHERE up<>'' DO UPDATE SET text=excluded.text, created=excluded.created RETURNING id",r.id,r.up,r.city,r.place,r.text,r.device,r.created)).id,
+    removeAsk: async (id,device) => { const n = await run('DELETE FROM asks WHERE id=? AND device=?',id,device); if (n) await run('DELETE FROM asks WHERE up=?',id); return n; },
+    setAsk: (id,state,now) => run('UPDATE asks SET state=?, handled=? WHERE id=?',state,now,id),
+    wantSame: (id,device,on) => on ? run('INSERT INTO ask_same VALUES(?,?) ON CONFLICT DO NOTHING',id,device) : run('DELETE FROM ask_same WHERE ask=? AND device=?',id,device),
+    flagAsk: async (id,device,reason,now) => { await run('INSERT INTO ask_flags VALUES(?,?,?,?) ON CONFLICT DO NOTHING',id,device,reason,now); return (await get('SELECT count(*) AS n FROM ask_flags WHERE ask=?',id)).n; },
+    clearAskFlags: id => run('DELETE FROM ask_flags WHERE ask=?',id),
+    deskAsks: () => all("SELECT a.*, q.text AS question, (SELECT count(*) FROM asks b WHERE b.up=a.id AND b.state='public') AS n FROM asks a LEFT JOIN asks q ON q.id=a.up WHERE a.state<>'rejected' ORDER BY a.created DESC LIMIT 2000"),
+    askFlags: () => all('SELECT ask,reason FROM ask_flags'),
     close
   };
 }
@@ -66,7 +93,8 @@ function sqliteStore(file) {
   try {
     db.exec('PRAGMA busy_timeout=3000; BEGIN IMMEDIATE');
     const { user_version } = db.prepare('PRAGMA user_version').get();
-    if (user_version === 0) db.exec(schema + ratings); else if (user_version === 1) db.exec(ratings); else if (user_version !== 2) throw Error('Unsupported reports database version');
+    if (user_version > 3) throw Error('Unsupported reports database version');
+    [schema,ratings,asks].slice(user_version).forEach(s => db.exec(s));
     db.exec('COMMIT');
   } catch (e) { db.close(); throw e; }
   const kept = new Map(), sql = q => { if (!kept.has(q)) kept.set(q,db.prepare(q)); return kept.get(q); };
@@ -84,7 +112,14 @@ CREATE TABLE IF NOT EXISTS hits(day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER 
 CREATE TABLE IF NOT EXISTS ratings(id TEXT PRIMARY KEY, city TEXT NOT NULL, place TEXT NOT NULL, half INTEGER NOT NULL CHECK(half BETWEEN 1 AND 10), name TEXT NOT NULL, text TEXT NOT NULL,
   state TEXT NOT NULL CHECK(state IN('pending','public','rejected','hidden')), device TEXT NOT NULL, created BIGINT NOT NULL, handled BIGINT, UNIQUE(device,place));
 CREATE INDEX IF NOT EXISTS ratings_city ON ratings(city,place);
-CREATE TABLE IF NOT EXISTS rating_flags(rating TEXT NOT NULL REFERENCES ratings ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(rating,device));`;
+CREATE TABLE IF NOT EXISTS rating_flags(rating TEXT NOT NULL REFERENCES ratings ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(rating,device));
+CREATE TABLE IF NOT EXISTS asks(id TEXT PRIMARY KEY, up TEXT NOT NULL, city TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN('public','rejected','hidden')), device TEXT NOT NULL, created BIGINT NOT NULL, handled BIGINT);
+CREATE INDEX IF NOT EXISTS asks_city ON asks(city,state);
+CREATE INDEX IF NOT EXISTS asks_device ON asks(device);
+CREATE UNIQUE INDEX IF NOT EXISTS asks_once ON asks(up,device) WHERE up<>'';
+CREATE TABLE IF NOT EXISTS ask_same(ask TEXT NOT NULL REFERENCES asks ON DELETE CASCADE, device TEXT NOT NULL, PRIMARY KEY(ask,device));
+CREATE TABLE IF NOT EXISTS ask_flags(ask TEXT NOT NULL REFERENCES asks ON DELETE CASCADE, device TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(ask,device));`;
 // pool은 pg의 Pool. 어느 Postgres든 된다.
 function postgresStore(pool) {
   let made; const kept = new Map();
@@ -105,6 +140,9 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
   const cities = new Map(places.map(p => [p.id, p.city || 'shanghai'])), names = new Set(cities.values());
   const rated = new Map([...cities,...hotels.map(p => [p.id, p.city])]); // 숙소에도 별점을 준다.
   const line = r => ({ id:r.id, place:r.place, stars:r.half / 2, name:r.name, text:r.text, month:new Date(r.created + 9 * 3600000).toISOString().slice(0,7), ...(r.state && { state:r.state }) });
+  const dayOf = t => new Date(t + 9 * 3600000).toISOString().slice(0,10);
+  // 답을 질문에 붙인다. 쓴 기기는 내보내지 않고 운영자의 답인지만 알린다.
+  const withAnswers = (qs,as) => { const by = new Map(); for (const a of as) by.set(a.up,[...(by.get(a.up) || []),{ id:a.id, text:a.text, day:dayOf(a.created), ...(a.device === 'desk' && { desk:true }) }]); return qs.map(q => ({ id:q.id, place:q.place, text:q.text, day:dayOf(q.created), same:q.same, answers:by.get(q.id) || [], ...(q.state && { state:q.state }) })); };
   let swept = 0; const secret = createHash('sha256').update('godabi:' + password).digest(), ready = password.length >= 12;
   const sign = text => createHmac('sha256',secret).update(text).digest('hex');
   const same = (a,b) => timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
@@ -136,13 +174,20 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
       res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
       return { totals:(await store.totals(city)).map(t => ({ place:t.place, stars:t.half / 2 / t.n, count:t.n })), items:(await store.lines(city)).map(line) };
     }
+    if (route === 'GET /api/asks') {
+      const city = url.searchParams.get('city'); check(names.has(city));
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
+      return { items:withAnswers(await store.questions(city),await store.answers(city)) };
+    }
     if (route === 'GET /api/desk') {
       signedIn(req); const flags = new Map();
       for (const f of await store.flags()) flags.set(f.report,[...(flags.get(f.report) || []),f.reason]);
       const items = (await store.desk()).map(({ id,place,kind,text,month,state,created,device }) => ({ id,place,kind,text,month,state,created,device:device.slice(0,6),flags:flags.get(id) || [] }));
       const marks = new Map(); for (const f of await store.lineFlags()) marks.set(f.rating,[...(marks.get(f.rating) || []),f.reason]);
       const lines = (await store.deskLines()).map(r => ({ ...line(r), of:'rating', created:r.created, device:r.device.slice(0,6), flags:marks.get(r.id) || [] }));
-      return { items:[...items,...lines].sort((a,b) => a.created - b.created), blocked:await store.blocks() };
+      const bad = new Map(); for (const f of await store.askFlags()) bad.set(f.ask,[...(bad.get(f.ask) || []),f.reason]);
+      const talk = (await store.deskAsks()).map(r => ({ of:'ask', id:r.id, up:r.up, place:r.place, text:r.text, state:r.state, created:r.created, question:r.question || '', answers:r.n, desk:r.device === 'desk', device:r.device.slice(0,6), flags:bad.get(r.id) || [] }));
+      return { items:[...items,...lines,...talk].sort((a,b) => a.created - b.created), blocked:await store.blocks() };
     }
     check(m === 'POST' || m === 'DELETE',404);
     let from; try { from = new URL(req.headers.origin).host; } catch { fail(403); }
@@ -198,6 +243,42 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
       if (await store.flagLine(id,device,b.reason,now()) >= 2) await store.setLine(id,'hidden',now());
       return { ok:true };
     }
+    if (route === 'POST /api/asks' || route === 'POST /api/asks/answer') {
+      const device = deviceOf(b), reply = p.endsWith('/answer'); check(typeof b.text === 'string');
+      const text = tidy(b.text), wrong = askProblem(text,reply); check(!wrong,400,wrong);
+      check(!await store.blocked(device),403,'이 기기에서는 글을 보낼 수 없어요.');
+      if (reply) {
+        const q = await store.ask(idOf(b.id)); check(q?.state === 'public' && !q.up,404,'이미 지워졌거나 없는 질문이에요.');
+        const old = await store.myAnswer(q.id,device); check(!old || old.state === 'public',403,'내 답은 신고를 받아 확인하고 있어요.'); if (old?.text === text) return { id:old.id };
+        await limit('answer:' + device,LIMITS.answer); await limit(whoIp(req,'answer'),LIMITS.answerIp);
+        return { id:await store.answer({ id:randomBytes(16).toString('hex'), up:q.id, city:q.city, place:q.place, text, device, created:now() }) };
+      }
+      check(rated.has(b.place),400,'질문할 수 없는 장소예요.');
+      const r = { id:randomBytes(16).toString('hex'), city:rated.get(b.place), place:b.place, text, device, created:now() }, old = await store.sameAsk(r); if (old) return { id:old.id };
+      await limit('ask:' + device,LIMITS.ask); await limit(whoIp(req,'ask'),LIMITS.askIp);
+      await store.addAsk(r); return { id:r.id };
+    }
+    if (route === 'POST /api/asks/mine') {
+      const device = deviceOf(b), mine = await store.myAsks(device);
+      return { items:withAnswers(mine.filter(r => !r.up),await store.answersToMe(device)), answers:mine.filter(r => r.up).map(r => ({ id:r.id, up:r.up, place:r.place, text:r.text, state:r.state })), same:(await store.mySame(device)).map(r => r.ask) };
+    }
+    if (route === 'POST /api/asks/same') {
+      const device = deviceOf(b), q = await store.ask(idOf(b.id)); check(q?.state === 'public' && !q.up,404,'이미 지워졌거나 없는 질문이에요.'); check(q.device !== device && typeof b.on === 'boolean');
+      check(!await store.blocked(device),403,'이 기기에서는 글을 보낼 수 없어요.'); await limit('same:' + device,LIMITS.same);
+      await store.wantSame(q.id,device,b.on); return { ok:true };
+    }
+    if (route === 'DELETE /api/asks') {
+      const device = deviceOf(b), id = idOf(url.searchParams.get('id'));
+      check(await store.removeAsk(id,device),404,'이미 지워졌거나 없는 글이에요.'); return { ok:true };
+    }
+    if (route === 'POST /api/asks/flag') {
+      const device = deviceOf(b), id = idOf(b.id); check(Object.hasOwn(REASONS,b.reason),400,'신고하는 까닭을 골라 주세요.');
+      const r = await store.ask(id); check(r?.state === 'public',404,'이미 지워졌거나 없는 글이에요.'); check(r.device !== device,400,'내가 쓴 글은 지우기로 없앨 수 있어요.');
+      await limit('flag:' + device,LIMITS.flag); await limit(whoIp(req,'flag'),LIMITS.flag);
+      // 운영자의 답은 신고가 쌓여도 저절로 숨기지 않는다.
+      if (await store.flagAsk(id,device,b.reason,now()) >= 2 && r.device !== 'desk') await store.setAsk(id,'hidden',now());
+      return { ok:true };
+    }
     if (route === 'POST /api/desk/login') {
       check(ready,503); const who = whoIp(req,'desk');
       check(await store.hits(today(),who) < LIMITS.desk,429,'비밀번호를 너무 많이 틀렸어요. 내일 다시 해 보세요.');
@@ -210,6 +291,18 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
     if (route === 'POST /api/desk/logout') { res.setHeader('Set-Cookie',`${COOKIE}=; Max-Age=0; Path=/api/desk; HttpOnly; SameSite=Strict`); return { ok:true }; }
     if (route === 'POST /api/desk') {
       signedIn(req); if (b.act === 'unblock') { await store.unblock(); return { ok:true }; }
+      if (b.of === 'ask') {
+        const r = await store.ask(idOf(b.id)); check(r,404);
+        if (b.act === 'answer') {
+          check(!r.up && typeof b.text === 'string'); const text = tidy(b.text), wrong = askProblem(text,true); check(!wrong,400,wrong);
+          await store.answer({ id:randomBytes(16).toString('hex'), up:r.id, city:r.city, place:r.place, text, device:'desk', created:now() });
+        }
+        else if (b.act === 'publish') { await store.clearAskFlags(r.id); await store.setAsk(r.id,'public',now()); }
+        else if (b.act === 'reject') { if (r.device === 'desk') await store.removeAsk(r.id,'desk'); else await store.setAsk(r.id,'rejected',now()); }
+        else if (b.act === 'block') { check(r.device !== 'desk'); await store.block(r.device,now()); }
+        else fail(400);
+        return { ok:true };
+      }
       const id = idOf(b.id), star = b.of === 'rating', r = await (star ? store.rating(id) : store.get(id)), put = state => star ? store.setLine(id,state,now()) : store.setState(id,state,now()); check(r,404);
       if (b.act === 'publish') { await (star ? store.clearLineFlags(id) : store.clearFlags(id)); await put('public'); }
       else if (b.act === 'reject') await put('rejected');
@@ -220,7 +313,7 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
     fail(404);
   }
   async function handle(req, res, url) {
-    if (!/^\/api\/(reports|flags|ratings|desk)(\/|$)/.test(url.pathname)) return false;
+    if (!/^\/api\/(reports|flags|ratings|asks|desk)(\/|$)/.test(url.pathname)) return false;
     res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
     let status = 200, value;
     try { value = await answer(req,res,url); }
