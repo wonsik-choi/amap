@@ -82,7 +82,7 @@
 - 배로만 들어가는 섬은 `cities.js`의 `FERRY`에 동네 이름과 배 타는 곳의 `id`를 적는다. 그 동네의 길찾기는 배 타는 곳으로 열리고, 그 섬의 코스는 배 타는 곳에서 시작해야 한다.
 - 큰 건물 안의 가게를 더하면 가게의 위치는 `null`로 두고 주소에 건물 이름을 적는다. `cities.js`의 `MALLS`에 건물의 `id`와 주소에 나오는 말을 적으면 길찾기가 건물까지 간다. 주소만 보고 잇는다. 이름에 `완다점`이 있어도 건물 밖일 수 있다.
 - 일정은 창 여러 개에서 함께 바뀔 수 있다. 저장은 `save()`로만 하고, 저장된 원본이 달라졌으면 덮어쓰지 않는다.
-- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`, `tools/terrain.cjs`의 `CITIES`(약도 지형).
+- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `REGION`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`, `tools/terrain.cjs`의 `CITIES`(약도 지형).
 - OpenStreetMap에서 이름으로 위치를 찾으면 같은 이름의 다른 지점이 잡힐 수 있다. 구와 길 이름까지 맞는지 확인하고, 맞지 않으면 `null`로 둔다.
 - 휴대폰에서는 고덕지도 앱을 바로 연다(`amapuri://`, `iosamap://`). 웹 링크는 휴대폰에서 빈 화면에 멈춘다. PC에서만 웹 링크를 쓴다.
 - 사용자가 쓴 글은 `textContent`로만 화면에 넣는다.

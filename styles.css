@@ -49,10 +49,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .search input::placeholder { color: var(--text-sub); opacity: 1; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .btn-icon { position: absolute; right: 0; top: 0; }
-.cities { flex: 1 0 100%; display: flex; gap: var(--s-6); margin-top: var(--s-12); }
-.cities button { min-width: 44px; min-height: 44px; padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 600; color: var(--text-sub); cursor: pointer; }
-.cities button:first-child { margin-left: calc(var(--s-8) * -1); }
-.cities [aria-pressed='true'] { color: var(--text); font-weight: 700; }
+.cities { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-8); margin-top: var(--s-12); }
+.city-open { display: flex; align-items: center; gap: var(--s-4); min-height: 44px; margin-left: calc(var(--s-8) * -1); padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 700; cursor: pointer; }
 body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .cities { display: none; }
 .alerts > :first-child:not(:empty) { margin-top: var(--s-16); }
 main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
@@ -462,9 +460,7 @@ details[open] > summary::before { rotate: 45deg; }
   .mast-inner { padding-top: 0; }
   .brand { flex: 1 0 100%; padding-top: var(--s-12); }
   body:not([data-view='find']) .brand { display: none; }
-  .cities { order: 1; flex: none; width: calc(100% + var(--gutter) * 2); margin: var(--s-10) calc(var(--gutter) * -1) 0; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
-  .cities button { flex: none; font-size: 1.25rem; }
-  .cities button:focus-visible { outline-offset: -2px; }
+  .cities { order: 1; margin-top: var(--s-10); }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
   body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .mast { display: none; }
@@ -506,7 +502,7 @@ details[open] > summary::before { rotate: 45deg; }
   .btn-text:hover:not(:disabled) { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
   .btn-danger:hover:not(:disabled) { color: var(--danger); }
   .menu button:hover, .place:hover .names strong { color: var(--accent); }
-  .cities button:hover { color: var(--text); }
+  .city-open:hover { color: var(--accent); }
   .cola-row:hover { background: var(--bg-subtle); }
   .pills button:hover::before { background: var(--bg-subtle); }
   .pills [aria-pressed='true']:hover::before { background: var(--accent-strong); }

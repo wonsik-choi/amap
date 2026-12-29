@@ -85,3 +85,9 @@ test('건물 안의 가게는 위치를 아는 건물에만 잇고, 같은 도�
   }
   assert.equal(linked.get('wh-kfc-wanda'),'wh-wanda'); assert.ok(!linked.has('wh-xianzhi') && !linked.has('dl-mengge')); // 이름에 건물이 있어도 밖에 있는 가게
 });
+
+test('도시를 고르는 창에 모든 도시의 지역과 검색할 이름이 있다', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8'), codes = line => [...line.matchAll(/(\w+):\s*[\['"]/g)].map(m => m[1]).sort();
+  const names = [...app.match(/const cities = new Map\((.*?)\), cityKey/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]).sort();
+  assert.ok(names.length >= 7); for (const name of ['REGION','cityWords','CN_CITY']) assert.deepEqual(codes(app.match(new RegExp(`const ${name} = (\\{.*\\});`))[1]),names,name);
+});

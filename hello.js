@@ -13,9 +13,9 @@
     weihai: [['wh-xingfumen','행복문'],['wh-liugongdao','유공도'],['wh-hanlefang','한락방']]
   };
   const STORES = { ios:'https://apps.apple.com/kr/app/id461703208', android:'https://play.google.com/store/apps/details?id=com.autonavi.minimap' };
-  // 안내는 start(앱에 들어온 적이 있는지. 장소 링크로 처음 온 사람에게 앱 소개 한 줄을 보인다), examples(예시), map(고덕지도 앱), home(홈 화면), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
-  // 이미 쓰던 사람에게는 첫 화면만 한 번 보여 주고 나머지 안내는 건너뛴다.
-  const HINTS = ['examples','map','home','browser'];
+  // 안내는 start(앱에 들어온 적이 있는지. 장소 링크로 처음 온 사람에게 앱 소개 한 줄을 보인다), examples(예시), map(고덕지도 앱), home(홈 화면), city(다른 도시로 가세요?), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
+  // 이미 쓰던 사람에게는 start를 뺀 나머지 안내를 건너뛴다.
+  const HINTS = ['examples','map','home','city','browser'];
   function memory(storage) {
     let seen = [];
     const save = () => { try { storage().setItem(KEY,JSON.stringify({ seen })); } catch { /* 저장이 막혀도 이번 방문에는 기억한다. */ } };

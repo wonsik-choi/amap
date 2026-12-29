@@ -5,7 +5,9 @@
   const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
   const places = Array.isArray(window.PLACES) ? window.PLACES : [], byId = new Map(places.map(p => [p.id,p]));
   const courses = Array.isArray(window.COURSES) ? window.COURSES : [];
-  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우'],['weihai','웨이하이']]), cityKey = 'china.fieldnotes.city.v1';
+  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우'],['weihai','웨이하이']]), cityKey = 'china.fieldnotes.city.v1', recentKey = 'china.fieldnotes.recent-cities.v1';
+  // 도시를 고르는 창에 보이는 지역이자 순서. 가까운 지역끼리 모아 둔다.
+  const REGION = { weihai:'산둥', yantai:'산둥', qingdao:'산둥', dalian:'동북', beijing:'화북', shanghai:'화동', guangzhou:'화남' };
   // 화면에는 쓰지 않는다. 다른 표기나 한자로 도시를 찾을 때만 본다.
   const cityWords = { shanghai: ['上海','상해'], dalian: ['大连','대련'], yantai: ['烟台','연태'], beijing: ['北京','북경'], qingdao: ['青岛','청도'], guangzhou: ['广州','광주'], weihai: ['威海','위해'] };
   // 숙소는 장소와 똑같이 열고 담지만 목록에는 섞지 않는다. 동네는 가장 가까운 장소에서 빌리고, 처음 쓸 때 한 번만 셈한다.
@@ -280,7 +282,6 @@
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || (side && id === base));
-    showCity(); // 숨어 있던 동안 바뀐 도시도 보이게 한다.
     for (const id of ['settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; const card = name === 'show' || name === 'say'; $('show').hidden = !card; $('main').hidden = card;
     document.querySelector('.mast').hidden = card;
@@ -1358,22 +1359,47 @@
   }
 
   /* 도시, 계정, 연결 상태 */
-  // 휴대폰에서는 도시가 한 줄에 다 들어가지 않아 옆으로 민다. 고른 도시가 가려지지 않게 가운데로 옮긴다.
+  // 도시가 늘어도 화면이 그대로이게 지금 도시만 버튼으로 보이고, 나머지는 창에서 고른다.
   function showCity() {
-    const box = $('cities'), on = box.querySelector('[aria-pressed="true"]');
-    if (on) box.scrollLeft += on.getBoundingClientRect().left + on.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
+    $('city-name').textContent = cities.get(city); $('city-open').setAttribute('aria-label',`${cities.get(city)}, 도시 바꾸기`);
+    let chosen = true; try { chosen = localStorage.getItem(cityKey) !== null; } catch { /* 읽지 못하면 묻지 않는다. */ }
+    $('city-ask').hidden = chosen || !Hello.fresh('city');
+  }
+  // 최근에 고른 도시. 앞이 가장 최근이다.
+  function recentCities() {
+    try { const list = JSON.parse(localStorage.getItem(recentKey)); if (Array.isArray(list)) return [...new Set(list)].filter(c => cities.has(c)).slice(0,3); if (cities.has(localStorage.getItem(cityKey))) return [localStorage.getItem(cityKey)]; } catch { /* 없는 것으로 본다. */ }
+    return [];
+  }
+  function pickCity() {
+    $('city-open').focus({ preventScroll:true }); // 창을 닫으면 늘 이 버튼으로 돌아온다.
+    const body = sheet('어느 도시를 볼까요?'), label = el('label',null,'field'), input = el('input'), list = el('div'), seen = recentCities();
+    Hello.see('city'); showCity();
+    const choose = code => { $('sheet').close(); switchCity(code); if (here.name === 'place') go(basePath); window.scrollTo(0,0); };
+    const row = code => {
+      const li = el('li',null,'item'), b = button('',() => choose(code),'place'), text = el('span',null,'names'), count = [...places,...personal].filter(p => cityOf(p) === code).length;
+      text.append(el('strong',cities.get(code)),el('span',`${REGION[code]}, 장소 ${count}곳, 호텔 ${hotelsIn(code).length}곳`,'sub')); b.append(text); if (code === city) { b.setAttribute('aria-current','true'); b.append(el('span','지금 도시','end')); } li.append(b); return li;
+    };
+    const group = (title,codes) => { if (!codes.length) return; const ul = el('ul',null,'items'); ul.append(...codes.map(row)); if (title) list.append(el('h3',title,'area')); list.append(ul); };
+    const hits = () => { const q = norm(input.value); return Object.keys(REGION).filter(c => [cities.get(c),c,REGION[c],...cityWords[c]].some(v => norm(v).includes(q))); };
+    const paint = () => {
+      const found = hits(); list.replaceChildren();
+      if (norm(input.value)) { group('',found); if (!found.length) list.append(el('p',`‘${input.value.trim()}’에 맞는 도시가 아직 없어요. 지금은 ${cities.size}곳을 볼 수 있어요.`,'none')); return; }
+      group(seen.length ? '최근에 본 도시' : '',seen); group(seen.length ? '다른 도시' : '',found.filter(c => !seen.includes(c)));
+    };
+    input.type = 'search'; input.placeholder = '도시 이름으로 찾기'; input.autocomplete = 'off'; input.setAttribute('aria-label','도시 이름으로 찾기'); label.append(input);
+    input.oninput = paint; input.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); const found = hits(); if (norm(input.value) && found.length === 1) choose(found[0]); } };
+    paint(); body.append(label,list);
   }
   function switchCity(next, remember = true) {
     if (!cities.has(next)) return;
     city = next;
-    if (remember) try { localStorage.setItem(cityKey,city); } catch { notice('이 기기에 도시 선택을 저장할 수 없어요.'); }
-    for (const b of $('cities').children) b.setAttribute('aria-pressed',String(b.dataset.city === city));
+    if (remember) try { const seen = recentCities(); localStorage.setItem(cityKey,city); localStorage.setItem(recentKey,JSON.stringify([city,...seen.filter(c => c !== city)].slice(0,3))); } catch { notice('이 기기에 도시 선택을 저장할 수 없어요.'); }
     showCity();
     $('query').value = ''; filter = '전체'; area = ''; editing = false; way = null;
     renderFind(); renderTrip(); if (base === 'near') renderNear(); window.Ratings?.load(city);
     $('save-warning').textContent = tripsOf(city).canSave ? '' : '저장된 일정을 읽지 못했어요. 원본은 덮어쓰지 않으며, 지금 바꾼 내용은 저장되지 않아요.';
   }
-  for (const [code,ko] of cities) { const b = button(ko,() => { switchCity(code); if (here.name === 'place') go(basePath); }); b.dataset.city = code; $('cities').append(b); }
+  $('city-open').onclick = $('city-ask').onclick = pickCity;
   function network() { $('network').textContent = navigator.onLine ? '' : '오프라인이에요. 저장된 장소와 일정, 수첩은 쓸 수 있어요. 지도 앱과 공개 후기는 연결된 뒤에 쓸 수 있어요.'; }
   window.addEventListener('online',network); window.addEventListener('offline',network); network();
   if (window.Membership) window.Membership.init({
