@@ -50,7 +50,7 @@
         <input id="query" type="search" aria-label="모든 도시에서 장소 찾기" placeholder="가게, 호텔, 동네 이름" enterkeyhint="search" autocomplete="off">
         <button id="query-clear" class="btn-icon" type="button" aria-label="검색어 지우기" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <div class="cities"><button type="button" id="city-open" class="city-open" aria-haspopup="dialog"><span id="city-name"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" id="city-ask" class="btn-text" aria-haspopup="dialog" hidden>다른 도시로 가세요?</button></div>
+      <div class="cities"><button type="button" id="city-open" class="city-open" aria-haspopup="dialog"><span id="city-name"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" id="city-ask" class="btn-text" aria-haspopup="dialog" hidden>도시 바꾸기</button><button type="button" id="way-open" class="btn-text way-open">가는 법 찾기</button></div>
     </div>
   </header>
   <div class="wrap alerts">
@@ -65,8 +65,8 @@
       <div id="first-open" class="first-open" hidden></div>
       <div id="examples" class="examples" role="group" aria-labelledby="examples-title" hidden></div>
       <div class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
-      <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="origin-open" class="btn-line origin-open" aria-haspopup="dialog" hidden></button><button type="button" id="way-open" class="btn-line">가는 법 찾기</button></div>
-      <div id="order" class="pills order" role="group" aria-label="순서" hidden></div>
+      <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="origin-open" class="btn-line origin-open" aria-haspopup="dialog" hidden></button><button type="button" id="by-km" class="btn-line by-km" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg>가까운 순</button></div>
+      <div id="eat-row" hidden><button type="button" id="eat-open" class="btn-text">뭐 먹지?</button></div>
       <p id="map-note" class="sub" hidden></p>
       <div id="courses" class="heroes" hidden></div>
       <div class="split" id="browse"><div id="places"></div><figure id="map" class="map" hidden></figure></div>

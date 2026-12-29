@@ -49,7 +49,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .search input::placeholder { color: var(--text-sub); opacity: 1; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .btn-icon { position: absolute; right: 0; top: 0; }
-.cities { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-8); margin-top: var(--s-12); }
+.cities { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-4); margin-top: var(--s-12); }
 .city-open { display: flex; align-items: center; gap: var(--s-4); min-height: 44px; margin-left: calc(var(--s-8) * -1); padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 700; cursor: pointer; }
 body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .cities { display: none; }
 .alerts > :first-child:not(:empty) { margin-top: var(--s-16); }
@@ -183,7 +183,13 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .find-tools .area-pick { flex: 1; min-width: 0; max-width: 360px; margin: 0; }
 .find-tools > button { flex: none; min-height: 48px; }
 .find-tools > .origin-open:not([hidden]) { flex: 1; min-width: 0; max-width: 360px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.order:not([hidden]) { margin-top: var(--s-4); }
+.find-tools > .by-km { padding-inline: var(--s-12); gap: var(--s-6); }
+.by-km .icon { width: 20px; height: 20px; }
+.by-km[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+.cities > .btn-text { padding-inline: var(--s-8); }
+.cities > .way-open { margin-left: auto; margin-right: calc(var(--s-8) * -1); }
+body:not([data-base='find']) .way-open { display: none; }
+#eat-row > .btn-text { padding-inline: 0; }
 .num[data-id='origin'] { --tone: var(--accent); z-index: 1; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 
 /* 지금 여기 */
@@ -204,7 +210,6 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .reply > input { width: 7rem; }
 .reply-done { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-8); margin-bottom: var(--s-12); padding: var(--s-8) var(--s-12); border-radius: var(--r-field); background: var(--bg-subtle); }
 .reply-means { margin-top: var(--s-6); padding-left: var(--s-20); list-style: disc; font: var(--type-title); }
-.eat-open { margin-left: auto; }
 .eat-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-8); }
 .eat-mild { margin-top: var(--s-4); border-radius: var(--r-pill); }
 .eat-mild[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
@@ -499,7 +504,7 @@ details[open] > summary::before { rotate: 45deg; }
   .mast-inner { padding-top: 0; }
   .brand { flex: 1 0 100%; padding-top: var(--s-12); }
   body:not([data-view='find']) .brand { display: none; }
-  .cities { order: 1; margin-top: var(--s-10); }
+  .cities { order: 1; margin-top: var(--s-6); }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
   body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .mast { display: none; }
