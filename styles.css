@@ -736,4 +736,27 @@ details[open] > summary::before { rotate: 45deg; }
 #sheet .spend-kinds button { flex-direction: column; gap: var(--s-4); min-height: 64px; padding-block: var(--s-8); }
 .spend-pay { margin-bottom: var(--s-6); font: var(--type-sub); font-weight: 600; }
 .spend-save { position: sticky; bottom: var(--s-12); z-index: 1; box-shadow: 0 0 0 var(--s-12) var(--bg); }
+
+/* 날짜별 여행. */
+.days { position: relative; display: flex; gap: var(--s-6); margin: var(--s-12) calc(var(--gutter) * -1) var(--s-8); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.days button { flex: none; min-width: 68px; min-height: 52px; padding: var(--s-6) var(--s-8); border: 1px solid var(--line-control); border-radius: var(--r-field); background: var(--bg); color: var(--text); font: var(--type-sub); text-align: center; cursor: pointer; }
+.days strong, .days span { display: block; }
+.days span { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.days [aria-current] { border-color: var(--accent); }
+.days [aria-pressed='true'], .day-picks [aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.days [aria-pressed='true'] span, .day-picks [aria-pressed='true'] span { color: inherit; }
+.plan-big { margin-top: var(--s-8); font: 700 2rem/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+.plan-span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-12); margin-bottom: var(--s-8); }
+#trip-plan > .btn-wide, #trip-day > .btn-wide { max-width: 420px; }
+#trip-plan > .sub.gap { margin-bottom: var(--s-8); }
+#trip-plan, #trip-day { max-width: 720px; }
+.day-picks { display: grid; gap: var(--s-8); margin-block: var(--s-12) var(--s-16); }
+.day-picks button { padding: var(--s-12); border: 1px solid var(--line-control); border-radius: var(--r-field); background: var(--bg); color: var(--text); font: var(--type-sub); text-align: left; cursor: pointer; }
+.day-picks strong { display: block; font: var(--type-title); }
+.day-picks span { color: var(--text-sub); }
+.day-picks :disabled { background: var(--bg-subtle); cursor: default; }
+.settle { display: grid; gap: var(--s-20); margin: var(--s-16) 0 0; padding: 0; list-style: none; }
+.settle .choices { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); margin-top: var(--s-8); }
+.settle button { padding-inline: var(--s-4); }
+#trip-day > .btn-line:last-of-type { margin-top: var(--s-8); }
 #note-spend { border-top: 1px solid var(--line); }

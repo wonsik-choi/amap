@@ -60,7 +60,8 @@
   const twins = new Map(); for (const p of lodgings) { const k = p.city + p.cn; twins.set(k,(twins.get(k) || 0) + 1); }
   const vague = p => Boolean(p.hotel) && !p.address && twins.get(p.city + p.cn) > 1;
 
-  /* 일정 저장. 도시마다 따로 둔다. */
+  /* 일정 저장. 도시마다 따로 둔다. day가 있으면 여행의 그날에 가는 일정이다(plan.js). */
+  const Plan = window.Plan; let plan = Plan.read();
   // 저장된 일정에는 직접 등록했거나 지금은 없는 장소가 들어 있을 수 있다.
   const key = city => `${city}.fieldnotes.itineraries.v1`, blank = code => ({ title:`${cities.get(code)} 일정`, ids:[] });
   const valid = (t,city) => t && typeof t.title === 'string' && t.title.trim().length > 0 && t.title.length <= 120 && Array.isArray(t.ids) && t.ids.length <= 500 && t.ids.every(id => typeof id === 'string' && byId.has(id) && cityOf(byId.get(id)) === city) && new Set(t.ids).size === t.ids.length;
@@ -68,7 +69,7 @@
   // 직접 등록한 장소는 이 기기에만 있으므로 내보낼 때 뺀다.
   const shared = () => { const t = current(); return { title:t.title, ids:t.ids.filter(id => byId.has(id)) }; };
   // out은 숙소에서 출발, back은 숙소로 돌아오기. 숙소 자체는 따로 저장하며 밖으로 보내지 않는다.
-  const clone = t => ({ title:t.title, ids:[...t.ids], ...(t.out === true && { out:true }), ...(t.back === true && { back:true }) });
+  const clone = t => ({ title:t.title, ids:[...t.ids], ...(t.out === true && { out:true }), ...(t.back === true && { back:true }), ...(Plan.isDate(t.day) && { day:t.day }) });
   const sessions = new Map();
   let received = ''; // 받았지만 아직 가져오지 않은 일정 링크
   let city = 'dalian', filter = '전체', area = '', mapOn = false, timer;
@@ -93,7 +94,13 @@
     sessions.set(code,state); return state;
   }
   const current = (code = city) => { const s = tripsOf(code); return s.trips[s.active]; };
-  const inTrip = p => current(cityOf(p)).ids.includes(p.id);
+  const inTrip = p => current(cityOf(p)).ids.includes(p.id) || holding(p).length > 0;
+  // 그날의 일정이 몇 번째인지. 한 도시에 하루 하나이고, 겹치면 앞의 것만 그날로 친다.
+  const dayIndex = (code,date) => tripsOf(code).trips.findIndex(t => t.day === date);
+  const isFree = (code,i) => { const { day } = tripsOf(code).trips[i]; return !Plan.dayNo(plan,day) || dayIndex(code,day) !== i; };
+  const holding = p => !plan ? [] : tripsOf(cityOf(p)).trips.map((t,i) => ({ t, i, n:Plan.dayNo(plan,t.day) })).filter(r => r.t.ids.includes(p.id) && !isFree(cityOf(p),r.i)).sort((a,b) => a.n - b.n);
+  const filled = date => [...cities.keys()].map(code => ({ code, t:tripsOf(code).trips[dayIndex(code,date)] })).filter(r => r.t?.ids.length);
+  const planText = p => { const h = holding(p); return h.length ? `${h.map(r => `${r.n}일째`).join(', ')}에 가요` : `일정 ‘${current(cityOf(p)).title}’에 있어요`; };
   function notice(text) { clearTimeout(timer); const n = $('toast'); (document.querySelector('dialog[open]') || document.body).append(n); n.textContent = text; timer = setTimeout(() => n.textContent = '', 3500); }
   function save(text, code = city) {
     const state = tripsOf(code), { trips, active, canSave } = state;
@@ -107,7 +114,8 @@
   }
   // 저장된 것이 이 창이 아는 것과 다르면 다시 읽는다. 보던 일정은 그대로 둔다. 바뀐 것이 있으면 true.
   function syncTrips() {
-    let changed = loadWalks();
+    let changed = loadWalks(); const dates = Plan.read();
+    if (JSON.stringify(dates) !== JSON.stringify(plan)) { plan = dates; changed = true; }
     for (const [code,old] of [...sessions]) {
       let raw; try { raw = localStorage.getItem(key(code)); } catch { continue; }
       if (raw === old.raw) continue;
@@ -121,7 +129,7 @@
     renderTrip(); openPlace?.paint(); if (base === 'notes') renderNotes(noteTab); if (base === 'near') paintNear();
     if (here.name === 'walk') { if (current().ids.some(find)) renderWalk(); else go('/trip',true); }
   }
-  window.addEventListener('storage',e => { if (e.key === null || e.key === WALK || e.key.endsWith('.fieldnotes.itineraries.v1')) tripsChanged(); });
+  window.addEventListener('storage',e => { if (e.key === null || e.key === WALK || e.key === Plan.KEY || e.key.endsWith('.fieldnotes.itineraries.v1')) tripsChanged(); });
   // 뒤에 있던 창은 알림을 놓칠 수 있어 다시 보일 때도 확인한다.
   window.addEventListener('pageshow',tripsChanged); document.addEventListener('visibilitychange',() => { if (!document.hidden) tripsChanged(); });
   function addToTrip(p) {
@@ -134,10 +142,10 @@
   function dropFromTrip(p) {
     syncTrips(); const code = cityOf(p), t = current(code), at = t.ids.indexOf(p.id); if (at < 0) return;
     t.ids.splice(at,1);
-    if (save(`${cities.get(code)} ‘${t.title}’에서 뺐어요.`,code) === false) return;
+    const n = Plan.dayNo(plan,t.day); if (save(n ? `${n}일째에서 뺐어요.` : `${cities.get(code)} ‘${t.title}’에서 뺐어요.`,code) === false) return;
     forgetWalk(p.id,code); if (code === city) renderTrip();
   }
-  const toggleTrip = p => inTrip(p) ? dropFromTrip(p) : addToTrip(p);
+  const toggleTrip = p => plan ? pickDay(p) : inTrip(p) ? dropFromTrip(p) : addToTrip(p);
 
   /* 개인 자료. 읽지 못하면 비우고 알린다. */
   let personal = [], visits = [], choices = {}, answers = {}, stays = {};
@@ -327,13 +335,13 @@
     if (['find','near','trip','notes'].includes(name)) { base = name; basePath = path; Hello.see('start'); }
     else if (name === 'eat' || name === 'first') { base = 'near'; basePath = '/' + name; Hello.see('start'); }
     else if (name === 'settings' || name === 'desk' || name === 'spend') { base = 'notes'; basePath = '/notes'; }
-    else if (name === 'walk') { base = 'trip'; basePath = '/trip'; }
+    else if (name === 'walk') { base = 'trip'; basePath = tripPath(); }
     // 거리를 보고 고른 장소는 상세에서도 같은 기준으로 길을 연다.
     if (name === 'place' && ['near','eat','first'].includes(was.name)) history.replaceState({ ...s, near:true },'');
     if (name !== 'trip' && name !== 'place') editing = false;
     if (name === 'find') { showCourses = a === 'courses'; asking = false; renderFind(); }
     if (['near','eat','first'].includes(name)) paintNear();
-    if (name === 'trip') renderTrip();
+    if (name === 'trip') { enterDay(); renderTrip(); }
     if (name === 'walk') renderWalk();
     if (name === 'way') renderWay();
     if (name === 'talk') renderTalk(a);
@@ -726,7 +734,7 @@
       if (!typing) {
         const c = choice(p), pair = el('div',null,'choices'), on = c?.state === 'want', planned = inTrip(p);
         const want = act('want','가볼 곳','<path d="M6 3.5h12V21l-6-4.5L6 21z"/>',() => { if (choose(p,on ? null : 'want') && !on) keptFirst(p); }); want.setAttribute('aria-pressed',String(on));
-        pair.append(want,act('trip',planned ? '일정에서 빼기' : '일정에 담기',planned ? '<path d="M5 12h14"/>' : '<path d="M12 5v14M5 12h14"/>',() => { toggleTrip(p); paint(); }));
+        pair.append(want,act('trip',planned ? plan ? holding(p).length ? planText(p) : '날짜 정하기' : '일정에서 빼기' : '일정에 담기',planned && !plan ? '<path d="M5 12h14"/>' : '<path d="M12 5v14M5 12h14"/>',() => { toggleTrip(p); paint(); }));
         pair.setAttribute('role','group'); pair.setAttribute('aria-label','내 결정'); pick.replaceChildren(pair);
         if (c?.state === 'skip') {
           const label = el('label','안 갈 곳으로 두었어요. 이유 (선택)','field'), why = el('input'); why.id = 'skip-why'; why.maxLength = 200; why.value = c.why; why.enterKeyHint = 'done';
@@ -940,10 +948,10 @@
     box.replaceChildren(...parts,dock);
   }
   // 적기와 고치기. 금액만 적으면 저장된다.
-  function writeSpend({ row = null, place = null } = {}) {
+  function writeSpend({ row = null, place = null, day = '' } = {}) {
     const doc = readSpend(); if (doc.error) return notice(doc.error);
     const body = sheet(row ? '쓴 돈 고치기' : '쓴 돈 적기'), form = el('form'), money = el('label','얼마 썼어요? (위안)','field spend-money'), input = el('input'), worth = el('p',null,'sub'), wrong = el('span',null,'error');
-    const last = doc.items.at(-1), code = row ? row.city : place ? cityOf(place) : city, draft = row ? { ...row } : { kind:Spend.kindFor(place?.category) || 'eat', pay:last?.pay || 'alipay', place:place?.id || '', name:place?.ko || '', memo:'', date:dayNow() };
+    const last = doc.items.at(-1), code = row ? row.city : place ? cityOf(place) : city, draft = row ? { ...row } : { kind:Spend.kindFor(place?.category) || 'eat', pay:last?.pay || 'alipay', place:place?.id || '', name:place?.ko || '', memo:'', date:day || dayNow() };
     let touched = Boolean(row || place); worth.hidden = !doc.rate;
     input.type = 'text'; input.inputMode = 'decimal'; input.maxLength = 12; input.autocomplete = 'off'; input.placeholder = '0'; input.value = row ? Spend.yuan(row.fen) : ''; wrong.hidden = true; wrong.setAttribute('role','alert');
     const paintWorth = () => { const fen = Spend.amount(input.value); worth.textContent = fen && doc.rate ? Spend.won(fen,doc.rate) : ''; }; input.oninput = () => { wrong.hidden = true; input.removeAttribute('aria-invalid'); paintWorth(); }; paintWorth(); money.append(input,wrong);
@@ -1394,9 +1402,9 @@
     const byCity = (ps,make) => { for (const [code,name] of cities) { const mine = ps.filter(p => cityOf(p) === code); if (!mine.length) continue; const h = el('h2',name,'area'), ul = el('ul',null,'items'); h.append(el('span',String(mine.length))); ul.append(...mine.map(make)); box.append(h,ul); } };
     if (noteTab === 'want') {
       byCity(chosen('want'),p => {
-        const on = inTrip(p), end = button(on ? '빼기' : '담기',() => { toggleTrip(p); renderNotes(); $('note-list').querySelector(`[data-id="${CSS.escape(p.id)}"]`)?.focus(); },'btn-text');
-        end.setAttribute('aria-label',on ? `${p.ko} 일정에서 빼기` : `${p.ko} 일정에 담기`);
-        return item(p,{ line:[p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소', note:[on && `일정 ‘${current(cityOf(p)).title}’에 있어요`,status(p)].filter(Boolean).join('. '), end });
+        const on = inTrip(p), end = button(plan ? on ? '바꾸기' : '날짜 정하기' : on ? '빼기' : '담기',() => { toggleTrip(p); renderNotes(); $('note-list').querySelector(`[data-id="${CSS.escape(p.id)}"]`)?.focus(); },'btn-text');
+        end.setAttribute('aria-label',plan ? `${p.ko} 며칠째에 갈지 고르기` : on ? `${p.ko} 일정에서 빼기` : `${p.ko} 일정에 담기`);
+        return item(p,{ line:[p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소', note:[on && planText(p),status(p)].filter(Boolean).join('. '), end });
       });
       if (!counts.want) none('아직 가볼 곳이 없어요','마음에 드는 장소의 책갈피를 누르면 여기에 모여요.','장소 찾기',() => go('/find'));
     }
@@ -1449,15 +1457,24 @@
   let editing = false;
   const editButton = () => $('route').querySelector('.edit');
   function renderTrip() {
+    if (base !== 'trip') return; // 다른 화면에 있을 때는 돌아올 때 그린다.
+    let view = viewOf(basePath);
+    if (view.kind === 'free' && plan && !isFree(city,tripsOf(city).active)) { const s = tripsOf(city), i = s.trips.findLastIndex((_,i) => isFree(city,i)); if (i < 0) view = { kind:'all' }; else s.active = i; }
+    if (view.kind === 'day') { const s = tripsOf(city), i = dayIndex(city,view.date); if (i >= 0 && s.active !== i) { s.active = i; if (s.canSave) save(''); } }
+    const all = view.kind === 'all'; $('stay').hidden = $('summary').hidden = $('route').parentElement.hidden = all;
+    renderDays(view); $('trip-day').replaceChildren(); if (all) return renderPlan();
     renderStay();
+    if (view.kind === 'day' && dayIndex(city,view.date) < 0) { $('summary').replaceChildren(); $('route-map').hidden = true; editing = false; emptyDay(view); renderDayFoot(view); return; }
     const state = tripsOf(city), t = current(), box = $('route'), sum = $('summary'), ps = t.ids.map(id => stop(id) || lost(id)), known = ps.filter(p => !p.lost && !p.stay);
     const bed = ps.length ? stayOf(city) : null, start = bed && t.out, end = bed && t.back, seq = [...start ? [bed] : [],...ps,...end ? [bed] : []];
     if (!ps.length) editing = false;
     const name = $('trip-name');
-    if (state.trips.length > 1) { const b = button('',chooseTrip); b.setAttribute('aria-haspopup','dialog'); b.innerHTML = svg('<path d="m6 9 6 6 6-6"/>'); b.prepend(t.title); name.replaceChildren(b); }
+    if (view.kind === 'day') name.textContent = dayTitle(view.n);
+    else if (state.trips.filter((_,i) => !plan || isFree(city,i)).length > 1) { const b = button('',chooseTrip); b.setAttribute('aria-haspopup','dialog'); b.innerHTML = svg('<path d="m6 9 6 6 6-6"/>'); b.prepend(t.title); name.replaceChildren(b); }
     else name.textContent = t.title;
     box.replaceChildren(); sum.replaceChildren();
     window.WalkMap.render($('route-map'),[...start ? [{place:bed,n:'숙'}] : [],...ps.map((place,i) => ({place,n:i+1})),...end && !start ? [{place:bed,n:'숙'}] : []],{route:true,closed:start && end,onPick:p => p.stay ? openStay() : openDetail(p)});
+    if (!ps.length && view.kind === 'day') { emptyDay(view); renderDayFoot(view); return; }
     if (!ps.length) {
       const empty = el('div',null,'empty'), acts = el('div',null,'actions'), wants = mineToo().some(p => cityOf(p) === city && choice(p)?.state === 'want');
       acts.append(...wants ? [button('가볼 곳에서 고르기',addPlaces,'btn-fill'),button('추천 코스 보기',coursesFromTrip,'btn-line')] : [button('추천 코스 보기',coursesFromTrip,'btn-fill'),button('장소 더하기',addPlaces,'btn-line')]);
@@ -1472,7 +1489,7 @@
       sum.append(el('strong',`${count}, ${km > FAR ? '' : `${km.toFixed(1)}km, `}${summary(sure)}`));
       sum.append(el('p',`직선거리로 셈했어요. ${unsure ? `지도 위치를 모르는 ${unsure}곳은 빠졌어요.` : '실제 길은 더 걸려요.'}`,'sub'));
     } else { sum.append(el('strong',count)); if (seq.length > 1) sum.append(el('p',unsure ? '지도 위치를 아는 곳이 적어 거리를 셈할 수 없어요.' : '모두 한 건물에 있어요.','sub')); }
-    const done = walkOf().done, went = id => done.some(d => d.id === id);
+    const done = walkOf().done, went = id => done.some(d => d.id === id), seen = id => went(id) || view.kind === 'day' && visits.some(v => v.placeId === id && v.date === view.date);
     if (!editing && known.length) {
       const n = known.filter(p => went(p.id)).length, far = km > FAR;
       sum.append(button(!n ? '출발하기' : n < known.length ? '이어서 가기' : '다녀온 결과 보기',() => go('/walk'),`${far ? 'btn-line' : 'btn-fill'} btn-big btn-wide`));
@@ -1518,7 +1535,7 @@
       const leg = el('li',null,'leg'), num = editing && ps.length > 2 ? button(String(i+1),() => moveTo(p,i),'num') : el('span',String(i+1),'num'), row = p.lost || editing ? el('div',null,'names') : button('',() => p.stay ? openStay() : openDetail(p),'place names');
       if (num.type) { num.setAttribute('aria-label',`${p.ko}, 지금 ${i+1}번째. 다른 자리로 옮기기`); num.setAttribute('aria-haspopup','dialog'); num.dataset.at = p.id; } else num.setAttribute('aria-hidden','true');
       row.append(el('strong',p.ko),el('span',p.lost ? '편집에서 뺄 수 있어요' : p.stay ? '숙소에 들르기' : [p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소','sub'));
-      if (!editing && went(p.id)) row.append(el('span','도착했어요','note-line'));
+      if (!editing && seen(p.id)) row.append(el('span','다녀왔어요','note-line'));
       if (row.type) row.dataset.id = p.id;
       leg.append(num,row);
       if (editing) {
@@ -1540,7 +1557,182 @@
     const adds = el('div',null,'actions'); adds.append(button('장소 더하기',addPlaces,'btn-line'));
     if (!start || !end) adds.append(button('숙소 넣기',addStay,'btn-line'));
     if (stayOf(city) && ps.length > 1 && !t.ids.includes('stay-' + city)) adds.append(button('중간에 숙소 들르기',visitStay,'btn-line'));
-    box.append(legs,adds);
+    box.append(legs,adds); if (view.kind === 'day') renderDayFoot(view);
+  }
+  /* 날짜별 여행. 여행 날짜는 plan.js가, 하루의 갈 곳은 일정의 day가 갖는다. 설계는 SCREENS.md 4.5-1. */
+  // 보고 있는 곳. all은 여행 전체, day는 하루, free는 날짜 없는 일정(날짜를 안 정했으면 늘 이것).
+  function viewOf(path) {
+    if (!plan) return { kind:'free' };
+    const a = path.split('/')[2] || '', now = Plan.when(plan,today()), n = /^\d+$/.test(a) ? +a : !a && now.state === 'during' ? now.n : 0;
+    if (a === 'free') return { kind:'free' };
+    return n > 0 && n <= Plan.size(plan) ? { kind:'day', n, date:Plan.dateOf(plan,n) } : { kind:'all' };
+  }
+  // 지금 고른 일정이 보이는 주소.
+  function tripPath() { if (!plan) return '/trip'; const s = tripsOf(city), i = s.active; return isFree(city,i) ? '/trip/free' : `/trip/${Plan.dayNo(plan,s.trips[i].day)}`; }
+  const dayTitle = n => Plan.dateOf(plan,n) === today() ? `오늘은 ${n}일째` : `${n}일째`;
+  // 그날 다른 도시에만 갈 곳이 있으면 그 도시로 바꿔 보여 준다.
+  function enterDay() { const v = viewOf(basePath); if (v.kind !== 'day') return; const rows = filled(v.date); if (rows.length && !rows.some(r => r.code === city)) switchCity(rows[0].code,false); }
+  // 그날의 일정이 없으면 만들고, 지금 고른 일정으로 삼는다. 저장은 부른 쪽에서 한다.
+  function dayTrip(code,date) {
+    const s = tripsOf(code), at = dayIndex(code,date); if (at >= 0) return at;
+    if (s.trips.length === 1 && untouched(s.trips[0],code)) s.trips.pop();
+    return s.trips.push({ title:Plan.title(cities.get(code),date), ids:[], day:date }) - 1;
+  }
+  function openDay() { const v = base === 'trip' ? viewOf(basePath) : {}; if (v.kind !== 'day') return; const at = dayTrip(city,v.date); tripsOf(city).active = at; }
+  // 날짜 줄. 여행 날짜를 안 정했으면 정하는 한 줄만 보인다.
+  function renderDays(view) {
+    const box = $('trip-plan');
+    if (!plan) { const ul = el('ul',null,'items'), b = button('',() => planDates()); ul.append(goRow(b,'여행 날짜 정하기','가는 날과 오는 날을 정하면 하루씩 나눠 봐요')); b.setAttribute('aria-haspopup','dialog'); box.replaceChildren(ul); return; }
+    if (view.kind === 'all') return;
+    const line = el('div',null,'days'), held = box.contains(document.activeElement), left = box.querySelector('.days')?.scrollLeft; line.setAttribute('role','group'); line.setAttribute('aria-label','날짜 고르기');
+    const chip = (text,sub,on,path) => { const b = button('',() => go(path,true)); b.append(el('strong',text),el('span',sub)); b.setAttribute('aria-pressed',String(on)); line.append(b); return b; };
+    chip('전체',`${Plan.size(plan)}일`,false,'/trip/all');
+    for (let n = 1; n <= Plan.size(plan); n++) { const d = Plan.dateOf(plan,n), b = chip(`${n}일째`,`${+d.slice(8)}일 ${Plan.week(d)}`,view.n === n,`/trip/${n}`); if (d === today()) b.setAttribute('aria-current','date'); }
+    const t = view.kind === 'day' && tripsOf(city).trips[dayIndex(city,view.date)], named = t && t.title !== Plan.title(cities.get(city),view.date) && t.title;
+    box.replaceChildren(line,el('p',view.kind === 'day' ? [Plan.long(view.date),cities.get(city),named].filter(Boolean).join(', ') : '날짜를 정하지 않은 일정이에요.','sub'));
+    const on = line.querySelector('[aria-pressed=true]'); line.scrollLeft = left ?? 0;
+    if (on && (on.offsetLeft < line.scrollLeft || on.offsetLeft + on.offsetWidth > line.scrollLeft + line.clientWidth)) line.scrollLeft = on.offsetLeft - line.clientWidth / 3;
+    if (held) (on || line.firstChild).focus({ preventScroll:true });
+  }
+  const names3 = ps => ps.slice(0,3).join(', ') + (ps.length > 3 ? ` 외 ${ps.length - 3}곳` : '');
+  const loose = () => mineToo().filter(p => choice(p)?.state === 'want' && !p.hotel && !holding(p).length);
+  function renderPlan() {
+    const box = $('trip-plan'), now = Plan.when(plan,today()), size = Plan.size(plan), ul = el('ul',null,'items'), went = new Set(), spends = readSpend().items, rest = loose();
+    for (let n = 1; n <= size; n++) {
+      const date = Plan.dateOf(plan,n), rows = filled(date), sum = spends.filter(r => r.date === date).reduce((a,r) => a + r.fen,0); rows.forEach(r => went.add(cities.get(r.code)));
+      const stops = rows.flatMap(r => r.t.ids.map(id => (stop(id) || lost(id)).ko)), li = goRow(button('',() => go(`/trip/${n}`)),`${date === today() ? '오늘, ' : ''}${n}일째, ${Plan.long(date)}`,stops.length ? names3(stops) : '아직 비어 있어요');
+      if (sum) li.querySelector('.names').append(el('span',`쓴 돈 ${Spend.yuan(sum)}위안`,'note-line')); ul.append(li);
+    }
+    $('trip-name').textContent = `${[...went].join(', ') || cities.get(city)} 여행`;
+    const big = now.state === 'before' ? now.left === 1 ? '내일 출발해요' : `출발까지 ${now.left}일` : now.state === 'during' ? `오늘은 ${now.n}일째` : '다녀온 여행이에요', span = el('p',size === 1 ? Plan.long(plan.from) : `${Plan.long(plan.from)}부터 ${Plan.long(plan.to)}까지`,'sub plan-span');
+    span.append(button(now.state === 'after' ? '새 여행 정하기' : '고치기',() => planDates(now.state === 'after'),'btn-text'));
+    const parts = [el('p',big,'plan-big'),span,ul];
+    if (rest.length && now.state !== 'after') parts.push(el('p',`며칠째에 갈지 안 정한 가볼 곳이 ${rest.length}곳 있어요.`,'sub gap'),button('가볼 곳을 날짜에 넣기',placeLoose,'btn-fill btn-big btn-wide'));
+    else if (!went.size && now.state !== 'after') parts.push(button('갈 곳 찾아보기',() => go('/find'),'btn-fill btn-big btn-wide gap'));
+    // 날짜 없는 일정. 여행 날짜를 정하기 전에 만든 것이 여기에 남는다.
+    const free = [...cities].flatMap(([code,name]) => tripsOf(code).trips.map((t,i) => ({ code, name, t, i }))).filter(r => r.t.ids.length && isFree(r.code,r.i));
+    if (free.length) { const list = el('ul',null,'items'); list.append(...free.map(r => goRow(button('',() => { if (r.code !== city) switchCity(r.code); showTrip(r.i); save(''); go('/trip/free'); }),r.t.title,`${r.name}, ${r.t.ids.length}곳`))); parts.push(el('h2','날짜 없는 일정','area'),list); }
+    box.replaceChildren(...parts);
+  }
+  function emptyDay(view) {
+    $('trip-name').textContent = dayTitle(view.n);
+    const empty = el('div',null,'empty'), acts = el('div',null,'actions'), wants = loose().some(p => cityOf(p) === city), other = filled(view.date).filter(r => r.code !== city);
+    acts.append(button(wants ? '가볼 곳에서 고르기' : '장소 더하기',addPlaces,'btn-fill'),button('추천 코스 보기',coursesFromTrip,'btn-line'));
+    empty.append(el('strong',other.length ? `${cities.get(city)}에서 갈 곳은 아직 없어요` : '이날은 아직 비어 있어요'),el('p',other.length ? '' : '다른 도시에 가는 날이면 위에서 도시를 바꾼 뒤 담으세요.'),acts);
+    $('route').replaceChildren(empty,...otherCities(view));
+  }
+  const otherCities = view => { const rows = filled(view.date).filter(r => r.code !== city); if (!rows.length) return []; const ul = el('ul',null,'items gap'); ul.append(...rows.map(r => goRow(button('',() => { switchCity(r.code); window.scrollTo(0,0); }),`이날 ${cities.get(r.code)}에도 가요`,names3(r.t.ids.map(id => (stop(id) || lost(id)).ko))))); return [ul]; };
+  // 하루의 아래쪽. 다른 도시, 쓴 돈, 남긴 기록, 못 간 곳 정리.
+  function renderDayFoot(view) {
+    if (editing) return;
+    const box = $('trip-day'), past = view.date <= today(), that = view.date === today() ? '오늘' : '이날', at = dayIndex(city,view.date), parts = at >= 0 && tripsOf(city).trips[at].ids.length ? otherCities(view) : [];
+    if (past && at >= 0 && undone(view).length) parts.push(button(`${that} 못 간 곳 정리하기`,() => settleDay(view),'btn-line btn-big btn-wide gap'));
+    const { items } = readSpend(), paid = items.filter(r => r.date === view.date), notes = visits.filter(v => v.date === view.date);
+    if (past || paid.length) {
+      const h = el('h2',`${that} 쓴 돈`,'area spend-day'), ul = el('ul',null,'items'); if (paid.length) h.append(el('span',`${Spend.yuan(paid.reduce((a,r) => a + r.fen,0))}위안`));
+      if (paid.length) ul.append(goRow(button('',() => { spendTrip = Spend.trips(items).find(t => t.items.some(r => r.id === paid[0].id))?.from || ''; go('/spend'); }),Spend.kinds(paid).map(k => `${k.ko} ${Spend.yuan(k.total)}`).join(', '),`${paid.length}건`));
+      parts.push(h,...paid.length ? [ul] : [],button('쓴 돈 적기',() => writeSpend({ day:view.date }),'btn-line'));
+    }
+    if (notes.length) { const h = el('h2',`${that} 남긴 기록`,'area spend-day'), ul = el('ul',null,'items'); h.append(el('span',`${notes.length}건`)); ul.append(...notes.map(v => { const p = find(v.placeId); return goRow(button('',() => p && openDetail(p)),p ? p.ko : '이 기기에 없는 장소',(v.text || v.menu || '').slice(0,60)); })); parts.push(h,ul); }
+    box.replaceChildren(...parts);
+  }
+  // 다녀왔다고 하지 않은 곳. 일정 따라가기와 그날의 방문 기록을 함께 본다.
+  function undone(view) {
+    const at = dayIndex(city,view.date), t = tripsOf(city).trips[at], w = walks[`${city}/${at}`]; if (!t) return [];
+    return t.ids.map(find).filter(p => p && !w?.done.some(d => d.id === p.id) && !visits.some(v => v.placeId === p.id && v.date === view.date));
+  }
+  function settleDay(view) {
+    const body = sheet(`${view.n}일째 정리`), next = view.n < Plan.size(plan) ? view.n + 1 : 0, soon = view.date === today() ? '내일로' : '다음 날로'; let moved = 0; // 옮긴 순서대로 다음 날의 앞에 놓는다.
+    const paint = () => {
+      const left = undone(view), total = tripsOf(city).trips[dayIndex(city,view.date)].ids.map(find).filter(Boolean).length, ul = el('ul',null,'settle');
+      if (!left.length) { const acts = stack(next ? button(`${next}일째 보기`,() => go(`/trip/${next}`),'btn-fill btn-big') : button('닫기',() => $('sheet').close(),'btn-fill btn-big')); body.replaceChildren(el('p',`${view.n}일째를 모두 정리했어요.`),acts); acts.querySelector('button').focus(); return; }
+      for (const p of left) {
+        const li = el('li'), acts = el('div',null,'choices'), run = fn => () => { fn(); renderTrip(); paint(); body.querySelector('button')?.focus({ preventScroll:true }); };
+        acts.append(button('다녀왔어요',run(() => setWalk(x => { x.done = [...x.done.filter(d => d.id !== p.id),{ id:p.id, date:view.date }]; })),'btn-line'));
+        if (next) acts.append(button(soon,run(() => putOnDay(p,next,moved++)),'btn-line'));
+        acts.append(button('이번엔 빼기',run(() => dropFromTrip(p)),'btn-line')); for (const b of acts.children) b.setAttribute('aria-label',`${p.ko} ${b.textContent}${b.textContent === soon ? ' 옮기기' : ''}`);
+        li.append(el('strong',p.ko),acts); ul.append(li);
+      }
+      body.replaceChildren(el('p',`${total}곳 중 ${total - left.length}곳에 다녀왔어요. 나머지는 어떻게 할까요?`),ul,el('p','빼도 가볼 곳에는 남아요.','sub after'));
+    };
+    paint();
+  }
+  // 하루에만 넣어 둔 곳은 옮기고, 아니면 더한다. spot은 그날의 몇 번째 자리에 넣을지이고, 없으면 끝에 넣는다.
+  function putOnDay(p,n,spot = Infinity) {
+    syncTrips(); const code = cityOf(p), was = holding(p), s = tripsOf(code), seen = s.trips[s.active], to = s.trips[dayTrip(code,Plan.dateOf(plan,n))];
+    s.active = Math.max(0,s.trips.indexOf(seen));
+    if (!to.ids.includes(p.id)) to.ids.splice(spot,0,p.id);
+    const gone = was.length === 1 && was[0].t !== to ? was[0].t : null; if (gone) gone.ids.splice(gone.ids.indexOf(p.id),1);
+    if (save(`${p.ko}, ${n}일째${gone ? '로 옮겼어요' : '에 넣었어요'}.`,code) === false) return false;
+    if (gone) forgetWalk(p.id,code,s.trips.indexOf(gone)); wantToo([p.id]); return true;
+  }
+  // 모든 날에서 뺀다. 가볼 곳에는 남는다.
+  function takeOff(p) {
+    syncTrips(); const code = cityOf(p), s = tripsOf(code), from = new Set([...holding(p).map(r => r.t),...s.trips[s.active].ids.includes(p.id) ? [s.trips[s.active]] : []]);
+    for (const t of from) t.ids.splice(t.ids.indexOf(p.id),1);
+    if (save('일정에서 뺐어요. 가볼 곳에는 남아 있어요.',code) !== false) for (const t of from) forgetWalk(p.id,code,s.trips.indexOf(t));
+  }
+  // 며칠째에 갈지 고르기. 그날 가는 곳 가운데 가장 가까운 곳까지의 거리를 함께 보인다.
+  function pickDay(p,after) {
+    const code = cityOf(p), was = holding(p), planned = inTrip(p), one = was.length === 1 ? was[0].n : 0, body = sheet('며칠째에 갈까요?'), box = el('div',null,'day-picks'), days = [];
+    for (let n = 1; n <= Plan.size(plan); n++) {
+      const date = Plan.dateOf(plan,n), t = tripsOf(code).trips[dayIndex(code,date)], bed = t?.out && stayOf(code), others = filled(date).filter(r => r.code !== code).map(r => cities.get(r.code));
+      const near = coords(p) ? [...bed ? [bed] : [],...(t?.ids || []).map(stop)].filter(x => x && x.id !== p.id && coords(x)).map(x => ({ x, km:distance(p,x) })).sort((a,b) => a.km - b.km)[0] : null, on = t?.ids.includes(p.id);
+      days.push({ n, date, on, km:near?.km ?? Infinity, sub:on ? '이날 가기로 했어요' : near ? together(p,near.x) ? `그날 가는 ${near.x.ko}, 같은 건물에 있어요` : `그날 가는 ${near.x.ko}에서 직선거리 ${far(near.km)}` : t?.ids.length ? `${t.ids.length}곳 가는 날이에요` : others.length ? `${others.join(', ')}에 가는 날이에요` : '아직 비어 있어요' });
+    }
+    const ahead = days.filter(d => d.date >= today()), some = ahead.length ? ahead : days, best = some.reduce((a,d) => d.km < a.km ? d : a,some[0]);
+    let pick = one || best.n; const ok = button('',() => {
+      if (pick) { if (putOnDay(p,pick) === false) return; } else if (planned) takeOff(p); else if (choice(p)?.state !== 'want' && choose(p,'want')) notice('가볼 곳에 담았어요.');
+      if (after) after(); else $('sheet').close(); refreshAll();
+    },'btn-fill btn-big btn-wide spend-save');
+    const row = (n,text,sub) => { const b = button('',() => { pick = n; paint(); }); b.append(el('strong',text),el('span',sub)); b.dataset.n = n; box.append(b); };
+    for (const d of days) row(d.n,`${d.n}일째, ${Plan.long(d.date)}`,d.sub);
+    row(0,planned ? '일정에서 빼기' : '날짜는 나중에',planned ? '가볼 곳에는 남아요' : '가볼 곳에만 담아 둬요');
+    const paint = () => { for (const b of box.children) b.setAttribute('aria-pressed',String(+b.dataset.n === pick)); const on = days[pick - 1]?.on; ok.disabled = Boolean(on); ok.textContent = on ? '이날 가기로 했어요' : pick ? `${pick}일째${one ? '로 옮기기' : '에 넣기'}` : planned ? '일정에서 빼기' : '가볼 곳에 담기'; };
+    box.setAttribute('role','group'); box.setAttribute('aria-label','날짜'); paint(); body.append(el('p',p.ko),box,ok); box.querySelector('[aria-pressed=true]').focus({ preventScroll:true });
+  }
+  // 날짜를 안 정한 가볼 곳을 하나씩 골라 넣는다. 넣고 나면 이 목록으로 돌아온다.
+  function placeLoose() {
+    const rest = loose(); if (!rest.length) return $('sheet').close();
+    const body = sheet('어디부터 넣을까요?');
+    for (const [code,name] of cities) { const mine = rest.filter(p => cityOf(p) === code); if (!mine.length) continue; const ul = el('ul',null,'items'); ul.append(...mine.map(p => goRow(button('',() => pickDay(p,placeLoose)),p.ko,[p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소'))); body.append(el('h3',name,'area'),ul); }
+  }
+  // 날짜 없는 일정을 통째로 하루에 넣는다. 이미 갈 곳이 있는 날은 고를 수 없다.
+  function dateTrip() {
+    const code = city, t = current(), body = sheet('며칠째에 갈까요?'), box = el('div',null,'day-picks'); body.append(el('p',`‘${t.title}’ 일정, ${t.ids.length}곳`),box);
+    for (let n = 1; n <= Plan.size(plan); n++) {
+      const date = Plan.dateOf(plan,n), has = tripsOf(code).trips[dayIndex(code,date)], b = button('',() => {
+        syncTrips(); const s = tripsOf(code), i = s.trips.findIndex(x => x.title === t.title && x.ids.join() === t.ids.join() && x.day === t.day), old = dayIndex(code,date);
+        if (i < 0 || old >= 0 && s.trips[old].ids.length) { $('sheet').close(); return notice('그사이 일정이 바뀌었어요. 다시 골라 주세요.'); }
+        const mine = s.trips[i]; mine.day = date; if (old >= 0) s.trips.splice(old,1); s.active = s.trips.indexOf(mine);
+        if (save(`${n}일째에 넣었어요.`,code) === false) return; if (old >= 0) shiftWalks(code,old); go(`/trip/${n}`);
+      });
+      b.append(el('strong',`${n}일째, ${Plan.long(date)}`),el('span',has?.ids.length ? `이미 ${has.ids.length}곳을 넣은 날이에요` : filled(date).length ? `${filled(date).map(r => cities.get(r.code)).join(', ')}에 가는 날이에요` : '아직 비어 있어요')); b.disabled = Boolean(has?.ids.length); box.append(b);
+    }
+    body.append(button('나중에 정하기',() => $('sheet').close(),'btn-text btn-wide'));
+  }
+  function undate() { $('sheet').close(); delete current().day; if (save('날짜 없는 일정으로 옮겼어요.') !== false) go('/trip/free'); }
+  // 가는 날과 오는 날. fresh는 다녀온 뒤 새 여행을 정할 때이고, 지난 일정의 날짜를 옮기지 않는다.
+  function planDates(fresh = false) {
+    const old = fresh ? null : plan, body = sheet(old ? '여행 날짜 고치기' : '여행 날짜 정하기'), form = el('form'), wrong = el('p',null,'error'), input = (text,value) => { const label = el('label',text,'field'), i = el('input'); i.type = 'date'; i.value = value; label.append(i); form.append(label); return i; };
+    const from = input('가는 날',old?.from || ''), to = input('오는 날',old?.to || ''), submit = button('저장',null,'btn-fill btn-big btn-wide'); submit.type = 'submit'; form.noValidate = true; wrong.hidden = true; wrong.setAttribute('role','alert'); to.min = from.value;
+    from.onchange = () => { to.min = from.value; if (from.value && to.value < from.value) to.value = from.value; }; from.oninput = to.oninput = () => { wrong.hidden = true; };
+    form.onsubmit = e => {
+      e.preventDefault(); const why = Plan.wrong(from.value,to.value); if (why) { wrong.textContent = why; wrong.hidden = false; (from.value ? to : from).focus(); return; }
+      syncTrips(); const next = { from:from.value, to:to.value }; let off = 0; try { plan = Plan.write(next.from,next.to); } catch (err) { return notice(err.message); }
+      if (old) for (const code of cities.keys()) {
+        const s = tripsOf(code); let changed = false; if (!s.canSave) continue;
+        for (const t of s.trips) { if (!Plan.dayNo(old,t.day)) continue; const day = Plan.move(old,next,t.day); if (day === t.day) continue; changed = true; if (day && t.title === Plan.title(cities.get(code),t.day)) t.title = Plan.title(cities.get(code),day); if (day) t.day = day; else { delete t.day; if (t.ids.length) off++; } }
+        if (changed) save('',code);
+      }
+      $('sheet').close(); go('/trip/all',here.name === 'trip'); refreshAll(); notice(off ? `여행에서 빠진 날의 일정 ${off}개는 ‘날짜 없는 일정’에 두었어요.` : '여행 날짜를 저장했어요.');
+    };
+    form.append(wrong,submit); body.append(form); if (!old) body.append(el('p','이미 만든 일정은 그대로 있어요. 날짜를 정한 뒤 며칠째에 갈지 골라 넣을 수 있어요.','sub after')); from.focus();
+  }
+  function clearDates() {
+    if (!confirm('여행 날짜를 지울까요? 만든 일정과 쓴 돈, 기록은 남아요.')) return;
+    try { Plan.clear(); } catch (e) { return notice(e.message); }
+    plan = null; $('sheet').close(); go('/trip',true); refreshAll(); notice('여행 날짜를 지웠어요. 일정은 도시마다 그대로 있어요.');
   }
   function moveTo(p,from) {
     const body = sheet('몇 번째로 옮길까요?'), t = current(), ul = el('ul',null,'items');
@@ -1558,6 +1750,7 @@
   function chooseTrip() {
     const body = sheet('일정 고르기'), state = tripsOf(city), ul = el('ul',null,'items');
     state.trips.forEach((t,i) => {
+      if (plan && !isFree(city,i)) return; // 날짜가 있는 일정은 그날에서 본다.
       const li = el('li',null,'item'), row = button('',() => { state.active = i; editing = false; save(); $('sheet').close(); renderTrip(); openPlace?.paint(); },'place'), text = el('span',null,'names');
       text.append(el('strong',t.title),el('span',`${t.ids.length}곳`,'sub')); row.append(text);
       if (i === state.active) { row.setAttribute('aria-current','true'); row.append(el('span','보는 중','sub end')); }
@@ -1576,6 +1769,7 @@
     save('숙소를 가운데에 넣었어요. 화살표로 순서를 옮기세요.'); renderTrip(); $('route').querySelector(`[data-move="stay-${city}-1"]`)?.focus();
   }
   function addPlaces() {
+    openDay();
     const body = sheet('장소 더하기'), pool = mineToo().filter(p => cityOf(p) === city), state = p => choice(p)?.state;
     const label = el('label',null,'field'), input = el('input'), list = el('div');
     input.type = 'search'; input.placeholder = '장소, 호텔 이름으로 찾기'; input.autocomplete = 'off'; input.setAttribute('aria-label','더할 장소 찾기'); label.append(input); body.append(label,list);
@@ -1587,8 +1781,8 @@
           const ids = current().ids, at = ids.indexOf(p.id); if (at < 0) ids.push(p.id); else ids.splice(at,1);
           if (save(at < 0 ? '일정에 담았어요.' : '일정에서 뺐어요.') !== false && at < 0) wantToo([p.id]); paint(); renderTrip(); openPlace?.paint();
         },'place'), text = el('span',null,'names');
-        const paint = () => { row.setAttribute('aria-pressed',String(inTrip(p))); end.textContent = inTrip(p) ? '담았어요' : '담기'; };
-        text.append(el('strong',p.ko),el('span',[p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소','sub')); if (status(p)) text.append(el('span',status(p),'note-line'));
+        const paint = () => { const on = current().ids.includes(p.id); row.setAttribute('aria-pressed',String(on)); end.textContent = on ? '담았어요' : '담기'; };
+        text.append(el('strong',p.ko),el('span',[p.area,p.category].filter(Boolean).join(', ') || '내가 등록한 장소','sub')); const note = [holding(p).length && !current().ids.includes(p.id) && planText(p),status(p)].filter(Boolean).join('. '); if (note) text.append(el('span',note,'note-line'));
         row.append(catIcon(p),text,end); paint(); li.append(row); ul.append(li);
       }
       if (title) list.append(el('h3',title,'area')); list.append(ul);
@@ -1600,17 +1794,21 @@
         group('',hits); if (!hits.length) list.append(el('p',`‘${input.value.trim()}’에 맞는 곳을 찾지 못했어요.`,'none')); return;
       }
       // 이미 담은 곳은 순서 목록에서 보이므로 여기서는 뺀다.
-      const rest = pool.filter(p => !inTrip(p));
+      const rest = pool.filter(p => !current().ids.includes(p.id));
       group('가볼 곳',rest.filter(p => state(p) === 'want')); group('다른 장소',[...rest.filter(p => !state(p)),...rest.filter(p => state(p) === 'skip')]);
       if (!rest.length) list.append(el('p',`${cities.get(city)}의 장소를 모두 담았어요.`,'none'));
     };
     input.oninput = paintAll; paintAll();
-    body.append(button('목록에 없는 장소 등록',() => { $('sheet').close(); register('',p => { addToTrip(p); go('/trip'); }); },'btn-text gap'));
+    body.append(button('목록에 없는 장소 등록',() => { $('sheet').close(); register('',p => { addToTrip(p); go(tripPath()); }); },'btn-text gap'));
   }
   $('trip-more').onclick = () => {
-    const body = sheet('더 보기'), list = el('div',null,'choices-list');
+    const body = sheet('더 보기'), list = el('div',null,'choices-list'), view = viewOf(basePath), one = view.kind === 'free' || view.kind === 'day' && dayIndex(city,view.date) >= 0; body.append(list);
+    if (view.kind === 'free') list.append(plan ? button('며칠째에 갈지 정하기',dateTrip,'btn-line btn-big') : button('여행 날짜 정하기',() => planDates(),'btn-line btn-big'));
+    else list.append(button('여행 날짜 고치기',() => planDates(),'btn-line btn-big'));
+    if (!one) { list.append(button('다른 일정 가져오기',() => importer(),'btn-line btn-big')); if (view.kind === 'all') list.append(button('여행 날짜 지우기',clearDates,'btn-text btn-danger btn-big')); return; }
     const share = button('공유',shareTrip,'btn-line btn-big'); share.disabled = !shared().ids.length;
-    list.append(button('새 일정 만들기',() => nameTrip(true),'btn-line btn-big'),button('이름 바꾸기',() => nameTrip(false),'btn-line btn-big'),share,button('다른 일정 가져오기',() => importer(),'btn-line btn-big'),button('이 일정 삭제',deleteTrip,'btn-text btn-danger btn-big')); body.append(list);
+    if (view.kind === 'free') list.append(button('새 일정 만들기',() => nameTrip(true),'btn-line btn-big')); else list.append(button('이날에서 떼어 두기',undate,'btn-line btn-big'));
+    list.append(button('이름 바꾸기',() => nameTrip(false),'btn-line btn-big'),share,button('다른 일정 가져오기',() => importer(),'btn-line btn-big'),button('이 일정 삭제',deleteTrip,'btn-text btn-danger btn-big'));
     if (share.disabled) body.append(el('p',current().ids.length ? '직접 등록한 장소는 공유할 수 없어요.' : '장소를 담으면 공유할 수 있어요.','sub after'));
   };
   function nameTrip(fresh) {
@@ -1620,7 +1818,7 @@
       e.preventDefault(); const title = name.value.trim();
       if (!title) { name.value = ''; form.reportValidity(); return; }
       $('sheet').close();
-      if (fresh) return addTrip({ title, ids:[] });
+      if (fresh) { addTrip({ title, ids:[] }); return plan ? go('/trip/free',true) : undefined; }
       current().title = title; save('이름을 바꿨어요.'); renderTrip();
     };
   }
@@ -1631,15 +1829,21 @@
     s.trips.splice(at,1); if (!s.trips.length) s.trips.push(blank(city));
     s.active = Math.min(at,s.trips.length - 1); editing = false; $('sheet').close();
     if (save('일정을 삭제했어요.') === false) return;
-    // 걷기 진행은 일정의 순번으로 찾으므로 뒤쪽 일정의 순번을 하나씩 당긴다.
-    const moved = {};
-    for (const [k,w] of Object.entries(walks)) { const [code,n] = k.split('/'); if (code !== city || +n < at) moved[k] = w; else if (+n > at) moved[`${code}/${n - 1}`] = w; }
-    walks = moved; storeWalks(); renderTrip(); openPlace?.paint();
+    shiftWalks(city,at); renderTrip(); openPlace?.paint();
   }
+  // 걷기 진행은 일정의 순번으로 찾으므로 뒤쪽 일정의 순번을 하나씩 당긴다.
+  function shiftWalks(where,at) {
+    loadWalks(); const moved = {};
+    for (const [k,w] of Object.entries(walks)) { const [code,n] = k.split('/'); if (code !== where || +n < at) moved[k] = w; else if (+n > at) moved[`${code}/${n - 1}`] = w; }
+    walks = moved; storeWalks();
+  }
+  // 고른 일정이 보이게 한다. 일정 화면이 열려 있으면 다시 그릴 때 오늘로 돌아가지 않게 주소도 맞춘다.
+  function showTrip(i) { tripsOf(city).active = i; if (base === 'trip') basePath = tripPath(); }
+  const untouched = (t,code) => !t.ids.length && !t.out && !t.back && !t.day && [blank(code).title,'나의 첫 산책'].includes(t.title);
   function addTrip(t) { syncTrips(); const s = tripsOf(city), [only] = s.trips;
     // 손대지 않은 빈 첫 일정은 남기지 않고 새 일정으로 바꾼다.
-    if (s.trips.length === 1 && !only.ids.length && !only.out && !only.back && [blank(city).title,'나의 첫 산책'].includes(only.title)) s.trips.pop();
-    s.trips.push(clone(t)); s.active = s.trips.length-1; editing = false; if (save(t.ids.length ? '새 일정으로 추가했어요.' : '새 일정을 만들었어요.') !== false) wantToo(t.ids); renderTrip(); openPlace?.paint(); }
+    if (s.trips.length === 1 && untouched(only,city)) s.trips.pop();
+    s.trips.push(clone(t)); showTrip(s.trips.length - 1); editing = false; if (save(t.ids.length ? '새 일정으로 추가했어요.' : '새 일정을 만들었어요.') !== false) wantToo(t.ids); renderTrip(); openPlace?.paint(); }
 
   /* 걷기. 다음 한 곳만 보여 준다. 진행은 일정마다 이 기기에 저장하고 위치는 추적하지 않는다. */
   const WALK = 'china.fieldnotes.walk.v1';
@@ -1659,8 +1863,8 @@
   const walkKey = () => `${city}/${tripsOf(city).active}`;
   const walkOf = () => Object.hasOwn(walks,walkKey()) ? walks[walkKey()] : { done:[], here:null };
   // 일정에서 뺀 곳은 걷기에서도 지운다.
-  function forgetWalk(id,code = city) {
-    loadWalks(); const w = walks[`${code}/${tripsOf(code).active}`]; if (!w) return;
+  function forgetWalk(id,code = city,at = tripsOf(code).active) {
+    loadWalks(); const w = walks[`${code}/${at}`]; if (!w) return;
     w.done = w.done.filter(d => d.id !== id); if (w.here === id) w.here = null; storeWalks();
   }
   function setWalk(change) {
@@ -1749,7 +1953,7 @@
       num.setAttribute('aria-hidden','true'); names.append(el('strong',p.ko),rich('span',advice(p),'sub')); row.append(num,names); li.append(row); ol.append(li);
     });
     box.tabIndex = -1;
-    box.replaceChildren(back,el('h1',course.title),sum,map,button('이 코스로 일정 만들기',() => { if (city !== cityOf(course)) switchCity(cityOf(course)); addTrip(course); go('/trip'); },'btn-fill btn-big btn-wide gap'),el('p','기존 일정은 그대로 두고 새로 추가해요.','sub after'),ol);
+    box.replaceChildren(back,el('h1',course.title),sum,map,button('이 코스로 일정 만들기',() => { if (city !== cityOf(course)) switchCity(cityOf(course)); addTrip(course); go(tripPath()); if (plan) dateTrip(); },'btn-fill btn-big btn-wide gap'),el('p','기존 일정은 그대로 두고 새로 추가해요.','sub after'),ol);
     window.WalkMap.render(map,stops.map((place,i) => ({place,n:i+1})),{route:true});
   }
 
@@ -1773,8 +1977,8 @@
   const sameTrip = t => tripsOf(cityOf(t)).trips.findIndex(x => x.title === t.title && x.ids.join() === t.ids.join());
   function takeTrip(t) {
     received = ''; $('sheet').close(); switchCity(cityOf(t)); syncTrips(); const at = sameTrip(t);
-    if (at < 0) addTrip(t); else { tripsOf(city).active = at; save('이미 가져온 일정을 열었어요.'); renderTrip(); }
-    go('/trip');
+    if (at < 0) addTrip(t); else { showTrip(at); save('이미 가져온 일정을 열었어요.'); renderTrip(); }
+    go(tripPath()); if (plan && !current().day) dateTrip();
   }
   // 받은 링크로 연 창. 링크 글자는 보이지 않고 일정의 이름과 장소만 보인다. 닫아도 이 창을 닫기 전에는 빈 일정에서 다시 열 수 있다.
   function receive(raw) {
@@ -1848,7 +2052,7 @@
     cityName: code => cities.get(code) || code,
     importTrip(t) {
       if (!cities.has(t.city) || !valid(t,t.city) || !t.ids.length) return false;
-      $('account').close(); switchCity(t.city); addTrip(t); go('/trip');
+      $('account').close(); switchCity(t.city); addTrip(t); go(tripPath());
       return true;
     }
   });

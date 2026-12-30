@@ -1,9 +1,10 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8'), spendCode = fs.readFileSync(path.join(__dirname,'..','spend.js'),'utf8');
+const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8'), spendCode = fs.readFileSync(path.join(__dirname,'..','spend.js'),'utf8'), planCode = fs.readFileSync(path.join(__dirname,'..','plan.js'),'utf8');
 function open(init) {
   const m = new Map(Object.entries(init || {})), localStorage = { getItem:k => m.has(k) ? m.get(k) : null, setItem:(k,v) => m.set(k,v), removeItem:k => m.delete(k) };
   const window = { localStorage, addEventListener() {}, dispatchEvent() {} };
+  vm.runInNewContext(planCode,{ window },{ filename:'plan.js' });
   vm.runInNewContext(spendCode,{ window },{ filename:'spend.js' });
   vm.runInNewContext(code,{ window, crypto:globalThis.crypto, Event:class {} },{ filename:'owner.js' });
   return { spend:window.Spend, guide:window.OwnerGuide, get:k => JSON.parse(m.get(k)) };
@@ -16,7 +17,7 @@ const KEY = 'weihai.fieldnotes.itineraries.v1';
 
 const none = { format:'china.fieldnotes.spend.v1', rate:0, items:[] }, paid = { ...none, rate:200, items:[{ id:'spend-00000000-0000-4000-8000-000000000001', city:'weihai', date:'2026-12-30', fen:18600, kind:'eat', pay:'alipay', place:'wh-wego', name:'점심', memo:'' }] };
 
-test('새 백업과 예전 다섯 형식을 모두 읽는다', () => {
+test('새 백업과 예전 여섯 형식을 모두 읽는다', () => {
   const { guide } = open(), read = doc => plain(guide.parseBackup(JSON.stringify(doc)));
   assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{}, spent:none });
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v2', owner, choices }).items,items);
@@ -49,6 +50,13 @@ test('가져온 일정은 기존 일정 뒤에 더하고, 두 번 가져와도 �
   assert.deepEqual(plain(guide.newTrips({ weihai:get(KEY).trips },{ weihai:[trip] })),{});
   const blank = open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }); blank.guide.addTrips({ weihai:[trip] });
   assert.deepEqual(blank.get(KEY).trips,[trip]);
+});
+test('여행 날짜와 일정의 날짜를 백업에 담고 읽는다. 틀린 날짜는 받지 않는다', () => {
+  const plan = { format:'china.fieldnotes.plan.v1', from:'2027-01-15', to:'2027-01-18' }, dated = { ...trip, day:'2027-01-15' }, doc = { format:'china.fieldnotes.backup.v7', owner, choices, again, stays, trips:{ ...trips, items:{ weihai:[dated] } }, spend:paid, plan };
+  const { guide, get } = open({ 'china.fieldnotes.plan.v1':JSON.stringify(plan), [KEY]:JSON.stringify({ trips:[trip], active:0 }) }), read = d => plain(guide.parseBackup(JSON.stringify(d)));
+  assert.deepEqual(read(doc).dates,plan); assert.deepEqual(read(doc).plans,{ weihai:[dated] }); assert.equal(read({ ...doc, plan:null }).dates,null); assert.equal(guide.backupState().pending,2);
+  assert.throws(() => read({ ...doc, plan:{ ...plan, to:'2027-01-01' } })); assert.deepEqual(read({ ...doc, trips:{ ...trips, items:{ weihai:[{ ...trip, day:'언젠가' }] } } }).plans,{ weihai:[trip] });
+  const other = open(); other.guide.addTrips({ weihai:[dated] }); assert.deepEqual(other.get(KEY).trips,[dated]);
 });
 test('쓴 돈도 백업할 것으로 센다', () => {
   assert.equal(open({ 'china.fieldnotes.spend.v1':JSON.stringify(paid) }).guide.backupState().pending,1); assert.equal(open({ 'china.fieldnotes.spend.v1':JSON.stringify(none) }).guide.backupState().pending,0);

@@ -43,7 +43,7 @@
     return KINDS.map(([id,ko]) => { const total = sum(items.filter(r => r.kind === id)); return { id, ko, total, part:all ? total / all : 0 }; }).filter(k => k.total).sort((a,b) => b.total - a.total);
   }
   const titleOf = r => r.name || r.memo || nameOf(KINDS,r.kind);
-  const about = r => [nameOf(KINDS,r.kind),nameOf(PAYS,r.pay),r.name && r.memo].filter(Boolean).join(', ');
+  const about = r => [(r.name || r.memo) && nameOf(KINDS,r.kind),nameOf(PAYS,r.pay),r.name && r.memo].filter(Boolean).join(', ');
   const dayText = date => { const [y,m,d] = date.split('-').map(Number); return `${m}월 ${d}일 ${'일월화수목금토'[new Date(Date.UTC(y,m - 1,d)).getUTCDay()]}요일`; };
   function report(t,rate,title) {
     const line = fen => `${yuan(fen)}위안${rate ? ` (${won(fen,rate)})` : ''}`;
