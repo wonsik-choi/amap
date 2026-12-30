@@ -58,7 +58,23 @@
     }).slice(0,count);
   }
   const BANDS = [[1.5,'걸어서 갈 만한 곳'],[5,'택시로 가까운 곳'],[20,'조금 먼 곳'],[Infinity,'멀리 있는 곳']];
-  const parts = { toGcj, locate, SLOTS, slotAt, monthAt:now => chinaTime(now).getUTCMonth() + 1, inSeason, suits, pick, BANDS };
+  // 고덕지도에서 이름으로 찾을 자리. 같은 동네 장소들의 가운데이고, 동네를 모르거나 넓게 흩어진 동네(교외)는 도시의 가운데에서 넓게 잡는다.
+  const middle = list => { const a = [...list].sort((x,y) => x - y); return a[a.length >> 1]; }, spread = list => Math.max(...list) - Math.min(...list);
+  function around(known, area) {
+    const at = (ps,half) => ({ lat:middle(ps.map(p => p.lat)), lon:middle(ps.map(p => p.lon)), half });
+    const same = area && area !== '그 밖의 곳' ? known.filter(p => p.area === area) : [];
+    if (same.length && spread(same.map(p => p.lat)) < .3 && spread(same.map(p => p.lon)) < .3) return at(same,.175);
+    return known.length ? at(known,same.length ? .5 : .175) : null;
+  }
+  // 휴대폰의 고덕지도 앱에서 찾는 링크. 자리를 넘기지 않으면 중국 밖에서는 결과가 나오지 않는다(2026-12-30, 한국의 휴대폰에서 확인).
+  // close면 그 자리에서 가까운 순서로, 아니면 그 자리를 둘러싼 네모(왼쪽 위, 오른쪽 아래) 안에서 찾는다.
+  function appFind(app, word, at, close) {
+    const head = app === 'ios' ? 'iosamap://' : 'androidamap://', q = encodeURIComponent(word), n = v => v.toFixed(4);
+    if (at && close) return `${head}arroundpoi?sourceApplication=webapp&keywords=${q}&lat=${n(at.lat)}&lon=${n(at.lon)}&dev=0`;
+    const box = at ? `&lat1=${n(at.lat + at.half)}&lon1=${n(at.lon - at.half)}&lat2=${n(at.lat - at.half)}&lon2=${n(at.lon + at.half)}` : '';
+    return `${head}poi?sourceApplication=webapp&${app === 'ios' ? 'name' : 'keywords'}=${q}${box}&dev=0`;
+  }
+  const parts = { around, appFind, toGcj, locate, SLOTS, slotAt, monthAt:now => chinaTime(now).getUTCMonth() + 1, inSeason, suits, pick, BANDS };
   if (typeof module === 'object') module.exports = parts;
   else window.Near = Object.freeze(parts);
 })();

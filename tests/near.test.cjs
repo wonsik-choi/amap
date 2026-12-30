@@ -1,7 +1,17 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { toGcj, locate, SLOTS, slotAt, monthAt, inSeason, suits, pick } = require('../near.js');
+const { toGcj, locate, SLOTS, slotAt, monthAt, inSeason, suits, pick, around, appFind } = require('../near.js');
 
+test('고덕지도 앱에서 찾을 때는 언제나 그 동네의 자리를 넘긴다', () => {
+  const ps = [[23.11,113.26],[23.12,113.27],[23.13,113.28]].map(([lat,lon]) => ({ lat, lon, area:'북경로' })), far = [{ lat:23.6, lon:113.8, area:'교외' },{ lat:23.0, lon:113.3, area:'교외' }];
+  assert.deepEqual(around([...ps,...far],'북경로'),{ lat:23.12, lon:113.27, half:.175 });
+  assert.equal(around([...ps,...far],'교외').half,.5); assert.equal(around([...ps,...far],'그 밖의 곳').half,.175); assert.ok(around(ps)); assert.equal(around([]),null);
+  // 2026-12-30에 휴대폰에서 된 두 가지 모양이다.
+  const q = encodeURIComponent('名创优品'), at = { lat:23.125, lon:113.325, half:.175 };
+  assert.equal(appFind('android','名创优品',at),`androidamap://poi?sourceApplication=webapp&keywords=${q}&lat1=23.3000&lon1=113.1500&lat2=22.9500&lon2=113.5000&dev=0`);
+  assert.equal(appFind('android','名创优品',{ lat:23.1232, lon:113.2689 },true),`androidamap://arroundpoi?sourceApplication=webapp&keywords=${q}&lat=23.1232&lon=113.2689&dev=0`);
+  assert.match(appFind('ios','名创优品',at),/^iosamap:\/\/poi\?.*&name=.*&lat1=.*&lon2=/);
+});
 test('휴대폰 위치를 장소 자료와 같은 좌표로 바꾸고 중국 밖은 그대로 둔다', () => {
   // 앞은 천안문 근처에서 널리 쓰는 확인값, 뒤는 서울(변환 범위 안이지만 그 근처에는 장소가 없다)과 뉴욕.
   const a = toGcj(39.9075,116.39723); assert.ok(Math.abs(a.lat - 39.908903) < 1e-5 && Math.abs(a.lon - 116.403473) < 1e-5);

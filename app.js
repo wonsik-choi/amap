@@ -522,7 +522,7 @@
   }
   // 찾는 곳이 목록에 없을 때 이어 갈 길.
   function otherWays(typed) {
-    const ul = el('ul',null,'items'), app = phoneOS(), a = link('',Urgent.href(typed,app,CN_CITY[city])); if (app) appLink(a); else { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    const ul = el('ul',null,'items'), app = phoneOS(), a = link('',app ? window.Near.appFind(app,typed,findArea(city)) : Urgent.href(typed,app,CN_CITY[city])); if (app) appLink(a); else { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     ul.append(goRow(a,'고덕지도에서 찾기','한국어로 안 나오면 영어나 중국어 이름으로 찾아 보세요'));
     if (window.Asks?.usable) ul.append(goRow(button('',() => go('/ask/' + city)),`${cities.get(city)}에 물어보기`));
     ul.append(goRow(button('',() => register(typed)),'직접 등록하기',`‘${typed}’의 이름과 주소를 적어 둬요`)); return ul;
@@ -705,13 +705,15 @@
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
   const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州', weihai:'威海' };
-  // 검색어에는 도시와 이름만 넣는다. 동네를 붙였을 때와 괄호가 있는 이름에서 고덕지도 앱의 결과가 나오지 않은 적이 있다(2026-12-30, 휴대폰에서 확인).
+  // 앱에는 이름과 찾을 자리를 함께 넘긴다(near.js의 appFind). 지점이 여럿인 가게는 아는 자리에서 가까운 순서로, 나머지는 그 동네를 둘러싼 범위 안에서 찾는다.
+  const knownIn = new Map(), findArea = (c,area) => { if (!knownIn.has(c)) knownIn.set(c,places.filter(p => cityOf(p) === c && coords(p) && !p.by && !p.inside)); return window.Near.around(knownIn.get(c),area); };
+  const findAt = p => coords(p) ? { lat:p.lat, lon:p.lon, half:.175 } : findArea(cityOf(p),p.area);
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
     const app = phoneOS();
     if (app) {
-      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${findName(p)}`), a = el('a',text,cls);
-      a.href = app === 'ios' ? `iosamap://poi?sourceApplication=webapp&name=${word}&dev=0` : `androidamap://poi?sourceApplication=webapp&keywords=${word}&dev=0`; return appLink(a);
+      const a = el('a',text,cls), chain = branchOf(p) || !isMine(p) && tailOf(p);
+      a.href = window.Near.appFind(app,findName(p),findAt(p),coords(p) && chain); return appLink(a);
     }
     const a = el('a',text,cls), u = new URL('https://uri.amap.com/search');
     u.search = new URLSearchParams({ keyword:findName(p),city:CN_CITY[cityOf(p)],view:'list' });
