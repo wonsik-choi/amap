@@ -306,6 +306,7 @@
 - 질문 한 건은 `.entry.ask`: 질문(14px 600), 답, 아래줄 `.entry-foot`. 답 `.answer`는 왼쪽 3px `--accent` 선과 12px 안쪽 여백으로 질문과 나눈다. `신고`는 눈에 띄지 않게 `--text-sub`.
 - `나도 궁금했어요`는 누르면 `--accent` 700.
 - 부탁 상자 `.ask-tip`과 답 알림 `.ask-new`는 `--accent-soft` 바탕, `--r-field`. 비슷한 질문 `.ask-near`는 `--bg-box`.
+- 도시에 물어보기 `#ask`에서는 묻기 버튼이 주 행동(`.btn-fill`)이고 질문 위에 이야깃거리나 장소 이름을 적는다. 찾기의 `#ask-city`는 위아래 1px `--line`의 한 줄.
 
 ### 8.3 초점, 알림, 진행
 

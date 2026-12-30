@@ -149,4 +149,5 @@
 - 답은 한 기기가 질문마다 하나이고 고쳐 쓸 수 있다. 질문을 지우면 답도 사라진다. 기기를 막으면 그 기기의 질문과 답을 모두 내린다. 내린 글은 30일 뒤에 지운다.
 - 저장: `asks`(`up`이 비면 질문, 아니면 그 질문의 답), `ask_same`(나도 궁금했어요), `ask_flags`. 이 PC의 자료 버전 1, 2를 열면 표만 더한다(버전 3).
 - 주소: `GET /api/asks?city=`, `POST /api/asks`, `POST /api/asks/answer`, `POST /api/asks/same`, `POST /api/asks/mine`, `DELETE /api/asks?id=`, `POST /api/asks/flag`. 하루에 질문은 기기 10번과 IP 30번, 답은 기기 30번과 IP 60번까지 받는다.
+- 도시에 남긴 질문은 `place` 자리에 `@weihai/taxi`처럼 도시와 이야깃거리를 적는다(`report-rules.js`의 `ABOUT`). 표는 바꾸지 않았다. 이 자리에는 별점과 제보를 받지 않는다. 이야깃거리의 이름은 바꿔도 되지만 열쇠(`taxi`)는 바꾸지 않는다.
 - 쓴 기기의 열쇠는 내보내지 않는다. 휴대폰을 바꾸면 내 질문의 답을 알려 주지 못한다.

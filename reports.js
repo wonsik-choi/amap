@@ -1,7 +1,7 @@
 'use strict';
 // 한 줄 제보 화면. 제보 읽기, 쓰기(창), 운영자 확인(#/desk). 이 PC에서는 server.cjs, 온라인에서는 api/index.mjs가 답한다.
 (() => {
-  const { KINDS, REASONS, LIMIT, tidy, size, problem, askProblem } = window.ReportRules, KEY = 'china.fieldnotes.reports.v1';
+  const { KINDS, REASONS, LIMIT, tidy, size, problem, askProblem, ABOUT, cityAsk } = window.ReportRules, KEY = 'china.fieldnotes.reports.v1';
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button',text,cls); b.type = 'button'; b.onclick = fn; return b; };
   const usable = /^https?:$/.test(location.protocol);
@@ -152,8 +152,8 @@
     }
     // 물어보기의 질문과 답. 답 없는 질문에는 운영자가 바로 답할 수 있다.
     function askCard(r) {
-      const a = el('article',null,'entry'), place = find(r.place), pair = el('div',null,'choices'), sent = new Date(r.created), send = (act2,done,more) => act({ of:'ask', id:r.id, act:act2, ...more },done);
-      a.append(button(place ? `${cityName(place)}, ${place.ko}` : '없어진 장소',() => place && goPlace(place),'btn-text'),el('strong',r.up ? `답: ${r.text}` : `질문: ${r.text}`));
+      const a = el('article',null,'entry'), whole = cityAsk(r.place), place = whole ? { city:whole.city, ko:ABOUT[whole.about], id:'' } : find(r.place), pair = el('div',null,'choices'), sent = new Date(r.created), send = (act2,done,more) => act({ of:'ask', id:r.id, act:act2, ...more },done);
+      a.append(button(place ? `${cityName(place)}, ${place.ko}` : '없어진 장소',() => whole ? location.assign('#/ask/' + whole.city) : place && goPlace(place),'btn-text'),el('strong',r.up ? `답: ${r.text}` : `질문: ${r.text}`));
       if (r.up) a.append(el('p',r.question ? `질문: ${r.question}` : '질문이 지워졌어요.','sub'));
       a.append(el('p',`${r.desk ? '운영자의 답, ' : ''}${sent.getMonth() + 1}월 ${sent.getDate()}일에 보냄${r.up ? '' : `, 답 ${r.answers}개`}`,'sub'));
       if (r.flags.length) a.append(el('p',`신고 ${r.flags.length}번: ${[...new Set(r.flags)].map(f => REASONS[f] || f).join(', ')}${r.state === 'hidden' ? '. 지금은 숨겼어요.' : ''}`,'warn-line'));

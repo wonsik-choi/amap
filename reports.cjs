@@ -2,7 +2,7 @@
 // 한 줄 제보, 별점·한줄평, 물어보기 서버. 이 PC의 server.cjs는 SQLite에, 온라인의 api/index.mjs는 Postgres에 저장한다. SQL은 둘 다 되는 문장만 쓴다.
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const body = require('./body.cjs');
-const { REASONS, tidy, problem, ratingProblem, askProblem } = require('./report-rules.js');
+const { REASONS, tidy, problem, ratingProblem, askProblem, ABOUT, cityPlace } = require('./report-rules.js');
 
 const DAY = 86400000, SESSION = 12 * 3600000, COOKIE = 'godabi_desk';
 const LIMITS = { device:10, ip:30, flag:10, desk:20, rate:30, rateIp:90, ask:10, askIp:30, answer:30, answerIp:60, same:60 }; // 하루에 받는 수
@@ -139,6 +139,7 @@ const digest = s => createHash('sha256').update(s).digest('hex');
 function createReports({ store, places, hotels = [], password = '', now = Date.now, ipOf = req => req.socket.remoteAddress }) {
   const cities = new Map(places.map(p => [p.id, p.city || 'shanghai'])), names = new Set(cities.values());
   const rated = new Map([...cities,...hotels.map(p => [p.id, p.city])]); // 숙소에도 별점을 준다.
+  const askable = new Map([...rated,...[...names].flatMap(c => Object.keys(ABOUT).map(k => [cityPlace(c,k),c]))]); // 도시에도 묻는다.
   const line = r => ({ id:r.id, place:r.place, stars:r.half / 2, name:r.name, text:r.text, month:new Date(r.created + 9 * 3600000).toISOString().slice(0,7), ...(r.state && { state:r.state }) });
   const dayOf = t => new Date(t + 9 * 3600000).toISOString().slice(0,10);
   // 답을 질문에 붙인다. 쓴 기기는 내보내지 않고 운영자의 답인지만 알린다.
@@ -253,8 +254,8 @@ function createReports({ store, places, hotels = [], password = '', now = Date.n
         await limit('answer:' + device,LIMITS.answer); await limit(whoIp(req,'answer'),LIMITS.answerIp);
         return { id:await store.answer({ id:randomBytes(16).toString('hex'), up:q.id, city:q.city, place:q.place, text, device, created:now() }) };
       }
-      check(rated.has(b.place),400,'질문할 수 없는 장소예요.');
-      const r = { id:randomBytes(16).toString('hex'), city:rated.get(b.place), place:b.place, text, device, created:now() }, old = await store.sameAsk(r); if (old) return { id:old.id };
+      check(askable.has(b.place),400,'질문할 수 없는 장소예요.');
+      const r = { id:randomBytes(16).toString('hex'), city:askable.get(b.place), place:b.place, text, device, created:now() }, old = await store.sameAsk(r); if (old) return { id:old.id };
       await limit('ask:' + device,LIMITS.ask); await limit(whoIp(req,'ask'),LIMITS.askIp);
       await store.addAsk(r); return { id:r.id };
     }

@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
-const { createReports, sqliteStore, postgresStore } = require('../reports.cjs'), { askProblem, quickAnswers, alike } = require('../report-rules.js'), postgres = require('./postgres.cjs');
+const { createReports, sqliteStore, postgresStore } = require('../reports.cjs'), { askProblem, quickAnswers, alike, aboutOf, cityAsk } = require('../report-rules.js'), postgres = require('./postgres.cjs');
 const password = 'test-desk-password', [A,B,C,D] = ['a','b','c','d'].map(k => k.repeat(64));
 
 async function setup(t, pg) {
@@ -33,6 +33,7 @@ test('누르기만 하면 되는 질문을 알아본다', () => {
 test('비슷한 질문을 찾는다', () => {
   const others = [{ text:'혼자 가도 자리 줘요?' },{ text:'외국 카드로 계산돼요?' },{ text:'한국어 메뉴판 있어요?' }];
   assert.equal(alike('알리페이만 되나요?',others)[0],others[1]); assert.equal(alike('혼밥 가능해요?',others)[0],others[0]); assert.deepEqual(alike('바다가 보여요?',others),[]); assert.deepEqual(alike('',others),[]);
+  assert.equal(alike('밤늦게 택시 잡혀요?',[{ text:'밤 11시에도 공항 택시 있어요?' }]).length,1);
 });
 
 both('질문과 답은 바로 보이고, 물어본 기기는 답을 알 수 있다', async ({ call, post, ask, open, mine, clock }) => {
@@ -44,6 +45,16 @@ both('질문과 답은 바로 보이고, 물어본 기기는 답을 알 수 있�
   const me = await mine(A); assert.equal(me.items[0].answers.length,2); assert.equal((await mine(B)).answers[0].up,id); assert.equal((await mine(D)).items.length,0);
   assert.ok(!JSON.stringify(await open()).includes('device')); assert.match((await call('GET','asks?city=dalian')).headers.get('cache-control'),/s-maxage=60/);
   assert.deepEqual((await call('GET','asks?city=shanghai')).body.items,[]); assert.equal((await ask('조용해요?',A,'hotel-dalian-x')).status,200);
+});
+both('장소가 없는 질문은 도시에 남기고, 별점은 받지 않는다', async ({ call, post, ask, open }) => {
+  const a = await ask('밤에도 택시 있어요?',A,'@dalian/taxi'), b = await ask('밤에도 택시 있어요?',A,'@shanghai/taxi'); assert.equal(a.status,200); assert.notEqual(a.body.id,b.body.id,'도시마다 따로');
+  await post('/answer',{ id:a.body.id, text:'있어요', key:B }); const [q] = await open(); assert.equal(q.place,'@dalian/taxi'); assert.equal(q.answers.length,1);
+  for (const place of ['@dalian/x','@seoul/taxi','@dalian','@dalian/constructor']) assert.equal((await ask('택시 있어요?',A,place)).status,400,place);
+  assert.equal((await call('POST','ratings',{ place:'@dalian/taxi', stars:4, name:'고구마', text:'', key:A })).status,400);
+});
+test('질문의 이야깃거리를 미리 고른다', () => {
+  for (const [q,k] of [['밤늦게 공항 택시 잡혀요?','taxi'],['택시비 얼마예요?','taxi'],['12월에 얼마나 추워요?','weather'],['알리페이만 되나요?','money'],['유심 어디서 사요?','net'],['어느 동네에 묵는 게 좋아요?','stay'],['아이와 갈 만해요?','etc'],['','etc']]) assert.equal(aboutOf(q),k,q);
+  assert.deepEqual(cityAsk('@weihai/taxi'),{ city:'weihai', about:'taxi' }); assert.equal(cityAsk('wh-wego'),null); assert.equal(cityAsk('@weihai/toString'),null);
 });
 both('나도 궁금했어요는 한 기기에 한 번이고 되돌릴 수 있다', async ({ post, ask, open, mine }) => {
   const { body:{ id } } = await ask(), same = (key,on = true) => post('/same',{ id, key, on });

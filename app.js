@@ -175,13 +175,41 @@
   // 물어본 것에 답이 오면 찾기 맨 위에 알린다. 누르면 그 질문으로 간다.
   let askedFor = '';
   function renderAskNews(show) {
-    const box = $('ask-news'), news = show && window.Asks?.usable ? window.Asks.news().filter(n => find(n.place)) : [], held = box.contains(document.activeElement); box.hidden = !news.length; box.replaceChildren();
+    const box = $('ask-news'), news = show && window.Asks?.usable ? window.Asks.news().filter(n => n.city ? cities.has(n.city) : find(n.place)) : [], held = box.contains(document.activeElement); box.hidden = !news.length; box.replaceChildren();
     for (const n of news.slice(0,2)) {
-      const b = button('',() => { askedFor = n.id; openDetail(find(n.place)); },'ask-new'), text = el('span'); text.append(el('strong','물어본 것에 답이 왔어요'),el('span',`${find(n.place).ko}, ${n.text}`,'sub'));
+      const b = button('',() => { askedFor = n.id; n.city ? go('/ask/' + n.city) : openDetail(find(n.place)); },'ask-new'), text = el('span'); text.append(el('strong','물어본 것에 답이 왔어요'),el('span',`${n.city ? `${cities.get(n.city)}에 물어보기` : find(n.place).ko}, ${n.text}`,'sub'));
       b.append(text,el('span',`답 ${n.count}개`,'ask-count')); box.append(b);
     }
     if (news.length > 2) box.append(el('p',`답이 온 질문이 ${news.length - 2}개 더 있어요. 위의 질문을 열면 이어서 보여요.`,'sub'));
     if (held) (box.querySelector('button') || $('main')).focus({ preventScroll:true });
+  }
+  // 도시에 물어보기. 찾기의 한 줄과, 그 도시의 질문이 모이는 화면.
+  function renderAskRow(show) {
+    const box = $('ask-city'), held = box.contains(document.activeElement); box.hidden = !(show && window.Asks?.usable); box.replaceChildren(); if (box.hidden) return;
+    const ul = el('ul',null,'items'); ul.append(goRow(button('',() => go('/ask/' + city)),`${cities.get(city)}에 물어보기`,window.Asks.peek(city))); box.append(ul); if (held) box.querySelector('button').focus({ preventScroll:true });
+  }
+  function renderAsk() {
+    const box = $('ask'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), list = el('div',null,'asks');
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1; box.hidden = false;
+    box.replaceChildren(top,el('h1',`${cities.get(city)}에 물어보기`),el('p','여행 전에 궁금한 것을 물으면 다녀온 사람이 답해요.','sub'),list);
+    const asks = window.Asks.mount(list,{ city, cityName:c => cities.get(c), cityOf:id => { const p = find(id); return p && cityOf(p); }, find, goPlace:(p,q) => { askedFor = q; openDetail(p); }, pickPlace:pickAskPlace, openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
+    if (askedFor) { const q = askedFor; askedFor = ''; asks.open(q); }
+  }
+  // 특정 가게 이야기면 그 장소에 남긴다. 쓰던 말은 가지고 간다.
+  function pickAskPlace(text) {
+    const body = sheet('어느 장소인가요?'), label = el('label',null,'field'), q = el('input'), list = el('div'), pool = [...places.filter(p => cityOf(p) === city),...hotelsIn(city)];
+    q.type = 'search'; q.placeholder = '가게, 호텔, 명소 이름'; q.autocomplete = 'off'; q.setAttribute('aria-label','장소 찾기'); label.append(q);
+    const show = () => {
+      const typed = q.value.trim(), saved = pool.filter(p => choice(p)?.state === 'want' || inTrip(p)), hits = norm(typed) ? [...search(pool.filter(p => !p.hotel),typed),...findHotels(pool.filter(p => p.hotel),typed)].sort((a,b) => a.rank - b.rank).slice(0,30).map(r => r.p) : saved, ul = el('ul',null,'items');
+      ul.append(...hits.map(p => goRow(button('',() => { if (text.trim()) window.Asks.draft(p.id,text); openDetail(p); openPlace?.asks?.compose(); }),p.ko,[p.area,p.category].filter(Boolean).join(', '))));
+      list.replaceChildren(hits.length ? ul : el('p',typed ? `${cities.get(city)}에서 ‘${typed}’에 맞는 곳을 찾지 못했어요.` : '장소 이름을 적어 주세요.','none'));
+    };
+    q.oninput = show; show(); body.append(label,list); q.focus();
+  }
+  // 내 수첩 맨 위. 다녀온 도시의 질문 하나를 부탁한다.
+  function renderAskBack() {
+    if (!window.Asks?.usable) return; const been = new Set(diary().map(v => v.placeId)), at = [...new Set([...been].map(find).filter(Boolean).map(cityOf))];
+    window.Asks.askBack($('note-ask'),{ cities:at, been, cityName:c => cities.get(c), find, openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
   }
   // 예시는 무엇을 적을지 고민하는 때, 검색창을 눌렀을 때 나온다. 예시를 누르는 동안 사라지지 않게 초점이 떠나도 둔다.
   let asking = false;
@@ -235,7 +263,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'일정 따라가기', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', first:'첫날 준비', way:'가는 법', talk:'자주 쓰는 말', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
+  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'일정 따라가기', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', first:'첫날 준비', way:'가는 법', talk:'자주 쓰는 말', ask:'물어보기', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -264,6 +292,7 @@
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
     else if (name === 'first' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/first',true); }
+    else if (name === 'ask') { if (!window.Asks?.usable) return go('/find',true); if (!cities.has(a)) return go('/ask/' + city,true); Hello.see('start'); if (a !== city) switchCity(a,false); }
     else if (!['find','near','trip','walk','notes','settings','way','talk','eat','first'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
@@ -281,6 +310,7 @@
     if (name === 'walk') renderWalk();
     if (name === 'way') renderWay();
     if (name === 'talk') renderTalk(a);
+    if (name === 'ask') renderAsk();
     if (name === 'say') renderSay(a,b);
     if (name === 'notes') renderNotes(a);
     if (name === 'settings') window.OwnerGuide.mount($('backup-mount'),{ mode:'backup', resolvePlace:id => byId.get(id) });
@@ -295,20 +325,20 @@
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
-    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : TITLES[name]} · 고답이`;
+    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
     const root = basePath.split('/')[1], side = [name,was.name].every(n => n === 'place' || n === root) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;
     // 돌아왔으면 눌렀던 줄로, 새 화면이면 그 제목으로 초점을 옮긴다.
     const row = was.name === 'place' && name === root && [...$(base).querySelectorAll('button[data-id]:not(.num)')].find(n => n.offsetParent && n.dataset.id === was.path.split('/')[2]);
-    const target = row || (name === 'place' ? $('detail') : name === 'show' || name === 'say' ? $('show') : name === 'talk' ? $('talk') : name === 'course' ? $('course') : name === 'way' ? $('way') : name === 'walk' ? $('walk').querySelector('h1') : name === was.name ? null : $('main'));
+    const target = row || (name === 'place' ? $('detail') : name === 'show' || name === 'say' ? $('show') : name === 'talk' || name === 'ask' ? $(name) : name === 'course' ? $('course') : name === 'way' ? $('way') : name === 'walk' ? $('walk').querySelector('h1') : name === was.name ? null : $('main'));
     target?.focus({ preventScroll:true });
   }
   function paintFrame(name) {
     const side = name === 'place';
     document.body.dataset.view = name; document.body.dataset.base = base;
     for (const id of ['find','near','trip','notes']) $(id).hidden = !(id === name || ((side || name === 'eat' || name === 'first') && id === base));
-    for (const id of ['settings','course','walk','way','talk','desk']) if ($(id)) $(id).hidden = id !== name;
+    for (const id of ['settings','course','walk','way','talk','ask','desk']) if ($(id)) $(id).hidden = id !== name;
     $('detail').hidden = !side; const card = name === 'show' || name === 'say'; $('show').hidden = !card; $('main').hidden = card;
     document.querySelector('.mast').hidden = card;
     $('main').classList.toggle('with-detail',side);
@@ -427,7 +457,7 @@
     const areas = byArea(rows), around = !q && !showCourses && byDistance ? originOf() : null, split = !q && !showCourses && !around && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
     $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
-    renderExamples(!q && !showCourses); renderAskNews(!q && !showCourses); renderFirstOpen(!q && !showCourses);
+    renderExamples(!q && !showCourses); renderAskNews(!q && !showCourses); renderFirstOpen(!q && !showCourses); renderAskRow(!q && !showCourses);
     renderOrder(around);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
@@ -1192,6 +1222,7 @@
     const tabs = $('note-tabs'), focused = tabs.contains(document.activeElement);
     tabs.replaceChildren(...NOTE_TABS.map(([id,text]) => { const b = button(text,() => go('/notes/' + id,true)); b.setAttribute('aria-pressed',String(id === noteTab)); b.append(el('span',String(counts[id]))); return b; }));
     if (focused) tabs.querySelector('[aria-pressed=true]').focus();
+    renderAskBack();
     const box = $('note-list'); box.replaceChildren();
     const none = (title,text,label,fn) => { const e = el('div',null,'empty'), acts = el('div',null,'actions'); acts.append(button(label,fn,'btn-fill')); e.append(el('strong',title),el('p',text),acts); box.append(e); };
     const byCity = (ps,make) => { for (const [code,name] of cities) { const mine = ps.filter(p => cityOf(p) === code); if (!mine.length) continue; const h = el('h2',name,'area'), ul = el('ul',null,'items'); h.append(el('span',String(mine.length))); ul.append(...mine.map(make)); box.append(h,ul); } };
@@ -1239,7 +1270,7 @@
     if (here.name === 'way') renderWay();
   }
   window.addEventListener('owner-guide-change',refreshAll);
-  for (const name of ['ratings-change','asks-change']) window.addEventListener(name,() => { if (base === 'find') renderFind(); if (base === 'near') paintNear(); });
+  for (const name of ['ratings-change','asks-change']) window.addEventListener(name,() => { if (base === 'find') renderFind(); if (base === 'near') paintNear(); if (here.name === 'notes') renderAskBack(); });
 
   /* 일정. 평소에는 읽기만 하고, 순서와 빼기는 편집을 눌렀을 때만 나온다. */
   function distance(a,b) { const r = Math.PI/180, h = Math.sin((b.lat-a.lat)*r/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2; return 12742*Math.asin(Math.sqrt(Math.min(1,h))); }
@@ -1615,7 +1646,7 @@
     $('city-open').focus({ preventScroll:true }); // 창을 닫으면 늘 이 버튼으로 돌아온다.
     const body = sheet('어느 도시를 볼까요?'), label = el('label',null,'field'), input = el('input'), list = el('div'), seen = recentCities();
     Hello.see('city'); showCity();
-    const choose = code => { $('sheet').close(); switchCity(code); if (here.name === 'place') go(basePath); window.scrollTo(0,0); };
+    const choose = code => { $('sheet').close(); switchCity(code); if (here.name === 'place') go(basePath); if (here.name === 'ask') go('/ask/' + code,true); window.scrollTo(0,0); };
     const row = code => {
       const li = el('li',null,'item'), b = button('',() => choose(code),'place'), text = el('span',null,'names'), count = [...places,...personal].filter(p => cityOf(p) === code).length;
       text.append(el('strong',cities.get(code)),el('span',`${REGION[code]}, 장소 ${count}곳, 호텔 ${hotelsIn(code).length}곳`,'sub')); b.append(text); if (code === city) { b.setAttribute('aria-current','true'); b.append(el('span','지금 도시','end')); } li.append(b); return li;

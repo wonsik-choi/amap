@@ -51,12 +51,19 @@
     return /(?:요|까|나|죠)\s*\?+$/.test(text) ? ['네, 맞아요','아니요'] : null;
   }
   // 같은 것을 묻는 질문을 찾는다. 같은 이야깃거리이거나 두 글자씩 겹치는 곳이 많으면 비슷하다고 본다.
-  const TOPICS = [/기다|웨이팅|대기|줄 ?서/,/카드|알리페이|위챗|결제|계산|현금/,/혼자|1인|혼밥/,/매워|매운|맵/,/아이|아기|유아|유모차/,/예약/,/메뉴판|한국어|영어/,/화장실/,/몇 ?시|영업|문 ?(?:열|닫)|언제까지/,/주차/,/포장/,/짐|캐리어/,/입장료|가격|얼마예요|비싸/];
+  const TOPICS = [/기다|웨이팅|대기|줄 ?서/,/카드|알리페이|위챗|결제|계산|현금/,/혼자|1인|혼밥/,/매워|매운|맵/,/아이|아기|유아|유모차/,/예약/,/메뉴판|한국어|영어/,/화장실/,/몇 ?시|영업|문 ?(?:열|닫)|언제까지/,/주차/,/포장/,/짐|캐리어/,/입장료|가격|얼마예요|비싸/,/택시|디디/,/날씨|추워|춥|더워|덥|옷차림/,/유심|이심|로밍|와이파이|인터넷/];
+  // 도시에 물어보기. 장소가 없는 질문은 place 자리에 ‘@도시/이야깃거리’를 적는다.
+  const ABOUT = { taxi:'공항과 교통', weather:'날씨와 옷', money:'돈과 결제', net:'인터넷', stay:'숙소와 동네', etc:'그 밖' };
+  const cityPlace = (city, about) => `@${city}/${about}`;
+  function cityAsk(place) { const m = /^@([a-z]+)\/([a-z]+)$/.exec(place); return m && Object.hasOwn(ABOUT,m[2]) ? { city:m[1], about:m[2] } : null; }
+  // 쓴 말을 보고 이야깃거리를 미리 골라 준다. 모르면 그 밖.
+  const WORDS = { net:/와이파이|인터넷|유심|이심|로밍|데이터|VPN|카톡|인스타|구글/i, money:/알리페이|위챗 ?페이|카드|현금|환전|결제|위안|팁|얼마(?!나)|비싸|물가/, weather:/날씨|추워|춥|더워|덥|바람|비 ?(?:오|와|와요|많)|눈 ?(?:오|와)|우산|패딩|옷|기온|미세먼지/, stay:/숙소|호텔|체크인|동네|어디서 ?(?:자|묵)|묵/, taxi:/공항|택시|디디|지하철|버스|기차|고속철|역에서|배편|페리|여객선|터미널|시내까지|얼마나 걸/ };
+  function aboutOf(text) { if (/택시|공항|지하철|버스/.test(text)) return 'taxi'; return Object.keys(WORDS).find(k => WORDS[k].test(text)) || 'etc'; }
   const pairs = s => { const v = s.replace(/[^\p{L}\p{N}]/gu,''); return new Set(Array.from({ length:Math.max(0,v.length - 1) },(_,i) => v.slice(i,i + 2))); };
   function alike(text, others) {
     const mine = pairs(text), about = TOPICS.filter(t => t.test(text)); if (mine.size < 2) return [];
     return others.map(q => { const theirs = pairs(q.text), both = [...mine].filter(x => theirs.has(x)).length; return { q, near:both / (mine.size + theirs.size - both || 1) + (about.some(t => t.test(q.text)) ? 1 : 0) }; }).filter(r => r.near >= .35).sort((a,b) => b.near - a.near).map(r => r.q);
   }
-  const rules = { LIMIT, NAME, ASK, KINDS, REASONS, tidy, size, problem, ratingProblem, askProblem, quickAnswers, alike };
+  const rules = { LIMIT, NAME, ASK, KINDS, REASONS, tidy, size, problem, ratingProblem, askProblem, quickAnswers, alike, ABOUT, cityPlace, cityAsk, aboutOf };
   if (typeof module === 'object') module.exports = rules; else window.ReportRules = rules;
 })();

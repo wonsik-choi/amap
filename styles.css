@@ -16,7 +16,7 @@ a { color: var(--accent); }
 img { display: block; max-width: 100%; height: auto; border-radius: var(--r-cover); outline: 1px solid var(--cover-line); outline-offset: -1px; }
 button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-:is(main, #detail, #course, #talk, #way, #show):focus { outline: none; }
+:is(main, #detail, #course, #talk, #ask, #way, #show):focus { outline: none; }
 .sub { font: var(--type-sub); color: var(--text-sub); }
 .pre { white-space: pre-wrap; }
 .keep-together { white-space: nowrap; }
@@ -51,7 +51,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .search .btn-icon { position: absolute; right: 0; top: 0; }
 .cities { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-4); margin-top: var(--s-12); }
 .city-open { display: flex; align-items: center; gap: var(--s-4); min-height: 44px; margin-left: calc(var(--s-8) * -1); padding: 0 var(--s-8); border: 0; background: none; font: var(--type-h1); font-weight: 700; cursor: pointer; }
-body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .cities { display: none; }
+body:not([data-base='find'], [data-base='trip'], [data-base='near']) .cities, body:is([data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='ask'], [data-view='way']) .cities { display: none; }
 .alerts > :first-child:not(:empty) { margin-top: var(--s-16); }
 main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .section { margin-top: var(--section); }
@@ -516,8 +516,8 @@ details[open] > summary::before { rotate: 45deg; }
   .cities { order: 1; margin-top: var(--s-6); }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) .mast { display: none; }
-  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='ask'], [data-view='way']) .mast { display: none; }
+  body:is([data-view='place'], [data-view='course'], [data-view='walk'], [data-view='settings'], [data-view='desk'], [data-view='talk'], [data-view='ask'], [data-view='way']) main.wrap { padding-top: env(safe-area-inset-top); }
   body:is([data-view='place'], [data-view='walk'], [data-view='way']) main.wrap { padding-bottom: 0; }
   #detail, #walk, #way { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top)); }
   #way > .dock { margin-top: auto; }
@@ -628,3 +628,11 @@ details[open] > summary::before { rotate: 45deg; }
 .ask-new > span:first-child { min-width: 0; }
 .ask-new strong, .ask-new .sub { display: block; overflow-wrap: anywhere; }
 .ask-count { flex: none; color: var(--accent-strong); font-weight: 700; }
+.ask-where { min-height: 44px; padding-inline: 0; text-align: left; justify-content: flex-start; }
+.ask-pick { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); margin-bottom: var(--s-8); }
+.ask-pick .btn-text { flex: none; padding-inline: 0; }
+.ask-chips [aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+#ask > .asks > .btn-wide { margin-block: var(--s-16) var(--s-12); }
+#ask-city:not([hidden]) { margin-bottom: var(--s-8); }
+#ask-city .item { border-block: 1px solid var(--line); }
+#ask-city .names .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
