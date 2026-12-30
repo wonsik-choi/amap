@@ -207,7 +207,8 @@
     if (u) {
       const s = window.Talk.phrase(u.say[0],String(u.say[1])), ul = el('ul',null,'items');
       ul.append(goRow(button('',() => go(`/say/${u.say[0]}/${u.say[1]}`)),s.ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.'));
-      box.replaceChildren(top,el('h1',u.ko),el('p',u.about,'sub'),urgentLink(u,'btn-fill btn-big btn-wide gap'),el('p',phoneOS() ? '고덕지도에서는 가게 이름이 중국어로 보여요.' : `${cities.get(city)}에서 찾아요. 가게 이름은 중국어로 보여요.`,'sub after'),el('h2','가까운 사람에게 물어보기','area'),ul); return;
+      const inside = el('ul',null,'items'); if (u.id === 'massage') inside.append(massageRow());
+      box.replaceChildren(top,el('h1',u.ko),el('p',u.about,'sub'),urgentLink(u,'btn-fill btn-big btn-wide gap'),el('p',phoneOS() ? '고덕지도에서는 가게 이름이 중국어로 보여요.' : `${cities.get(city)}에서 찾아요. 가게 이름은 중국어로 보여요.`,'sub after'),el('h2','가까운 사람에게 물어보기','area'),ul,...(inside.firstChild ? [el('h2','들어가서','area'),inside] : [])); return;
     }
     const parts = Urgent.groups(city).flatMap(([name,list]) => { const tiles = el('div',null,'near-quick'); tiles.append(...list.map(urgentTile)); return [el('h2',name,'area'),tiles]; });
     const calls = el('div',null,'near-quick urgent-calls'); calls.append(...Urgent.HELP.map(([ko,no]) => link(`${ko} ${no}`,'tel:' + no,'btn-line')));
@@ -318,8 +319,9 @@
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
     else if (name === 'first' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/first',true); }
     else if (name === 'ask') { if (!window.Asks?.usable) return go('/find',true); if (!cities.has(a)) return go('/ask/' + city,true); Hello.see('start'); if (a !== city) switchCity(a,false); }
-    else if (!['find','near','trip','walk','notes','settings','way','talk','eat','first'].includes(name) && !(name === 'say' && window.Talk.phrase(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
+    else if (!['find','near','trip','walk','notes','settings','way','talk','eat','first'].includes(name) && !(name === 'say' && sayOf(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
+    if (path === '/talk/massage/show' && !Massage.any(rub)) return go('/talk/massage',true);
     if (was.k !== null) scrolls.set(was.k,scrollY);
     here = { k:s.k, path, name };
     if (['find','near','trip','notes'].includes(name)) { base = name; basePath = path; Hello.see('start'); }
@@ -350,7 +352,7 @@
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
-    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : path.startsWith('/talk/find') ? '급하게 찾기' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
+    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : path.startsWith('/talk/find') ? '급하게 찾기' : path.startsWith('/talk/massage') ? '마사지 받을 때' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
     const root = basePath.split('/')[1], side = [name,was.name].every(n => n === 'place' || n === root) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;
@@ -504,7 +506,7 @@
     if (say) {
       const card = el('div',null,'urgent-hit'), ul = el('ul',null,'items'), [group,i] = say.say;
       card.append(el('strong',`근처에서 ${say.ko} 찾기`),el('p','고덕지도에서 중국어로 찾아 줘요.','sub'),urgentLink(say,'btn-fill btn-big btn-wide'));
-      ul.append(goRow(button('',() => go(`/say/${group}/${i}`)),window.Talk.phrase(group,String(i)).ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.')); box.append(card,ul); if (!rows.length) $('find-title').textContent = `‘${typed}’ 찾기`;
+      ul.append(goRow(button('',() => go(`/say/${group}/${i}`)),window.Talk.phrase(group,String(i)).ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.')); if (say.id === 'massage') ul.append(massageRow()); box.append(card,ul); if (!rows.length) $('find-title').textContent = `‘${typed}’ 찾기`;
     }
     if (q) {
       const listOf = rs => { const ul = el('ul',null,'items'); ul.append(...rs.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) && !p.hub ? '. 내가 등록한 장소' : ''), note:[why,p.hub && '누르면 가는 법이 열려요',status(p)].filter(Boolean).join('. '), end:p.hub ? null : keepButton(p) }))); return ul; };
@@ -822,6 +824,7 @@
   function renderTalk(a) {
     if (a === 'reply') return renderReply();
     if (a === 'find') return renderUrgent(here.path.split('/')[3]);
+    if (a === 'massage') return renderMassage(here.path.split('/')[3]);
     const { GROUPS, phrase } = window.Talk; if (GROUPS.some(g => g[0] === a)) talkGroup = a;
     const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), pills = el('div',null,'pills'), ul = el('ul',null,'items'), group = GROUPS.find(g => g[0] === talkGroup), box = $('talk'), held = box.contains(document.activeElement) && document.activeElement.closest('.pills');
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); pills.setAttribute('role','group'); pills.setAttribute('aria-label','상황');
@@ -830,8 +833,42 @@
       const s = phrase(talkGroup,i,people), li = el('li',null,'item'), row = button('',() => go(`/say/${talkGroup}/${i}`),'place'), text = el('span',null,'names');
       text.append(el('strong',s.ko)); if (s.note) text.append(el('span',s.note,'sub')); row.append(text); li.append(row); return li;
     }));
-    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,...(talkGroup === 'taxi' ? [button('기사에게 보낼 답장 고르기',() => go('/talk/reply'),'btn-line btn-big btn-wide gap')] : []),ul);
+    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,...(talkGroup === 'taxi' ? [button('기사에게 보낼 답장 고르기',() => go('/talk/reply'),'btn-line btn-big btn-wide gap')] : talkGroup === 'street' ? [button('마사지 받을 때 쓰는 말',() => go('/talk/massage'),'btn-line btn-big btn-wide gap')] : []),ul);
     if (held) pills.querySelector('[aria-pressed=true]').focus({ preventScroll:true });
+  }
+  /* 마사지 받을 때(massage.js). 고르기, 관리사에게 보여주기, 받는 중. 고른 것은 저장하지 않고 창을 닫으면 사라진다. */
+  const Massage = window.Massage, sayOf = (group,i) => group === 'massage' ? Massage.word(i) : window.Talk.phrase(group,i,people);
+  let rub = Massage.fresh();
+  const massageRow = () => goRow(button('',() => go('/talk/massage')),'마사지 받을 때','세게 받을 곳과 건드리면 안 되는 곳을 골라 관리사에게 보여 줘요.');
+  function renderMassage(step) {
+    const box = $('talk'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), dock = el('div',null,'dock rub-dock');
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1;
+    if (step === 'show') {
+      const list = el('ul',null,'rub-lines'), add = (tone,cn,ko) => { const li = el('li',null,tone && 'is-' + tone); li.append(zh('p',cn.join('\n')),el('p',ko,'rub-ko')); list.append(li); };
+      for (const l of Massage.lines(rub)) add(l.tone,l.cn,l.ko); add('',['我不会说中文'],'중국어를 못해요');
+      dock.append(button('시작했어요',() => go('/talk/massage/during'),'btn-fill btn-big'));
+      box.replaceChildren(top,el('h1','이 화면을 보여 주세요'),list,dock); return;
+    }
+    if (step === 'during') {
+      const say = ([id,label,,cn,,,icon],cls) => { const b = button('',() => { if (chinese()) speak(cn); go('/say/massage/' + id); },cls); if (icon) b.innerHTML = svg(icon); b.append(label); return b; };
+      const big = el('div',null,'rub-now'), more = el('div',null,'choices-list'), about = el('p',null,'sub');
+      const tell = () => { about.textContent = chinese() ? '누르면 중국어로 크게 보이고 소리로도 말해요.' : '누르면 중국어로 크게 보여요.'; }; tell();
+      if (!chinese() && 'speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged',tell,{ once:true });
+      big.append(...Massage.DURING.slice(0,6).map(r => say(r,r[0] === 'hurt' ? 'btn-line is-hurt' : 'btn-line'))); more.append(...Massage.DURING.slice(6).map(r => say(r,'btn-line btn-big')));
+      box.replaceChildren(top,el('h1','받는 중'),about,big,more); return;
+    }
+    const body = el('div',null,'rub-body'), asks = el('div',null,'choices'), clear = button('모두 지우기',() => { rub = Massage.fresh(); renderMassage(); box.focus({ preventScroll:true }); },'btn-text');
+    const show = button('관리사에게 보여주기',() => Massage.any(rub) ? go('/talk/massage/show') : notice('부탁할 곳을 먼저 눌러 주세요.'),'btn-fill btn-big');
+    const after = () => { clear.hidden = !Massage.any(rub); };
+    body.setAttribute('role','group'); body.setAttribute('aria-label','뒤에서 본 몸');
+    body.innerHTML = '<svg viewBox="0 0 240 420" aria-hidden="true"><circle cx="120" cy="24" r="22"/><path d="M106 42h28v34c0 10 8 14 22 15 22 2 34 12 35 32l5 106a11 11 0 0 1-22 2l-7-86v63c0 12 5 24 5 42l-5 142a14 14 0 0 1-14 14h-12a12 12 0 0 1-12-12l-6-124h-6l-6 124a12 12 0 0 1-12 12H87a14 14 0 0 1-14-14L68 250c0-18 5-30 5-42v-63l-7 86a11 11 0 0 1-22-2l5-106c1-20 13-30 35-32 14-1 22-5 22-15z"/></svg>';
+    body.append(...Massage.SPOTS.map(([id,ko]) => {
+      const b = button('',() => { rub.spots[id] = Massage.next(rub.spots[id]); paint(); after(); }), paint = () => { const level = Massage.LEVELS.find(l => l[0] === rub.spots[id]); b.dataset.level = level?.[0] || ''; b.textContent = level ? `${ko} ${level[1]}` : ko; b.setAttribute('aria-label',`${ko}, ${level ? level[2] : '고르지 않음'}`); };
+      b.dataset.spot = id; paint(); return b;
+    }));
+    asks.append(...Massage.ASKS.map(([id,ko]) => { const b = button(ko,() => { rub.asks = rub.asks.includes(id) ? rub.asks.filter(x => x !== id) : [...rub.asks,id]; b.setAttribute('aria-pressed',String(rub.asks.includes(id))); after(); },'btn-line'); b.setAttribute('aria-pressed',String(rub.asks.includes(id))); return b; }));
+    top.append(clear); after(); dock.append(show,button('이미 받는 중이에요',() => go('/talk/massage/during'),'btn-line btn-big'));
+    box.replaceChildren(top,el('h1','마사지 받을 때'),el('p','몸을 누를 때마다 세게, 살살, 안 돼요로 바뀌어요.','sub'),body,asks,dock);
   }
   /* 택시 답장(reply.js). 고르면 중국어를 복사한다. 번호와 붙여 넣은 말은 저장하지 않는다. */
   const reply = { heard:'', last:'', values:{}, city:'', picked:false };
@@ -881,8 +918,8 @@
   const chinese = () => { try { return speechSynthesis.getVoices().find(v => /^(zh|cmn)([-_](CN|Hans)|$)/i.test(v.lang)); } catch { return null; } };
   function speak(text) { const u = new SpeechSynthesisUtterance(text); u.voice = chinese(); u.lang = 'zh-CN'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); }
   function renderSay(group,i) {
-    const s = window.Talk.phrase(group,i,people), top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
-    const back = button('',() => history.state?.d > 0 ? history.back() : go('/talk/' + group,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
+    const s = sayOf(group,i), top = el('div',null,'detail-top'), face = el('div',null,group === 'massage' && i === 'hurt' ? 'plate is-hurt' : 'plate'), foot = el('div',null,'dock');
+    const back = button('',() => history.state?.d > 0 ? history.back() : go(group === 'massage' ? '/talk/massage/during' : '/talk/' + group,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
     top.append(back,el('p','상대에게 화면을 보여 주세요','sub')); face.append(zh('p',s.cn.replace(/。(?=.)/g,'。\n'),s.cn.length > 6 ? 'plate-name is-long' : 'plate-name'));
     if (s.ask.length) { const asks = el('div',null,'plate-asks'), row = el('div'); row.append(...s.ask.map(([cn,ko]) => { const n = el('span'); n.append(zh('b',cn),ko); return n; })); asks.append(zh('p','请用手指一下您的回答'),row); face.append(asks); }
     if (s.counts) {
