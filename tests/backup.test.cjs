@@ -1,11 +1,12 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8');
+const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8'), spendCode = fs.readFileSync(path.join(__dirname,'..','spend.js'),'utf8');
 function open(init) {
   const m = new Map(Object.entries(init || {})), localStorage = { getItem:k => m.has(k) ? m.get(k) : null, setItem:(k,v) => m.set(k,v), removeItem:k => m.delete(k) };
   const window = { localStorage, addEventListener() {}, dispatchEvent() {} };
+  vm.runInNewContext(spendCode,{ window },{ filename:'spend.js' });
   vm.runInNewContext(code,{ window, crypto:globalThis.crypto, Event:class {} },{ filename:'owner.js' });
-  return { guide:window.OwnerGuide, get:k => JSON.parse(m.get(k)) };
+  return { spend:window.Spend, guide:window.OwnerGuide, get:k => JSON.parse(m.get(k)) };
 }
 const plain = v => JSON.parse(JSON.stringify(v));
 const owner = { format:'china.fieldnotes.owner.v1', places:[], entries:[] }, items = { bund:{ state:'want', why:'', at:1 } };
@@ -13,13 +14,19 @@ const choices = { format:'china.fieldnotes.choices.v1', items }, again = { forma
 const trip = { title:'첫날', ids:['a','b'], out:true }, trips = { format:'china.fieldnotes.trips.v1', items:{ weihai:[trip] } };
 const KEY = 'weihai.fieldnotes.itineraries.v1';
 
-test('새 백업과 예전 네 형식을 모두 읽는다', () => {
+const none = { format:'china.fieldnotes.spend.v1', rate:0, items:[] }, paid = { ...none, rate:200, items:[{ id:'spend-00000000-0000-4000-8000-000000000001', city:'weihai', date:'2026-12-30', fen:18600, kind:'eat', pay:'alipay', place:'wh-wego', name:'점심', memo:'' }] };
+
+test('새 백업과 예전 다섯 형식을 모두 읽는다', () => {
   const { guide } = open(), read = doc => plain(guide.parseBackup(JSON.stringify(doc)));
-  assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{} });
+  assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{}, spent:none });
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v2', owner, choices }).items,items);
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v3', owner, choices, again }).items,items);
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v4', owner, choices, again, stays }).plans,{});
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips }).plans,{ weihai:[trip] });
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips }).spent,none);
+  assert.deepEqual(read({ format:'china.fieldnotes.backup.v6', owner, choices, again, stays, trips, spend:paid }).spent,paid);
+  assert.throws(() => read({ format:'china.fieldnotes.backup.v6', owner, choices, again, stays, trips }));
+  assert.throws(() => read({ format:'china.fieldnotes.backup.v6', owner, choices, again, stays, trips, spend:{ ...paid, items:[{ ...paid.items[0], fen:-1 }] } }));
   assert.throws(() => read({ format:'china.fieldnotes.backup.v5', owner, choices, again, stays, trips:{ ...trips, items:{ paris:[trip] } } }));
 });
 test('지도 위치를 모르는 숙소도 저장하고 백업에서 읽는다. 한쪽만 비면 받지 않는다', () => {
@@ -42,4 +49,7 @@ test('가져온 일정은 기존 일정 뒤에 더하고, 두 번 가져와도 �
   assert.deepEqual(plain(guide.newTrips({ weihai:get(KEY).trips },{ weihai:[trip] })),{});
   const blank = open({ [KEY]:JSON.stringify({ trips:[{ title:'나의 첫 산책', ids:[] }], active:0 }) }); blank.guide.addTrips({ weihai:[trip] });
   assert.deepEqual(blank.get(KEY).trips,[trip]);
+});
+test('쓴 돈도 백업할 것으로 센다', () => {
+  assert.equal(open({ 'china.fieldnotes.spend.v1':JSON.stringify(paid) }).guide.backupState().pending,1); assert.equal(open({ 'china.fieldnotes.spend.v1':JSON.stringify(none) }).guide.backupState().pending,0);
 });
