@@ -188,6 +188,8 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .by-km .icon { width: 20px; height: 20px; }
 .by-km[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
 .cities > .btn-text { padding-inline: var(--s-8); }
+.cities > .way-open { margin-left: auto; margin-right: calc(var(--s-8) * -1); }
+body:not([data-base='find']) .way-open { display: none; }
 #eat-row > .btn-text { padding-inline: 0; }
 .num[data-id='origin'] { --tone: var(--accent); z-index: 1; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 
@@ -360,6 +362,8 @@ form > details { margin-top: var(--s-16); }
 .dock { position: sticky; bottom: 0; z-index: var(--z-sticky); padding-block: var(--s-12); border-top: 1px solid var(--line-box); background: var(--bg); }
 .dock .sub { grid-column: 1 / -1; }
 .dock > :not(.sub) { padding-inline: var(--s-8); }
+.dock > .dock-from { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--s-16); padding: 0; margin-block: calc(var(--s-8) * -1); }
+.dock > .dock-from > * { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0; }
 .when-wide { display: none; }
 .narrow { max-width: 640px; }
 
