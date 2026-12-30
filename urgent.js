@@ -24,7 +24,6 @@
       ['bath','목욕탕','洗浴','씻고 쉬는 큰 목욕탕을 찾아요',['street',8],near('목욕탕|찜질방|사우나'),'<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM8 9c0-1.500 1.500-1.500 1.500-3M13 9c0-1.500 1.500-1.500 1.500-3M7 19v2M17 19v2"/>']
     ]]
   ];
-  const TOP = ['toilet','battery','pharmacy','store'];
   const NO_METRO = new Set(['yantai','weihai']); // 지하철이 없는 도시는 그 자리에 버스정류장을 둔다.
   const HELP = [['구급차','120'],['경찰','110']];
   const shape = ([id,ko,cn,about,say,,icon]) => ({ id, ko, cn, about, say, icon });
@@ -39,7 +38,7 @@
     if (app) return `androidamap://poi?sourceApplication=webapp&keywords=${word}&dev=0`;
     return 'https://uri.amap.com/search?' + new URLSearchParams({ keyword:cn, city:cityCn, view:'list' });
   }
-  const parts = { GROUPS, HELP, top:() => TOP.map(byId), byId, groups, asked, href };
+  const parts = { GROUPS, HELP, byId, groups, asked, href };
   if (typeof module === 'object') module.exports = parts;
   else window.Urgent = Object.freeze(parts);
 })();

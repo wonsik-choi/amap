@@ -658,15 +658,7 @@ details[open] > summary::before { rotate: 45deg; }
 .dish-own input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .plate-shot { width: min(100%, 420px); max-height: 38vh; margin-bottom: var(--s-16); object-fit: cover; border-radius: var(--r-cover); }
 
-/* 찾기의 첫 화면과 도구. */
-#home-want > .items > .item:first-child { border-top: 1px solid var(--line); }
-#home-want .names .line { -webkit-line-clamp: 1; line-clamp: 1; }
-#home-kinds { margin-top: 0; }
-#home-kinds > .near-quick { margin-block: 0; }
-#home-kinds > .near-quick > * { min-height: 76px; font: var(--type-sub); font-weight: 600; }
-#home-want { margin-top: var(--s-12); }
-#home-want h2, #home-kinds h2 { font: var(--type-body); font-weight: 600; }
-#filter-row[hidden] { display: none; }
+/* 분명한 검색 결과와 도구. */
 .hit { margin-top: var(--s-12); }
 .hit .item { border-bottom: 0; }
 .hit .place { padding-top: 0; }
@@ -678,10 +670,6 @@ details[open] > summary::before { rotate: 45deg; }
 .tool-count { flex: none; min-width: 24px; padding: 0 var(--s-6); border-radius: var(--r-pill); background: var(--accent); color: var(--on-fill); font: var(--type-caption); line-height: 24px; text-align: center; }
 
 /* 급하게 찾기. 칸의 모양은 지금 여기의 바로가기(.near-quick)와 같다. */
-#urgent-row { margin-top: var(--s-12); }
-#urgent-row > .near-quick { margin-block: 0 var(--s-8); }
-#urgent-row > .near-quick > * { min-height: 60px; padding-block: var(--s-6); }
-#urgent-row h2 { font: var(--type-body); font-weight: 600; }
 #talk .near-quick > * { min-height: 76px; }
 #talk .urgent-calls > * { min-height: 48px; font: var(--type-body); font-weight: 600; }
 .urgent-hit { display: grid; gap: var(--s-4); margin-block: var(--s-12) var(--s-8); padding: var(--s-16); border-radius: var(--r-field); background: var(--accent-soft); }

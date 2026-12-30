@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { GROUPS, HELP, top, byId, groups, asked, href } = require('../urgent.js'), { phrase } = require('../talk.js');
+const { GROUPS, HELP, byId, groups, asked, href } = require('../urgent.js'), { phrase } = require('../talk.js');
 const all = GROUPS.flatMap(g => g[1]);
 
 test('모든 항목에 한국어, 고덕지도 검색어, 물어보는 말이 있다', () => {
@@ -14,8 +14,7 @@ test('모든 항목에 한국어, 고덕지도 검색어, 물어보는 말이 �
   for (const [id,word] of Object.entries(words)) assert.ok(phrase(byId(id).say[0],String(byId(id).say[1])).ko.includes(word),id);
   assert.equal(Object.keys(words).length,all.length); assert.equal(byId('none'),null); assert.equal(byId(undefined),null);
 });
-test('찾기에는 네 칸, 지하철이 없는 도시에는 버스정류장이 나온다', () => {
-  assert.deepEqual(top().map(u => u.ko),['화장실','보조배터리','약국','편의점']);
+test('지하철이 없는 도시에는 버스정류장이 나온다', () => {
   const ids = city => groups(city).flatMap(g => g[1]).map(u => u.id);
   for (const city of ['shanghai','dalian','beijing','qingdao','guangzhou']) { assert.ok(ids(city).includes('metro')); assert.ok(!ids(city).includes('bus')); }
   for (const city of ['yantai','weihai']) { assert.ok(ids(city).includes('bus')); assert.ok(!ids(city).includes('metro')); }

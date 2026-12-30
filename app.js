@@ -203,34 +203,21 @@
     if (held) (box.querySelector('button') || $('main')).focus({ preventScroll:true });
   }
   // 도시에 물어보기. 그 도시의 질문이 모이는 화면은 renderAsk가 그린다.
-  /* 찾기의 첫 화면. 검색창 아래에 둘러보기, 급하게 찾기, 가볼 곳만 이 순서로 둔다. 가볼 곳은 담아야 쓸모가 있어 맨 아래다. 나머지 기능은 도구에 모은다. */
-  const KINDS = ['명소','식당','카페','숙소'];
-  function browse(kind) { filter = kind; area = ''; go('/find/list'); }
-  function renderHome(show) {
-    const box = $('home-want'), kinds = $('home-kinds'), held = box.contains(document.activeElement) && document.activeElement.dataset.id; box.hidden = kinds.hidden = !show; box.replaceChildren(); if (!show) return;
-    // 나중에 담은 곳이 먼저다. 담은 곳이 없으면 이 도시에서 먼저 볼 만한 곳을 보여 준다.
-    const mine = Object.keys(choices).reverse().filter(id => choices[id].state === 'want').map(find).filter(p => p && cityOf(p) === city), some = mine.length ? mine.slice(0,3) : Hello.EXAMPLES[city].map(([id]) => byId.get(id)).filter(Boolean);
-    const head = el('div',null,'head'), title = el('h2',mine.length ? '가볼 곳' : '먼저 볼 만한 곳'), ul = el('ul',null,'items'); title.id = 'home-want-title';
-    if (mine.length > 3) title.append(el('span',String(mine.length)));
-    head.append(title); if (mine.length) head.append(button('모두 보기',() => go('/notes/want'),'btn-text'));
-    ul.append(...some.map(p => item(p,{ line:mine.length ? [p.area,p.category].filter(Boolean).join(', ') : firstLine(p), note:status(p) }))); box.append(head,ul);
-    if (held) (box.querySelector(`[data-id="${CSS.escape(held)}"]`) || $('main')).focus({ preventScroll:true });
-    const tile = (name,act) => { const b = button('',act,'btn-line'); b.innerHTML = svg(ICONS[name]); b.append(name); return b; };
-    $('home-all').onclick = () => browse('전체');
-    $('home-kinds-row').replaceChildren(...KINDS.map(k => tile(k,() => browse(k))),...cityCourses(city).length ? [tile('코스',() => go('/find/courses'))] : []);
+  // 예시는 무엇을 적을지 고민하는 때, 검색창을 눌렀을 때 나온다. 예시를 누르는 동안 사라지지 않게 초점이 떠나도 둔다.
+  let asking = false;
+  function renderExamples(show) {
+    const box = $('examples'); box.hidden = !(show && asking && Hello.fresh('examples')); box.replaceChildren(); if (box.hidden) return;
+    const title = el('p','이렇게 찾아 보세요'), row = el('div',null,'examples-row'); title.id = 'examples-title';
+    row.append(...Hello.EXAMPLES[city].filter(([id]) => byId.has(id)).map(([id,name]) => button(name,() => openDetail(byId.get(id)),'btn-line btn-small')));
+    box.append(title,row);
   }
-  /* 급하게 찾기(urgent.js). 첫 화면의 네 칸, 모두 보기, 하나를 골랐을 때의 화면. */
+  /* 급하게 찾기(urgent.js). 모두 보기와 하나를 골랐을 때의 화면. 도구에서 연다. */
   const Urgent = window.Urgent;
   const urgentTile = u => { const b = button('',() => go('/talk/find/' + u.id),'btn-line'); b.innerHTML = svg(u.icon); b.append(u.ko); return b; };
   function urgentLink(u,cls) {
     const app = phoneOS(), a = link('고덕지도에서 찾기',Urgent.href(u.cn,app,CN_CITY[city]),cls); a.setAttribute('aria-label',`고덕지도에서 ${u.ko} 찾기`);
     if (app) return appLink(a);
     a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
-  }
-  function renderUrgentRow(show) {
-    const box = $('urgent-row'); box.hidden = !show; if (!show || box.firstChild) return;
-    const head = el('div',null,'head'), tiles = el('div',null,'near-quick'), title = el('h2','급하게 찾기'); title.id = 'urgent-title';
-    head.append(title); tiles.append(...Urgent.top().map(urgentTile)); box.append(head,tiles);
   }
   function renderUrgent(id) {
     const box = $('talk'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), u = Urgent.byId(id);
@@ -348,6 +335,7 @@
       if (first && cityOf(place) !== city) visitCity(cityOf(place)); renderMeet(place,c,path);
     }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
+    else if (name === 'find' && a === 'list') return go('/find',true); // 2026-12-30에 잠깐 쓴 주소
     else if (name === 'find' && cities.has(a)) { Hello.see('start'); visitCity(a); return go('/find',true); }
     else if (name === 'first' && cities.has(a)) { Hello.see('start'); visitCity(a); return go('/first',true); }
     else if (name === 'ask') { if (!window.Asks?.usable) return go('/find',true); if (!cities.has(a)) return go('/ask/' + city,true); Hello.see('start'); if (a !== city) visitCity(a); }
@@ -363,7 +351,7 @@
     // 거리를 보고 고른 장소는 상세에서도 같은 기준으로 길을 연다.
     if (name === 'place' && ['near','eat','first'].includes(was.name)) history.replaceState({ ...s, near:true },'');
     if (name !== 'trip' && name !== 'place') editing = false;
-    if (name === 'find') { showCourses = a === 'courses'; listing = a === 'list'; renderFind(); }
+    if (name === 'find') { showCourses = a === 'courses'; asking = false; renderFind(); }
     if (['near','eat','first'].includes(name)) paintNear();
     if (name === 'trip') { enterDay(); renderTrip(); }
     if (name === 'walk') renderWalk();
@@ -430,9 +418,8 @@
   $('home').onclick = () => { $('query').value = typedBefore = ''; filter = '전체'; if (here.path === '/find') renderFind(); else go('/find'); window.scrollTo(0,0); };
 
   /* 찾기 */
-  // 주소가 /find면 첫 화면, /find/list면 장소 목록, /find/courses면 코스다.
-  let showCourses = false, listing = false;
-  $('find-back').onclick = () => { if (history.state?.d > 0) history.back(); else go('/find',true); };
+  // 주소가 /find면 장소 목록, /find/courses면 코스다.
+  let showCourses = false;
   // 대련과 다롄처럼 같은 곳을 달리 적는 말은 한쪽으로 맞춰 비교한다.
   const norm = value => String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/[\s·.,'’-]+/g,'').replace(/대련/g,'다롄').replace(/연태/g,'옌타이').replace(/위해/g,'웨이하이').replace(/여순/g,'뤼순').replace(/인터콘티넨탈/g,'인터컨티넨탈').replace(/매리어트/g,'메리어트').replace(/셰라톤/g,'쉐라톤').replace(/풀먼/g,'풀만').replace(/페닌술라/g,'페닌슐라').replace(/푸둥/g,'푸동');
   const withWord = s => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return `‘${s}’${c >= 0 && c < 11172 && c % 28 ? '과' : '와'}`; };
@@ -489,7 +476,7 @@
     const names = [...new Set(['전체','명소','식당','산책','숙소',filter,...scope.map(p => p.category).filter(Boolean)])];
     const box = $('filters'), focused = box.contains(document.activeElement), left = box.scrollLeft;
     const make = (name,on,fn,n) => { const b = button(name,fn); b.setAttribute('aria-pressed',String(on)); b.append(el('span',String(n))); return b; };
-    const pills = names.map(name => make(name,!showCourses && name === filter,() => { filter = name; if (showCourses) go('/find/list',true); else renderFind(); },name === '전체' ? scope.length + (q ? beds.length + ports : 0) : scope.filter(p => p.category === name).length + (name === '숙소' ? beds.length : 0)));
+    const pills = names.map(name => make(name,!showCourses && name === filter,() => { filter = name; if (showCourses) go('/find',true); else renderFind(); },name === '전체' ? scope.length + (q ? beds.length + ports : 0) : scope.filter(p => p.category === name).length + (name === '숙소' ? beds.length : 0)));
     if (!q && mine) pills.splice(1,0,make('코스',showCourses,() => go('/find/courses',true),mine)); // 휴대폰에서 화면 밖에 숨지 않게 앞에 둔다.
     box.replaceChildren(...pills);
     box.scrollLeft = left;
@@ -534,7 +521,7 @@
   function renderFind() {
     const typed = $('query').value.trim(), asked = plain(typed) || typed, q = norm(asked), all = [...places,...personal];
     if (q) showCourses = false;
-    const home = !q && !showCourses && !listing; if (home) { filter = '전체'; area = ''; }
+    const home = !q && !showCourses;
     const away = r => Number(cityOf(r.p) !== city), beds = q ? findHotels(LODGING.test(q) ? hotelsIn(city) : lodgings,asked).sort((a,b) => away(a) - away(b)) : hotelsIn(city).map(p => ({ p }));
     // 이름이 맞은 곳을 먼저, 그 안에서는 고른 도시를 먼저 보여 준다. 숙소는 같은 순위의 장소 뒤에 둔다. 검색하지 않을 때는 ‘숙소’를 골라야 나온다.
     let spots = q ? search(all,asked,true) : all.filter(p => cityOf(p) === city).map(p => ({ p }));
@@ -550,8 +537,8 @@
     let rows = found.filter(r => filter === '전체' || r.p.category === filter);
     const areas = byArea(rows), around = !q && !showCourses && byDistance ? originOf() : null, split = !q && !showCourses && !around && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
-    $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses || home; $('filter-row').hidden = home; $('find-back').hidden = Boolean(q) || home || Boolean(history.state?.trip);
-    renderAskNews(home); renderHome(home); renderUrgentRow(home);
+    $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
+    renderExamples(home); renderAskNews(home);
     renderOrder(around);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
@@ -562,10 +549,10 @@
     const same = q ? rows.filter(r => away(r) && norm(r.p.ko) === q) : [], near = q ? rows.filter(r => !away(r)) : [], others = q ? rows.filter(r => away(r) && !same.includes(r)) : [];
     const folded = near.length && others.length > 5 && awayFor !== typed; if (q) rows = [...same,...near,...folded ? [] : others];
     $('query-clear').hidden = !$('query').value;
-    $('find-title').textContent = q ? `‘${typed}’ 검색 결과 ${rows.length}` : `${cities.get(city)} ${showCourses ? '추천 코스' : home ? '찾기' : '장소'}`;
+    $('find-title').textContent = q ? `‘${typed}’ 검색 결과 ${rows.length}` : `${cities.get(city)} ${showCourses ? '추천 코스' : '장소'}`;
     $('find-title').className = q ? '' : 'visually-hidden';
     $('live').textContent = q ? `검색 결과 ${rows.length}곳` : '';
-    $('courses').hidden = !showCourses; $('browse').hidden = showCourses || home;
+    $('courses').hidden = !showCourses; $('browse').hidden = showCourses;
     if (showCourses) renderCourses();
     const box = $('places'), held = box.contains(document.activeElement) && (document.activeElement.dataset.keep ? ['keep',document.activeElement.dataset.keep] : ['id',document.activeElement.dataset.id]); box.replaceChildren();
     // 화장실이나 약국은 장소 자료에 없으므로 고덕지도 검색과 물어보는 말을 보여 준다.
@@ -621,6 +608,7 @@
     if (id) for (const pin of $('map').querySelectorAll('.num')) if (pin.dataset.id === id) pin.classList.toggle('is-on',on);
   });
   let typedBefore = '';
+  $('query').onfocus = () => { if (!asking && base === 'find') { asking = true; renderExamples(!$('query').value.trim() && !showCourses); } };
   $('query').oninput = () => {
     // 숙소를 보다가 새로 검색하면 숙소만이 아니라 모든 곳에서 찾는다.
     if (!typedBefore && filter === '숙소') filter = '전체';
@@ -1442,7 +1430,7 @@
     if (!any) box.append(el('p','이 시간에 권할 만한 곳을 찾지 못했어요. 다른 시간을 고르거나 아래에서 보세요.','none'));
     part('바로 근처',pool.filter(r => !shown.has(r.p.id) && r.km <= 5).sort((a,b) => been(a) - been(b) || a.km - b.km).slice(0,5));
     const town = pool[0]?.p.area, blind = places.filter(p => cityOf(p) === city && !coords(p) && p.area === town).length;
-    box.append(tag(button('가까운 순으로 모두 보기',() => { byDistance = true; filter = '전체'; $('query').value = typedBefore = ''; go('/find/list'); },'btn-line btn-big btn-wide gap'),'all'));
+    box.append(tag(button('가까운 순으로 모두 보기',() => { byDistance = true; filter = '전체'; $('query').value = typedBefore = ''; go('/find'); },'btn-line btn-big btn-wide gap'),'all'));
     if (blind && pool[0].km < 5 && town !== '그 밖의 곳') box.append(el('p',`${town}에는 거리를 모르는 곳도 ${blind}곳 있어요. ‘모두 보기’의 맨 아래에 있어요.`,'sub after'));
     finish();
   }
@@ -1451,10 +1439,10 @@
   function renderTools() {
     const n = window.Asks?.usable ? window.Asks.waits(askedMe()).length : 0, to = path => () => go(path);
     const groups = [
+      ['급하거나 궁금할 때',[['급하게 찾기',to('/talk/find')],window.Asks?.usable && [`${cities.get(city)}에 물어보기`,to('/ask/' + city)]]],
       ['말이 막힐 때',[['자주 쓰는 말',to('/talk')],['택시 답장',to('/talk/reply')],['사진 부탁하기',to('/talk/photo')],['마사지 받을 때',to('/talk/massage')]]],
       ['가기, 먹기',[['첫날 준비',to('/first')],['가는 법',() => openWay()],['뭐 먹지?',to('/eat')],['일행 합류 카드',() => pickPlace('어디서 만날까요?',p => writeMeet(p))]]],
-      ['내 기록',[['내 수첩',to('/notes')],['쓴 돈',to('/spend')],['여행 영수증',to('/receipt')],window.Asks?.usable && ['다녀온 곳 질문',to('/answer'),n]]],
-      ['급하거나 궁금할 때',[['급하게 찾기',to('/talk/find')],window.Asks?.usable && [`${cities.get(city)}에 물어보기`,to('/ask/' + city)]]]
+      ['내 기록',[['내 수첩',to('/notes')],['쓴 돈',to('/spend')],['여행 영수증',to('/receipt')],window.Asks?.usable && ['다녀온 곳 질문',to('/answer'),n]]]
     ];
     const box = $('tool-list'), held = box.contains(document.activeElement) && document.activeElement.dataset.tool;
     box.replaceChildren(...groups.map(([title,rows]) => {
