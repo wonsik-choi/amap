@@ -23,7 +23,7 @@ export default {
     api ??= start();
     const url = new URL(request.url), headers = Object.fromEntries(request.headers);
     const req = Object.assign(request.body ? Readable.fromWeb(request.body) : Readable.from([]),{ method:request.method, url:request.url, headers });
-    const out = new Headers(); let status = 200, text = '';
+    const out = new Headers(); let status = 200, text = ''; // 글(JSON)이나 사진(Buffer)
     const res = { setHeader:(k,v) => out.set(k,v), writeHead(n,more) { status = n; for (const [k,v] of Object.entries(more)) out.set(k,v); }, end(v) { text = v; } };
     return await api.handle(req,res,url) ? new Response(text,{ status, headers:out }) : json(404,'없는 주소예요.');
   }

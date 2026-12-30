@@ -137,7 +137,7 @@ both('두 사람이 신고하면 한줄평을 숨기고, 막은 기기의 별점
 test('예전 제보 자료를 그대로 두고 별점 표를 더한다', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'reports-old-')), file = path.join(dir,'r.sqlite'); t.after(() => fs.rmSync(dir,{ recursive:true }));
   const first = sqliteStore(file); await first.add({ id:'1'.repeat(32), city:'dalian', device:'d', created:1, ...good }); first.close();
-  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(file); db.exec('DROP TABLE ask_flags; DROP TABLE ask_same; DROP TABLE asks; DROP TABLE rating_flags; DROP TABLE ratings; PRAGMA user_version=1'); db.close();
+  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(file); db.exec('DROP TABLE menu_votes; DROP TABLE menu_flags; DROP TABLE menus; DROP TABLE ask_flags; DROP TABLE ask_same; DROP TABLE asks; DROP TABLE rating_flags; DROP TABLE ratings; PRAGMA user_version=1'); db.close();
   const again = sqliteStore(file); assert.equal((await again.get('1'.repeat(32))).text,good.text); assert.deepEqual(await again.totals('dalian'),[]); again.close();
 });
 

@@ -9,7 +9,7 @@ async function api(req, res) {
   if (!online) return res.writeHead(404).end();
   const chunks = []; for await (const c of req) chunks.push(c);
   const answer = await online.fetch(new Request(`http://${req.headers.host}${req.url}`, { method:req.method, headers:{ ...req.headers, 'x-real-ip':'127.0.0.1' }, body:chunks.length ? Buffer.concat(chunks) : undefined }));
-  res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
+  res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(Buffer.from(await answer.arrayBuffer()));
 }
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api/')) return api(req, res).catch(e => { console.error(e); res.writeHead(500).end(); });

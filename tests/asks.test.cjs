@@ -89,6 +89,6 @@ both('하루 한도와 잘못된 요청', async ({ call, post, ask }) => {
 test('예전 자료를 그대로 두고 물어보기 표를 더한다', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'asks-old-')), file = path.join(dir,'r.sqlite'); t.after(() => fs.rmSync(dir,{ recursive:true }));
   const first = sqliteStore(file); await first.add({ id:'1'.repeat(32), city:'dalian', place:'port', kind:'tip', text:'좋아요', month:'2026-12', device:'d', created:1 }); first.close();
-  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(file); db.exec('DROP TABLE ask_flags; DROP TABLE ask_same; DROP TABLE asks; PRAGMA user_version=2'); db.close();
+  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(file); db.exec('DROP TABLE menu_votes; DROP TABLE menu_flags; DROP TABLE menus; DROP TABLE ask_flags; DROP TABLE ask_same; DROP TABLE asks; PRAGMA user_version=2'); db.close();
   const again = sqliteStore(file); assert.equal((await again.get('1'.repeat(32))).text,'좋아요'); assert.deepEqual(await again.questions('dalian'),[]); again.close();
 });

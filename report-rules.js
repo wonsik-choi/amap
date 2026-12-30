@@ -1,5 +1,5 @@
 'use strict';
-// 한 줄 제보, 별점, 물어보기의 규칙. 화면(브라우저)과 서버(Node)가 같은 파일을 쓴다.
+// 한 줄 제보, 별점, 물어보기, 메뉴 사진의 규칙. 화면(브라우저)과 서버(Node)가 같은 파일을 쓴다.
 (() => {
   const LIMIT = 80;
   // name: 고르는 이름, title: 보이는 이름, ask: 쓰는 칸의 이름, hint: 보기 글
@@ -42,6 +42,23 @@
     if (!answer && size(text) > ASK) return `${ASK}자까지 쓸 수 있어요.`;
     return problem('tip',text) || (RUDE.test(text.normalize('NFKC').replace(/\s+/g,'')) ? '거친 말이 있어요. 바꿔서 보내 주세요.' : '');
   }
+  // 메뉴 사진. dish는 한국어 메뉴 이름이고 이 이름으로 메뉴 목록과 잇는다. 가격은 비워도 된다(위안).
+  const DISH = 20, SHOT = 200000; // 사진은 base64 글자 수
+  // JPEG(base64)에서 EXIF와 설명 칸을 뗀다. 아이폰은 새로 그린 사진에도 이 칸을 붙인다.
+  function cleanJpeg(data) {
+    const b = atob(data); let out = b.slice(0,2), i = 2;
+    while (i + 4 <= b.length && b.charCodeAt(i) === 0xff && b.charCodeAt(i + 1) !== 0xda) {
+      const kind = b.charCodeAt(i + 1), end = i + 2 + b.charCodeAt(i + 2) * 256 + b.charCodeAt(i + 3);
+      if (kind !== 0xe1 && kind !== 0xed && kind !== 0xfe) out += b.slice(i,end); i = end;
+    }
+    return btoa(out + b.slice(i));
+  }
+  function menuProblem({ dish, price }) {
+    if (!dish) return ['dish','메뉴를 골라 주세요.'];
+    if (size(dish) > DISH) return ['dish',`메뉴 이름은 ${DISH}자까지 쓸 수 있어요.`];
+    const wrong = askProblem(dish,true); if (wrong && size(dish) > 1) return ['dish',wrong];
+    return price === null || Number.isInteger(price) && price >= 1 && price <= 9999 ? null : ['price','가격은 1에서 9999 사이 숫자로 적어 주세요.'];
+  }
   // 누르기만 해도 되는 질문이면 [그렇다, 아니다]의 답을 준다. ‘얼마나’, ‘어디’처럼 말로 답해야 하면 null.
   function quickAnswers(text) {
     if (/얼마|언제|어디|어느|어떤|어때|어떻|무엇|무슨|뭐|뭘|몇|왜|누구|추천/.test(text)) return null;
@@ -64,6 +81,6 @@
     const mine = pairs(text), about = TOPICS.filter(t => t.test(text)); if (mine.size < 2) return [];
     return others.map(q => { const theirs = pairs(q.text), both = [...mine].filter(x => theirs.has(x)).length; return { q, near:both / (mine.size + theirs.size - both || 1) + (about.some(t => t.test(q.text)) ? 1 : 0) }; }).filter(r => r.near >= .35).sort((a,b) => b.near - a.near).map(r => r.q);
   }
-  const rules = { LIMIT, NAME, ASK, KINDS, REASONS, tidy, size, problem, ratingProblem, askProblem, quickAnswers, alike, ABOUT, cityPlace, cityAsk, aboutOf };
+  const rules = { LIMIT, NAME, ASK, KINDS, REASONS, tidy, size, problem, ratingProblem, askProblem, quickAnswers, alike, ABOUT, cityPlace, cityAsk, aboutOf, DISH, SHOT, menuProblem, cleanJpeg };
   if (typeof module === 'object') module.exports = rules; else window.ReportRules = rules;
 })();

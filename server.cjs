@@ -23,7 +23,7 @@ function deskPassword() {
   return fs.readFileSync(f,'utf8').trim();
 }
 const reports = createReports({store,places,hotels,password:deskPassword()});
-const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','near.js','talk.js','food.js','reply.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','reviews.js','report-rules.js','reports.js','ratings.js','asks.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const assets = new Set(['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','near.js','talk.js','food.js','reply.js','cola.js','app.js','owner.js','membership.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','reviews.js','report-rules.js','reports.js','ratings.js','asks.js','menus.js','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
 const mime = {'.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const idRE = /^[a-f0-9]{32}$/;
 const placeRE = /^[\p{L}\p{N}_-]{1,80}$/u;

@@ -327,7 +327,7 @@
     function visitForm(p, e) {
       const before = again(), key = e?.id || p.id, told = e && Object.hasOwn(before, e.id) ? before[e.id] : null, saved = drafts()[key];
       const kept = saved && typeof saved === 'object' && Object.entries(eFields).every(([k, n]) => string(saved[k], n)) ? saved : null;
-      const first = Object.fromEntries(Object.keys(eFields).map(k => [k, e ? e[k] : k === 'date' ? today() : ''])), start = kept || first;
+      const first = Object.fromEntries(Object.keys(eFields).map(k => [k, e ? e[k] : k === 'date' ? today() : ''])), start = kept || (e || !draft.menu ? first : { ...first, menu:String(draft.menu).slice(0,eFields.menu) }); // 다녀왔어요에서 고른 메뉴를 미리 적는다.
       let answer = kept ? (['yes','no'].includes(kept.answer) ? kept.answer : null) : told;
       const forget = () => { keepDraft(key, null); held.delete(key); };
       // 답을 먼저 적고 기록을 저장한다. 기록 저장이 실패하면 답도 되돌린다.

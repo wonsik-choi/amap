@@ -552,7 +552,7 @@
     const han = /\p{Script=Han}/u.test(typed) && !/\p{Script=Hangul}/u.test(typed);
     editor('장소 등록',{ mode:'place', draft:han ? { cn:typed } : { ko:typed }, after:id => then(find(id)) });
   }
-  const writeVisit = (p,entryId) => editor(entryId ? '기록 고치기' : '기록 쓰기',{ mode:'visit', place:p, entryId, locked:Boolean(entryId && request(entryId)) });
+  const writeVisit = (p,entryId,menu = '') => editor(entryId ? '기록 고치기' : '기록 쓰기',{ mode:'visit', place:p, entryId, draft:{ menu }, locked:Boolean(entryId && request(entryId)) });
   // 공개 요청은 기록과 따로 둔다. 읽지 못하면 요청이 없는 것으로 본다.
   const request = id => { try { return window.Reviews.linked(id); } catch { return undefined; } };
   function askPublic(p,v) {
@@ -641,18 +641,11 @@
   const leftReviews = p => { try { return window.Reviews.all().some(r => r.placeId === p.id && (r.key || !r.visitId)); } catch { return true; } };
   // 모든 장소에 details.js와 details2.js의 자세한 설명이 있다.
   const detailOf = p => window.DETAILS && Object.hasOwn(window.DETAILS,p.id) ? window.DETAILS[p.id] : null;
-  function guideTo(p) {
+  function guideTo(p, menus) {
     const more = detailOf(p); if (!more) return { lead:[], rest:[] };
     const out = [], facts = [['걸리는 시간',more.time],['좋은 때',more.best],['여는 시간',more.open],['값',more.fee],['알아두기',more.tip]].filter(f => f[1]);
     if (facts.length) { const list = el('dl',null,'facts'); for (const [name,text] of facts) { const row = el('div'); row.append(el('dt',name),el('dd',text)); list.append(row); } out.push(list); }
-    if (more.menu.length) {
-      const list = el('ul',null,'rows dishes');
-      more.menu.forEach((m,i) => {
-        const li = el('li'), names = el('div'), show = button('보여주기',() => go(`/show/${p.id}/${i}`),'btn-text'); show.setAttribute('aria-label',`${m.ko} 중국어로 보여주기`);
-        names.append(el('strong',m.ko),el('span',m.what,'sub')); if (m.price) names.append(el('span',m.price,'sub price')); li.append(names,show); list.append(li);
-      });
-      out.push(el('h2',more.usual ? '이런 집에서 보통 파는 메뉴' : '메뉴'),el('p',more.usual ? '이 가게에 있는지는 확인하지 못했어요. 직원에게 보여 주고 물어보세요.' : '보여주기를 누르면 직원에게 보여 줄 중국어 이름이 나와요.','sub'),list);
-    }
+    if (menus) out.push(menus); // 메뉴 칸은 menus.js가 그린다.
     if (/식당|카페/.test(p.category)) out.push(button('식당에서 쓰는 말',() => go('/talk/food'),'btn-line talk-open'));
     if (more.fee || more.open || more.menu.some(m => m.price)) out.push(el('p','값과 시간은 2026년 12월에 찾아본 방문기와 여행 안내에서 옮겼어요. 바뀌었을 수 있어요.','sub after'));
     return { lead:[el('p',more.about,'pre after')], rest:out };
@@ -668,7 +661,7 @@
   }
   function renderDetail(place) {
     let p = place;
-    const top = el('div',null,'detail-top'), info = el('div'), lead = el('div',null,'lead'), pick = el('div'), about = el('div',null,'about'), paths = el('section',null,'part'), asks = el('section',null,'part asks'), went = el('section',null,'part'), lone = el('p',null,'none'), ratings = el('div',null,'went-part'), reports = el('div',null,'went-part'), records = el('div',null,'went-part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
+    const top = el('div',null,'detail-top'), info = el('div'), lead = el('div',null,'lead'), pick = el('div'), about = el('div',null,'about'), paths = el('section',null,'part'), asks = el('section',null,'part asks'), menus = el('section',null,'menus'), went = el('section',null,'part'), lone = el('p',null,'none'), ratings = el('div',null,'went-part'), reports = el('div',null,'went-part'), records = el('div',null,'went-part'), score = el('p',null,'score'), warn = el('p',null,'warn-line'), others = el('section',null,'part'), dock = el('div',null,'dock');
     const back = button('',closeDetail,'btn-text back'); back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}<span class="when-narrow">뒤로</span><span class="when-wide">닫기</span>`;
     const more = button('더 보기',openMore,'btn-text'), been = button('',openWent,'btn-line btn-big btn-wide'), said = {}; more.setAttribute('aria-haspopup','dialog'); been.setAttribute('aria-haspopup','dialog'); top.append(back,more);
     const act = (key,text,path,fn) => { const b = button('',fn,'btn-line'); b.innerHTML = svg(path); b.append(text); b.dataset.pick = key; return b; };
@@ -682,9 +675,9 @@
     // 다녀온 뒤 쓰는 것은 여기서 고른다. 누가 보는지를 함께 적는다.
     function openWent() {
       if (!said.rate && !said.report) return writeVisit(p);
-      const body = sheet('다녀왔어요'), asked = said.asks?.request(), ul = el('ul',null,'items'), draft = window.OwnerGuide.hasDraft(p.id);
-      for (const [text,sub,fn] of [said.rate && [said.rate.mine() ? '내 별점 고치기' : '별점 남기기','별점과 한줄평이 모두에게 보여요',said.rate.compose],said.report && ['한 줄 제보하기','문 닫음, 바뀐 이름처럼 알려 줄 것을 적어요',said.report.compose],[draft ? '쓰던 기록 이어 쓰기' : '내 기록 쓰기','사진, 먹은 것, 느낀 점. 나만 봐요',() => { $('sheet').close(); writeVisit(p); }]].filter(Boolean)) ul.append(goRow(button('',fn),text,sub));
-      body.append(...(asked ? [asked] : []),ul);
+      const body = sheet('다녀왔어요'), asked = said.asks?.request(), ate = said.menus?.ate(), ul = el('ul',null,'items'), draft = window.OwnerGuide.hasDraft(p.id);
+      for (const [text,sub,fn] of [said.rate && [said.rate.mine() ? '내 별점 고치기' : '별점 남기기','별점과 한줄평이 모두에게 보여요',said.rate.compose],said.report && ['한 줄 제보하기','문 닫음, 바뀐 이름처럼 알려 줄 것을 적어요',said.report.compose],[draft ? '쓰던 기록 이어 쓰기' : '내 기록 쓰기','사진, 먹은 것, 느낀 점. 나만 봐요',() => { $('sheet').close(); writeVisit(p,undefined,said.menus?.eaten()); }]].filter(Boolean)) ul.append(goRow(button('',fn),text,sub));
+      body.append(...[asked,ate].filter(Boolean),ul);
     }
     function paintLone() {
       const parts = [said.rate,said.report].filter(Boolean); if (!parts.length) { lone.hidden = true; return; }
@@ -715,7 +708,7 @@
       if (mine.length) { const head = el('div',null,'beside'); head.append(el('h3','내 기록'),el('span','나만 봐요')); records.append(head,visitCard(p,mine[0])); }
       if (mine.length > 1) { const old = el('details'); old.open = kept; old.append(el('summary',`이전 기록 ${mine.length-1}건`),...mine.slice(1).map(v => visitCard(p,v))); records.append(old); }
       been.textContent = draft && solo ? '쓰던 기록 이어 쓰기' : '다녀왔어요'; paintLone();
-      const guide = guideTo(p); lead.replaceChildren(...advice(p) ? [rich('p',advice(p),'pre')] : [],...guide.lead);
+      const guide = guideTo(p,said.menus && menus); lead.replaceChildren(...advice(p) ? [rich('p',advice(p),'pre')] : [],...guide.lead);
       about.replaceChildren(...guide.rest); if (advice(p) && (coords(p) || !isMine(p))) about.append(el('p',coords(p) && !p.inside ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after'));
       if (advice(p) && p.inside && p.cn) about.append(amapFind(p,'고덕지도에서 가게 찾기','btn-text undo'));
       paintPaths();
@@ -766,6 +759,9 @@
       if (reviews) try { window.Reviews.mount(host,p.id,id => visits.some(v => v.id === id)); } catch { host.replaceChildren(el('p','여행자 후기를 읽을 수 없어요.','status is-error')); }
       window.Membership?.offers(content,p.id);
     }
+    const dishes = !isMine(p) && !p.hotel && detailOf(p);
+    if (dishes && (dishes.menu.length || /식당|카페/.test(p.category))) said.menus = window.Menus.mount(menus,{ place:p, city:cityOf(p), menu:dishes.menu, usual:dishes.usual, options:new Set(dishes.menu.map((_,i) => i).filter(i => !window.Food.dishesOf(dishes.menu).some(r => r.i === i))),
+      records:() => visitsOf(p).filter(v => v.photo).sort(newest), show:i => go(`/show/${p.id}/${i}`), openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
     if (asks.isConnected) said.asks = window.Asks.mount(asks,{ place:p, city:cityOf(p), openSheet:sheet, closeSheet:() => $('sheet').close(), notice });
     openPlace = { id:p.id, paint, asks:said.asks }; paint();
   }
@@ -773,8 +769,8 @@
     const top = el('div',null,'detail-top'), face = el('div',null,'plate'), foot = el('div',null,'dock');
     const back = button('',() => history.state?.d > 0 ? history.back() : go(p.stay ? '/trip' : p.hub ? '/find' : '/place/' + p.id,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
     if (dish) {
-      const { usual } = detailOf(p);
-      top.append(back,el('p','식당 직원에게 보여 주세요','sub')); face.append(zh('p',dish.cn,'plate-name'),zh('p',usual ? '有这个吗？' : '我想点这个','plate-branch'));
+      const { usual } = detailOf(p), shot = window.Menus?.first(cityOf(p),p.id,dish.ko);
+      top.append(back,el('p','식당 직원에게 보여 주세요','sub')); if (shot) { const img = el('img',null,'plate-shot'); img.alt = `${dish.ko} 사진`; img.onerror = () => img.remove(); img.src = shot; face.append(img); } face.append(zh('p',dish.cn,'plate-name'),zh('p',usual ? '有这个吗？' : '我想点这个','plate-branch'));
       foot.append(el('p',`‘${dish.ko}’ 메뉴${usual ? '가 있는지 묻는' : '를 주문하고 싶다는'} 말이에요.`,'sub'),button('중국어 메뉴 이름 복사',() => copy(dish.cn),'btn-line btn-big'));
       $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot); return;
     }
