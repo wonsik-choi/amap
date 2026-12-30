@@ -1434,7 +1434,7 @@
   };
   // 고덕지도에서 이름으로 나오지 않아 주소로 찾는 곳. 등록된 주소에 있는 길과 번지를 적는다.
   window.FIND = { 'gz-provisional-gov':'恤孤院路12号' };
-  // 가게의 위치는 모르지만 어느 길이나 단지에 있는지는 아는 곳. 그 길의 가운데로 거리를 셈하고 화면에는 근처라고 밝힌다. 길찾기는 가게 이름으로 연다.
+  // 가게의 위치는 모르지만 어느 길이나 단지에 있는지는 아는 곳. 그 길의 가운데로 거리를 셈하고 화면에는 근처라고 밝힌다. 길찾기도 그 길까지만 안내한다.
   // 주소에 적힌 길이 1km 안쪽이거나 긴 길이라도 앞뒤 번지의 위치를 알 때만 넣는다. 앞 칸은 등록된 장소의 id나 [한국어 이름, 중국어 이름, 경도, 위도](OpenStreetMap, GCJ-02로 바꿈)다.
   window.NEARBY = [
     ['bj-nanluoguxiang', ['bj-voyage', 'bj-stillwater', 'bj-yuangu', 'bj-luhua', 'bj-sandglass', 'bj-papercut', 'bj-xianyezhai', 'bj-wenyu']],
