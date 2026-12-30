@@ -2,7 +2,7 @@
 // 처음 들어온 사람인지, 어떤 안내를 이미 봤는지 기억한다. 설계는 SCREENS.md 4.0.
 (() => {
   const KEY = 'china.fieldnotes.hello.v1', MINE = /^(china|shanghai|dalian|yantai|beijing|qingdao|guangzhou|weihai)\.fieldnotes\./;
-  // 도시마다 먼저 눌러 볼 만한 곳 [장소 id, 부르는 이름]. 찾기의 예시 줄에 쓴다.
+  // 도시마다 먼저 눌러 볼 만한 곳 [장소 id, 부르는 이름]. 가볼 곳이 없는 첫 화면에 보인다.
   const EXAMPLES = {
     dalian: [['dl-venice','동방수성'],['dl-xinghai-square','성해광장'],['dl-russian-street','러시아거리']],
     yantai: [['yt-chaoyang','조양가'],['yt-hill','연태산'],['yt-fisher','해창 어인부두']],
@@ -13,7 +13,7 @@
     weihai: [['wh-xingfumen','행복문'],['wh-liugongdao','유공도'],['wh-hanlefang','한락방']]
   };
   const STORES = { ios:'https://apps.apple.com/kr/app/id461703208', android:'https://play.google.com/store/apps/details?id=com.autonavi.minimap' };
-  // 안내는 start(앱에 들어온 적이 있는지. 장소 링크로 처음 온 사람에게 앱 소개 한 줄을 보인다), examples(예시), map(고덕지도 앱), home(홈 화면), city(다른 도시로 가세요?), first(첫날 준비 알림을 닫았는지), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
+  // 안내는 start(앱에 들어온 적이 있는지. 장소 링크로 처음 온 사람에게 앱 소개 한 줄을 보인다), map(고덕지도 앱), home(홈 화면), city(다른 도시로 가세요?), browser(다른 앱 안에서 열림)이고 각각 한 번만 나온다.
   // 이미 쓰던 사람에게는 start를 뺀 나머지 안내를 건너뛴다.
   const HINTS = ['examples','map','home','city','browser'];
   function memory(storage) {

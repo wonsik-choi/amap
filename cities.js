@@ -1437,4 +1437,17 @@
     hub('weihai', 'wh-liugongdao', '유공도행 여객터미널', '刘公岛客运中心', 122.1411, 37.4939, '여객터미널', ['유공도 선착장', '류궁다오 페리']),
     hub('weihai', 'wh-shidao', '석도 국제여객터미널', '石岛国际候船厅', 122.4411, 36.8776, '여객터미널', ['석도항', '스다오항', '화동페리'])
   );
+  // 한국인이 달리 부르거나 달리 적는 이름. 찾기에서만 쓴다. 장소의 다른 이름 칸에 더 붙는다.
+  const CALLED = {
+    // 상하이
+    bund:'번드', yuyuan:'위위안, 예위안, 유위안', 'nanjing-road':'난징동로, 난징로, 난징루, 남경로', 'wukang-building':'우캉맨션, 무강맨션, 무캉맨션, 우캉따러우, 노르망디 아파트', 'wukang-road':'무캉로, 우캉로', 'anfu-road':'안푸로',
+    'sh-tianzifang':'티안즈팡, 텐즈팡, 티엔지팡', 'sh-xintiandi':'신티안디, 신텐디', 'sh-shanghai-tower':'상하이타워 전망대', 'sh-swfc':'병따개, 상하이 월드파이낸셜센터', 'sh-jinmao':'진마오 빌딩, 금무타워', 'oriental-pearl':'동방명주타워', 'sh-disney':'디즈니랜드, 디즈니',
+    'sh-zhujiajiao':'주가각 수향마을, 주쟈쟈오', 'sh-1000trees':'천 그루 나무, 천개의 나무, 티엔안첸슈', 'sh-koreatown':'홍췐루, 홍취안루, 홍천로', 'sh-apmarket':'상하이 짝퉁시장, 짝퉁시장', 'sh-hongkou-park':'홍커우공원', 'sh-provisional-gov':'임시정부, 임시정부 청사',
+    'sh-xiaoyang':'샤오양셩젠, 샤오양생전', nanxiang:'난샹만두, 남상만두', 'sh-wulumuqi':'우루무치로', 'sh-yuyuan-road':'위위엔루, 유원로', 'sh-julu':'쥐루로', 'sh-hengshan':'헝샨루', 'sh-louis':'루이비통 크루즈', 'sh-waibaidu':'와이바이두교', 'sh-museum':'상하이뮤지엄',
+    // 칭다오
+    'qd-beer-museum':'청도맥주박물관, 칭다오맥주박물관', 'qd-jimo-market':'찌모루시장, 지모로시장, 칭다오 짝퉁시장', 'qd-taidong':'타이동 보행가, 타이동루, 태동로', 'qd-may4':'오사광장', 'qd-signal-hill':'신호산, 신호산 전망대', 'qd-xiaoyushan':'소어산', 'qd-zhongshan-road':'중산로 거리', 'qd-olympic':'올림픽공원, 요트경기장, 올림픽 요트경기장',
+    'qd-st-michael':'천주교당, 성미카엘 대성당, 칭다오 대성당', 'qd-mixc':'믹스몰, 더믹스, 완상청', 'qd-haitian':'하이티엔센터', 'qd-jinshatan':'황금해변, 골든비치', 'qd-yunxiao':'운소로', 'qd-beer-street':'맥주거리', 'qd-dabaodao':'대포도, 리위안', 'qd-xiaomaidao':'소맥도', 'qd-zhanshan':'담산사'
+  };
+  for (const p of window.PLACES) if (Object.hasOwn(CALLED,p.id)) p.aliases = [...new Set([...(p.aliases || []),...CALLED[p.id].split(', ')])];
+  window.CALLED = CALLED;
 })();

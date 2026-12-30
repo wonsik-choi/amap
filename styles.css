@@ -188,14 +188,10 @@ main.wrap { padding-top: var(--s-12); padding-bottom: 80px; }
 .by-km .icon { width: 20px; height: 20px; }
 .by-km[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
 .cities > .btn-text { padding-inline: var(--s-8); }
-.cities > .way-open { margin-left: auto; margin-right: calc(var(--s-8) * -1); }
-body:not([data-base='find']) .way-open { display: none; }
 #eat-row > .btn-text { padding-inline: 0; }
 .num[data-id='origin'] { --tone: var(--accent); z-index: 1; box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 
 /* 지금 여기 */
-.first-open:not([hidden]) { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-8); padding-left: var(--s-12); border-radius: var(--r-field); background: var(--accent-soft); }
-.first-open > .btn-text { flex: 1; min-width: 0; padding-inline: 0; text-align: left; justify-content: flex-start; }
 .first-list { margin: var(--s-12) 0 0; padding-left: var(--s-20); list-style: disc; }
 .first-stay { display: flex; align-items: center; justify-content: space-between; gap: var(--s-8); margin-top: var(--s-8); }
 .first-stay strong { display: block; font: var(--type-title); }
@@ -260,8 +256,6 @@ body:not([data-base='find']) .way-open { display: none; }
 .keep { color: var(--line-control); }
 .keep[aria-pressed='true'] { color: var(--accent); }
 .keep[aria-pressed='true'] path { fill: currentColor; }
-.more { margin-top: var(--s-20); }
-.more .btn-text { padding-inline: 0; }
 .map-canvas { position: relative; height: 240px; overflow: hidden; border-radius: var(--r-cover); background: var(--bg-subtle); }
 .map-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-grid { stroke: var(--line-box); }
@@ -512,7 +506,7 @@ details[open] > summary::before { rotate: 45deg; }
   main.wrap { padding-top: var(--s-16); padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .mast-inner { padding-top: 0; }
   .brand { flex: 1 0 100%; padding-top: var(--s-12); }
-  body:not([data-view='find']) .brand { display: none; }
+  body:not([data-view='find'][data-new]) .brand { display: none; }
   .cities { order: 1; margin-top: var(--s-6); }
   .search { order: 2; flex: 1 0 100%; margin: var(--s-6) 0 0; }
   body:not([data-view='find']) .search { display: none; }
@@ -633,9 +627,6 @@ details[open] > summary::before { rotate: 45deg; }
 .ask-pick .btn-text { flex: none; padding-inline: 0; }
 .ask-chips [aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
 #ask > .asks > .btn-wide { margin-block: var(--s-16) var(--s-12); }
-#ask-city:not([hidden]) { margin-bottom: var(--s-8); }
-#ask-city .item { border-block: 1px solid var(--line); }
-#ask-city .names .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 메뉴 사진 (menus.js) */
 .menus { margin-top: var(--s-24); }
@@ -663,8 +654,26 @@ details[open] > summary::before { rotate: 45deg; }
 .dish-own input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .plate-shot { width: min(100%, 420px); max-height: 38vh; margin-bottom: var(--s-16); object-fit: cover; border-radius: var(--r-cover); }
 
+/* 찾기의 첫 화면과 도구. */
+#home-want > .items > .item:first-child { border-top: 1px solid var(--line); }
+#home-want .names .line { -webkit-line-clamp: 1; line-clamp: 1; }
+#home-kinds { margin-top: var(--s-16); }
+#home-kinds > .near-quick { margin-block: var(--s-8) 0; }
+#home-kinds > .near-quick > * { min-height: 48px; padding-block: 0; font: var(--type-sub); font-weight: 600; }
+#home-want h2, #home-kinds h2 { font: var(--type-body); font-weight: 600; }
+#filter-row[hidden] { display: none; }
+.hit { margin-top: var(--s-12); }
+.hit .item { border-bottom: 0; }
+.hit .place { padding-top: 0; }
+.hit .names strong { font: var(--type-h1); }
+.tool-part { margin-top: var(--s-20); }
+.tool-part h2 { font: var(--type-sub); font-weight: 600; color: var(--text-sub); }
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-12); }
+.tool-grid button { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 52px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
+.tool-count { flex: none; min-width: 24px; padding: 0 var(--s-6); border-radius: var(--r-pill); background: var(--accent); color: var(--on-fill); font: var(--type-caption); line-height: 24px; text-align: center; }
+
 /* 급하게 찾기. 칸의 모양은 지금 여기의 바로가기(.near-quick)와 같다. */
-#urgent-row { margin-top: calc(var(--s-8) * -1); }
+#urgent-row { margin-top: var(--s-12); }
 #urgent-row > .near-quick { margin-block: 0 var(--s-8); }
 #urgent-row > .near-quick > * { min-height: 60px; padding-block: var(--s-6); }
 #urgent-row h2 { font: var(--type-body); font-weight: 600; }
@@ -759,7 +768,6 @@ details[open] > summary::before { rotate: 45deg; }
 .settle .choices { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); margin-top: var(--s-8); }
 .settle button { padding-inline: var(--s-4); }
 #trip-day > .btn-line:last-of-type { margin-top: var(--s-8); }
-#note-spend { border-top: 1px solid var(--line); }
 
 /* 일행 합류 카드. */
 .meet-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-12); }

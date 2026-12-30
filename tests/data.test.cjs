@@ -91,3 +91,12 @@ test('도시를 고르는 창에 모든 도시의 지역과 검색할 이름이 
   const names = [...app.match(/const cities = new Map\((.*?)\), cityKey/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]).sort();
   assert.ok(names.length >= 7); for (const name of ['REGION','cityWords','CN_CITY']) assert.deepEqual(codes(app.match(new RegExp(`const ${name} = (\\{.*\\});`))[1]),names,name);
 });
+
+test('한국인이 달리 부르는 이름이 있는 장소에 붙는다',() => {
+  const byId = new Map(w.PLACES.map(p => [p.id,p])), owner = new Map();
+  for (const [id,names] of Object.entries(w.CALLED)) {
+    const p = byId.get(id); assert.ok(p,id);
+    for (const name of names.split(', ')) { assert.match(name,/[가-힣]/,id); assert.ok(p.aliases.includes(name),`${id} ${name}`); assert.ok(!owner.has(name),`${name}: ${owner.get(name)}, ${id}`); owner.set(name,id); }
+  }
+  assert.equal(owner.get('우캉맨션'),'wukang-building');
+});

@@ -52,14 +52,14 @@
         <button type="button" data-view="find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>찾기</button>
         <button type="button" data-view="near"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg>지금 여기</button>
         <button type="button" data-view="trip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>일정</button>
-        <button type="button" data-view="notes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg>내 수첩</button>
+        <button type="button" data-view="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>도구</button>
       </nav>
       <div class="search" role="search">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-        <input id="query" type="search" aria-label="모든 도시에서 장소 찾기" placeholder="가게, 호텔, 동네 이름" enterkeyhint="search" autocomplete="off">
+        <input id="query" type="search" aria-label="모든 도시에서 장소 찾기" placeholder="어디로 갈까요?" enterkeyhint="search" autocomplete="off">
         <button id="query-clear" class="btn-icon" type="button" aria-label="검색어 지우기" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <div class="cities"><button type="button" id="city-open" class="city-open" aria-haspopup="dialog"><span id="city-name"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" id="city-ask" class="btn-text" aria-haspopup="dialog" hidden>도시 바꾸기</button><button type="button" id="way-open" class="btn-text way-open">가는 법 찾기</button></div>
+      <div class="cities"><button type="button" id="city-open" class="city-open" aria-haspopup="dialog"><span id="city-name"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" id="city-ask" class="btn-text" aria-haspopup="dialog" hidden>도시 바꾸기</button></div>
     </div>
   </header>
   <div class="wrap alerts">
@@ -72,11 +72,11 @@
       <h1 id="find-title"></h1>
       <p id="live" class="visually-hidden" aria-live="polite"></p>
       <div id="ask-news" hidden></div>
-      <div id="first-open" class="first-open" hidden></div>
+      <section id="home-want" aria-labelledby="home-want-title" hidden></section>
       <section id="urgent-row" aria-labelledby="urgent-title" hidden></section>
-      <div id="ask-city" hidden></div>
-      <div id="examples" class="examples" role="group" aria-labelledby="examples-title" hidden></div>
-      <div class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
+      <section id="home-kinds" aria-labelledby="home-kinds-title" hidden><h2 id="home-kinds-title">둘러보기</h2><div id="home-kinds-row" class="near-quick"></div></section>
+      <button type="button" id="find-back" class="btn-text back" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>뒤로</button>
+      <div id="filter-row" class="filter-row"><div id="filters" class="pills" role="group" aria-label="분류"></div><button type="button" id="map-toggle" class="btn-text" aria-pressed="false">지도</button></div>
       <div id="find-tools" class="find-tools"><label id="area-row" class="field area-pick" hidden><span class="visually-hidden">동네</span><select id="area"></select></label><button type="button" id="origin-open" class="btn-line origin-open" aria-haspopup="dialog" hidden></button><button type="button" id="by-km" class="btn-line by-km" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg>가까운 순</button></div>
       <div id="eat-row" hidden><button type="button" id="eat-open" class="btn-text">뭐 먹지?</button></div>
       <p id="map-note" class="sub" hidden></p>
@@ -95,10 +95,14 @@
       </div>
       <div id="trip-day"></div>
     </section>
+    <section id="tools" class="narrow" hidden>
+      <div class="head"><h1>도구</h1><button type="button" id="settings-open" class="btn-text">설정</button></div>
+      <div id="tool-list"></div>
+    </section>
     <section id="notes" hidden>
-      <div class="head"><h1>내 수첩</h1><button type="button" id="settings-open" class="btn-text">설정</button></div>
+      <button type="button" class="btn-text back" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>뒤로</button>
+      <h1>내 수첩</h1>
       <div id="note-ask"></div>
-      <ul id="note-spend" class="items"></ul>
       <div id="note-tabs" class="pills" role="group" aria-label="수첩 나누기"></div>
       <div id="note-list"></div>
       <div id="note-backup"></div>
