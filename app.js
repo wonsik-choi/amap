@@ -62,8 +62,8 @@
   }
   const byText = p => `‘${p.by.ko}’ 근처예요`, NEARLY = '정확한 자리는 몰라서 근처까지 안내해요.';
   // 지점이 여러 곳 나오는 가게(cities.js의 BRANCH)는 어느 지점을 고를지 알려 준다.
-  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); if (b) return b[2] ? `고덕지도에서 ‘${b[2]}(${b[1]})’ 지점을 고르세요.` : `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`; if (window.FIND?.[p.id]) return '이름 대신 주소로 찾아요.'; const tail = isMine(p) ? null : tailOf(p); return tail && `여러 지점이 나오면 중국어로 ‘${tail}’이라고 적힌 곳을 고르세요.`; };
-  // 고덕지도 앱의 이름 검색에는 괄호를 뺀 이름을 넣는다. 괄호에 적힌 지점은 화면에서 알려 준다. 이름으로 나오지 않는 곳은 주소로 찾는다(cities.js의 FIND).
+  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); if (b) return b[2] ? `고덕지도에서 ‘${b[2]}(${b[1]})’ 지점을 고르세요.` : `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`; if (window.FIND?.[p.id]) return '정식 이름 대신 현지에서 부르는 이름으로 찾아요.'; const tail = isMine(p) ? null : tailOf(p); return tail && `여러 지점이 나오면 중국어로 ‘${tail}’이라고 적힌 곳을 고르세요.`; };
+  // 고덕지도 앱의 이름 검색에는 괄호를 뺀 이름을 넣는다. 괄호에 적힌 지점은 화면에서 알려 준다. 이름으로 나오지 않는 곳은 현지에서 부르는 이름으로 찾는다(cities.js의 FIND).
   // 상호 뒤에 붙은 영어와 ‘·’ 뒤의 설명도 뺀다. `名创优品MINISO LAND`는 나오지 않고 `名创优品`은 나왔다(2026-12-30, 휴대폰). 남는 한자가 세 글자보다 짧으면 그대로 둔다.
   const findName = p => window.FIND?.[p.id] || (name => name.match(/^(\p{Script=Han}{3,})(?:·.*|\s*[A-Za-z][A-Za-z\s'&.]*)$/u)?.[1] || name)(p.cn.replace(/\s*[（(][^）)]*[）)]/g,'').trim() || p.cn);
   const tailOf = p => p.cn?.match(/[（(]([^）)]*(?:店|三里屯|碧波岛|WellTown))[）)]$/)?.[1];
