@@ -61,7 +61,8 @@
 | `owner.js` | 내 기록, 등록한 장소, 가볼 곳, 숙소의 저장, 쓰던 기록의 임시 보관, 일정까지 담는 백업(`china.fieldnotes.backup.v5`, 예전 형식도 읽음) |
 | `hello.js` | 처음 온 사람인지와 이미 본 안내를 기억(`china.fieldnotes.hello.v1`), 도시별 예시 장소, 다른 앱 안에서 열렸는지 확인. 화면은 `app.js`가 그린다 |
 | `near.js` | 지금 여기와 거리순의 계산: 내 위치 읽기와 좌표 변환, 시간대, `좋은 때`와 철 맞추기, 추천 고르기. 화면은 `app.js`가 그린다. `좋은 때`의 첫 문장으로 시간대를 고르므로 `저녁`, `오전`, `4~10월`처럼 적는다 |
-| `talk.js` | 자주 쓰는 말 60개와 상대가 고를 대답, 찾기에 적으면 이어 줄 말(`ASKED`). 화면은 `app.js`가 그린다. 줄 순서가 주소이므로 새 말은 묶음 끝에 더한다 |
+| `talk.js` | 자주 쓰는 말 69개와 상대가 고를 대답. 화면은 `app.js`가 그린다. 줄 순서가 주소이므로 새 말은 묶음 끝에 더한다 |
+| `urgent.js` | 급하게 찾기의 항목, 고덕지도에 넘길 중국어 검색어, 물어보는 말(`talk.js`)과의 연결, 찾기에 적으면 이어 줄 말. 도시를 더할 때 지하철이 없으면 `NO_METRO`에 적는다. 화면은 `app.js`가 그린다 |
 | `food.js` | 뭐 먹지?의 계산: 메뉴 이름으로 음식 종류 나누기, 매운 음식 알아보기, 다르게 부르는 이름, 골라 줘, 뒤로 미룰 체인(`isChain`). 새 메뉴는 이름으로 저절로 나뉘니 `tests/food.test.cjs`로 확인한다. 화면은 `app.js`가 그린다 |
 | `reply.js` | 택시 답장 24개와 바꾸는 칸, 기사가 자주 보내는 말의 뜻(`HEARD`). `도착했어요`와 `곧 도착해요`처럼 헷갈리면 안 되는 말은 `tests/reply.test.cjs`에 예를 더한다. 화면은 `app.js`가 그린다 |
 | `cola.js` | 제로콜라 한 잔 사 주기(후원)의 문구, 캔 그림, 송금 링크(`LINK`). 링크가 비어 있으면 로컬 데모에서만 보인다 |
@@ -85,7 +86,7 @@
 - 배로만 들어가는 섬은 `cities.js`의 `FERRY`에 동네 이름과 배 타는 곳의 `id`를 적는다. 그 동네의 길찾기는 배 타는 곳으로 열리고, 그 섬의 코스는 배 타는 곳에서 시작해야 한다.
 - 큰 건물 안의 가게를 더하면 가게의 위치는 `null`로 두고 주소에 건물 이름을 적는다. `cities.js`의 `MALLS`에 건물의 `id`와 주소에 나오는 말을 적으면 길찾기가 건물까지 간다. 주소만 보고 잇는다. 이름에 `완다점`이 있어도 건물 밖일 수 있다.
 - 일정은 창 여러 개에서 함께 바뀔 수 있다. 저장은 `save()`로만 하고, 저장된 원본이 달라졌으면 덮어쓰지 않는다.
-- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `REGION`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`, `tools/terrain.cjs`의 `CITIES`(약도 지형).
+- 도시를 더할 때 고칠 곳: `app.js`의 `cities`, `REGION`, `cityWords`, `CN_CITY`, `hello.js`의 `MINE`과 `EXAMPLES`, `owner.js`의 `cities`, `tokens.css`와 `styles.css`의 `--hero-도시`, `tests/data.test.cjs`의 `box`, `tools/terrain.cjs`의 `CITIES`(약도 지형), 지하철이 없으면 `urgent.js`의 `NO_METRO`.
 - OpenStreetMap에서 이름으로 위치를 찾으면 같은 이름의 다른 지점이 잡힐 수 있다. 구와 길 이름까지 맞는지 확인하고, 맞지 않으면 `null`로 둔다.
 - 휴대폰에서는 고덕지도 앱을 바로 연다(`amapuri://`, `iosamap://`). 웹 링크는 휴대폰에서 빈 화면에 멈춘다. PC에서만 웹 링크를 쓴다.
 - 사용자가 쓴 글은 `textContent`로만 화면에 넣는다.

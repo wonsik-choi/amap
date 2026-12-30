@@ -75,6 +75,17 @@
       ['구급차 불러 주세요','请帮我叫救护车。','칭 방 워 자오 지우후처',{ note:'중국의 구급차 번호는 120이에요.' }],
       ['경찰을 불러 주세요','请帮我报警。','칭 방 워 바오징',{ note:'중국의 경찰 번호는 110이에요.' }],
       ['여권을 잃어버렸어요','我的护照丢了。','워 더 후자오 디우 러']
+    ]],
+    ['street','길에서',[
+      ['지하철역이 어디예요?','附近哪里有地铁站？','푸진 나리 유 디톄잔?'],
+      ['버스정류장이 어디예요?','附近哪里有公交站？','푸진 나리 유 궁자오잔?'],
+      ['현금인출기가 어디예요?','附近哪里有取款机？','푸진 나리 유 취콴지?'],
+      ['편의점이 어디예요?','附近哪里有便利店？','푸진 나리 유 볜리뎬?'],
+      ['짐 맡기는 곳이 어디예요?','哪里可以寄存行李？','나리 커이 지춘 싱리?'],
+      ['카페가 어디예요?','附近哪里有咖啡店？','푸진 나리 유 카페이뎬?'],
+      ['마사지 받는 곳이 어디예요?','附近哪里有按摩店？','푸진 나리 유 안모뎬?'],
+      ['네일 하는 곳이 어디예요?','附近哪里有美甲店？','푸진 나리 유 메이자뎬?'],
+      ['목욕탕이 어디예요?','附近哪里有洗浴中心？','푸진 나리 유 시위 중신?']
     ]]
   ];
   // 사람 수: 둘은 两을 쓴다.
@@ -84,10 +95,7 @@
     const [ko,cn,say,{ note = '', ask = [] } = {}] = row, [han,read] = COUNT[Math.min(COUNT.length,Math.max(1,n)) - 1];
     return { ko:ko.replace('{n}',n), cn:cn.replace('{n}',han), say:say.replace('{n}',read), note, ask, counts:ko.includes('{n}') };
   }
-  // 찾기에 적으면 바로 이어 줄 말. [적은 말, 묶음, 번호]
-  const ASKED = [[/화장실/,'help',0],[/약국/,'help',5],[/^(근처|가까운)?병원$/,'help',6],[/보조배터리/,'help',3]];
-  const askedFor = typed => { const hit = ASKED.find(a => a[0].test(String(typed || '').replace(/\s+/g,''))); return hit ? { path:`/say/${hit[1]}/${hit[2]}`, ...phrase(hit[1],String(hit[2])) } : null; };
-  const parts = { GROUPS, phrase, askedFor, MOST:COUNT.length };
+  const parts = { GROUPS, phrase, MOST:COUNT.length };
   if (typeof module === 'object') module.exports = parts;
   else window.Talk = Object.freeze(parts);
 })();

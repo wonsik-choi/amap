@@ -188,6 +188,31 @@
     const box = $('ask-city'), held = box.contains(document.activeElement); box.hidden = !(show && window.Asks?.usable); box.replaceChildren(); if (box.hidden) return;
     const ul = el('ul',null,'items'); ul.append(goRow(button('',() => go('/ask/' + city)),`${cities.get(city)}에 물어보기`,window.Asks.peek(city))); box.append(ul); if (held) box.querySelector('button').focus({ preventScroll:true });
   }
+  /* 급하게 찾기(urgent.js). 찾기의 네 칸, 모두 보기, 하나를 골랐을 때의 화면. */
+  const Urgent = window.Urgent;
+  const urgentTile = u => { const b = button('',() => go('/talk/find/' + u.id),'btn-line'); b.innerHTML = svg(u.icon); b.append(u.ko); return b; };
+  function urgentLink(u,cls) {
+    const app = phoneOS(), a = link('고덕지도에서 찾기',Urgent.href(u.cn,app,CN_CITY[city]),cls); a.setAttribute('aria-label',`고덕지도에서 ${u.ko} 찾기`);
+    if (app) return appLink(a);
+    a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
+  }
+  function renderUrgentRow(show) {
+    const box = $('urgent-row'); box.hidden = !show; if (!show || box.firstChild) return;
+    const head = el('div',null,'head'), tiles = el('div',null,'near-quick'), title = el('h2','급하게 찾기'); title.id = 'urgent-title';
+    head.append(title,button('모두 보기',() => go('/talk/find'),'btn-text')); tiles.append(...Urgent.top().map(urgentTile)); box.append(head,tiles);
+  }
+  function renderUrgent(id) {
+    const box = $('talk'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), u = Urgent.byId(id);
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1;
+    if (u) {
+      const s = window.Talk.phrase(u.say[0],String(u.say[1])), ul = el('ul',null,'items');
+      ul.append(goRow(button('',() => go(`/say/${u.say[0]}/${u.say[1]}`)),s.ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.'));
+      box.replaceChildren(top,el('h1',u.ko),el('p',u.about,'sub'),urgentLink(u,'btn-fill btn-big btn-wide gap'),el('p',phoneOS() ? '고덕지도에서는 가게 이름이 중국어로 보여요.' : `${cities.get(city)}에서 찾아요. 가게 이름은 중국어로 보여요.`,'sub after'),el('h2','가까운 사람에게 물어보기','area'),ul); return;
+    }
+    const parts = Urgent.groups(city).flatMap(([name,list]) => { const tiles = el('div',null,'near-quick'); tiles.append(...list.map(urgentTile)); return [el('h2',name,'area'),tiles]; });
+    const calls = el('div',null,'near-quick urgent-calls'); calls.append(...Urgent.HELP.map(([ko,no]) => link(`${ko} ${no}`,'tel:' + no,'btn-line')));
+    box.replaceChildren(top,el('h1','급하게 찾기'),el('p','한국어로 고르면 고덕지도에서 중국어로 찾아 줘요.','sub'),...parts,el('h2','위급하면 전화하세요','area'),calls);
+  }
   function renderAsk() {
     const box = $('ask'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), list = el('div',null,'asks');
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1; box.hidden = false;
@@ -325,7 +350,7 @@
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
-    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
+    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : path.startsWith('/talk/find') ? '급하게 찾기' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
     const root = basePath.split('/')[1], side = [name,was.name].every(n => n === 'place' || n === root) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;
@@ -457,7 +482,7 @@
     const areas = byArea(rows), around = !q && !showCourses && byDistance ? originOf() : null, split = !q && !showCourses && !around && byArea(found).size > 8;
     if (!split || area && !byArea(found).has(area)) area = '';
     $('area-row').hidden = !split; $('find-tools').hidden = Boolean(q) || showCourses;
-    renderExamples(!q && !showCourses); renderAskNews(!q && !showCourses); renderFirstOpen(!q && !showCourses); renderAskRow(!q && !showCourses);
+    renderExamples(!q && !showCourses); renderAskNews(!q && !showCourses); renderFirstOpen(!q && !showCourses); renderAskRow(!q && !showCourses); renderUrgentRow(!q && !showCourses);
     renderOrder(around);
     if (split) {
       const option = (value,text) => { const o = el('option',text); o.value = value; return o; };
@@ -474,9 +499,13 @@
     $('courses').hidden = !showCourses; $('browse').hidden = showCourses;
     if (showCourses) renderCourses();
     const box = $('places'), held = box.contains(document.activeElement) && (document.activeElement.dataset.keep ? ['keep',document.activeElement.dataset.keep] : ['id',document.activeElement.dataset.id]); box.replaceChildren();
-    // 화장실이나 약국은 장소 자료에 없으므로 물어보는 말을 보여 준다.
-    const say = q ? window.Talk.askedFor(typed) : null;
-    if (say) { const ul = el('ul',null,'items'); ul.append(goRow(button('',() => go(say.path)),say.ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.')); box.append(ul); if (!rows.length) $('find-title').textContent = `‘${typed}’ 찾을 때 쓰는 말`; }
+    // 화장실이나 약국은 장소 자료에 없으므로 고덕지도 검색과 물어보는 말을 보여 준다.
+    const say = q ? Urgent.asked(typed) : null;
+    if (say) {
+      const card = el('div',null,'urgent-hit'), ul = el('ul',null,'items'), [group,i] = say.say;
+      card.append(el('strong',`근처에서 ${say.ko} 찾기`),el('p','고덕지도에서 중국어로 찾아 줘요.','sub'),urgentLink(say,'btn-fill btn-big btn-wide'));
+      ul.append(goRow(button('',() => go(`/say/${group}/${i}`)),window.Talk.phrase(group,String(i)).ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.')); box.append(card,ul); if (!rows.length) $('find-title').textContent = `‘${typed}’ 찾기`;
+    }
     if (q) {
       const listOf = rs => { const ul = el('ul',null,'items'); ul.append(...rs.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) && !p.hub ? '. 내가 등록한 장소' : ''), note:[why,p.hub && '누르면 가는 법이 열려요',status(p)].filter(Boolean).join('. '), end:p.hub ? null : keepButton(p) }))); return ul; };
       const first = [...same,...near.length ? near : others]; if (first.length) box.append(listOf(first));
@@ -792,6 +821,7 @@
   let talkGroup = 'food', people = 2;
   function renderTalk(a) {
     if (a === 'reply') return renderReply();
+    if (a === 'find') return renderUrgent(here.path.split('/')[3]);
     const { GROUPS, phrase } = window.Talk; if (GROUPS.some(g => g[0] === a)) talkGroup = a;
     const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), pills = el('div',null,'pills'), ul = el('ul',null,'items'), group = GROUPS.find(g => g[0] === talkGroup), box = $('talk'), held = box.contains(document.activeElement) && document.activeElement.closest('.pills');
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); pills.setAttribute('role','group'); pills.setAttribute('aria-label','상황');

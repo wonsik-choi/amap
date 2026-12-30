@@ -662,3 +662,13 @@ details[open] > summary::before { rotate: 45deg; }
 .dish-own { display: flex; align-items: center; gap: var(--s-10); min-height: 44px; margin-top: var(--s-16); }
 .dish-own input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .plate-shot { width: min(100%, 420px); max-height: 38vh; margin-bottom: var(--s-16); object-fit: cover; border-radius: var(--r-cover); }
+
+/* 급하게 찾기. 칸의 모양은 지금 여기의 바로가기(.near-quick)와 같다. */
+#urgent-row { margin-top: calc(var(--s-8) * -1); }
+#urgent-row > .near-quick { margin-block: 0 var(--s-8); }
+#urgent-row > .near-quick > * { min-height: 60px; padding-block: var(--s-6); }
+#urgent-row h2 { font: var(--type-body); font-weight: 600; }
+#talk .near-quick > * { min-height: 76px; }
+#talk .urgent-calls > * { min-height: 48px; font: var(--type-body); font-weight: 600; }
+.urgent-hit { display: grid; gap: var(--s-4); margin-block: var(--s-12) var(--s-8); padding: var(--s-16); border-radius: var(--r-field); background: var(--accent-soft); }
+.urgent-hit > .btn-big { margin-top: var(--s-8); }
