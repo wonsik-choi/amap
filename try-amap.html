@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>고덕지도 검색 시험 · 고답이</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    body { margin: 0 auto; max-width: 560px; padding: 24px 20px 48px; font-family: 'Pretendard Variable', sans-serif; line-height: 1.5; word-break: keep-all; background: var(--bg); }
+    h1 { font-size: 22px; margin: 0 0 8px; } p { margin: 0 0 20px; } ol { list-style: none; margin: 0; padding: 0; }
+    a { display: block; padding: 14px 16px; margin-bottom: 10px; border: 1px solid currentColor; border-radius: 12px; color: inherit; text-decoration: none; } a b { display: block; }
+  </style>
+</head>
+<body>
+  <h1>고덕지도 검색 시험</h1>
+  <p>1번부터 하나씩 눌러 보고, <b>찾는 곳이 나온 번호</b>를 알려 주세요. 누른 뒤에는 뒤로 가서 다음 번호를 눌러요.</p>
+  <ol id="list"></ol>
+  <script>
+    'use strict';
+    // 어떤 방법이 휴대폰의 고덕지도에서 되는지 보려고 잠깐 두는 화면이다. 앱에서는 연결하지 않는다. 정해지면 지운다.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), e = encodeURIComponent, head = ios ? 'iosamap://' : 'androidamap://';
+    const poi = (word, area = '') => `${head}poi?sourceApplication=webapp&${ios ? 'name' : 'keywords'}=${e(word)}${area}&dev=0`;
+    const near = (word, lat, lon) => `${head}arroundpoi?sourceApplication=webapp&keywords=${e(word)}&lat=${lat}&lon=${lon}&dev=0`;
+    const pin = (word, lat, lon) => `${head}viewMap?sourceApplication=webapp&poiname=${e(word)}&lat=${lat}&lon=${lon}&dev=0`;
+    const down = '&lat1=23.30&lon1=113.15&lat2=22.95&lon2=113.50', up = '&lat1=22.95&lon1=113.15&lat2=23.30&lon2=113.50'; // 광저우 시내
+    [
+      ['문우 치즈 가게', '지금 방식', poi('北京 文宇奶酪店')],
+      ['미니소 랜드', '지금 방식', poi('广州 名创优品MINISO LAND')],
+      ['미니소 랜드', '짧은 이름', poi('广州 名创优品')],
+      ['미니소 랜드', '광저우 범위 안에서 (가)', poi('名创优品', down)],
+      ['미니소 랜드', '광저우 범위 안에서 (나)', poi('名创优品', up)],
+      ['미니소 랜드', '북경로 근처에서', near('名创优品', 23.1232, 113.2689)],
+      ['임시정부 청사', '광저우 범위 안에서 주소로', poi('恤孤院路12号', down)],
+      ['임시정부 청사', '건물 이름(백원)으로', poi('广州 柏园')],
+      ['임시정부 청사 앞길', '지도에 표시만 하기', pin('恤孤院路', 23.1191, 113.2964)]
+    ].forEach(([name, how, href], i) => {
+      const li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b');
+      b.textContent = `${i + 1}. ${name}`; a.href = href; a.append(b, how); li.append(a); document.getElementById('list').append(li);
+    });
+  </script>
+</body>
+</html>
