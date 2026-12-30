@@ -92,7 +92,7 @@ test('근처로 적은 가게는 위치가 없고, 기준이 되는 곳은 같�
     const by = Array.isArray(at) ? { ko:at[0], cn:at[1], lon:at[2], lat:at[3] } : byId.get(at); assert.ok(by?.ko && by.cn && Number.isFinite(by.lon) && Number.isFinite(by.lat),String(at));
     for (const id of ids) {
       const p = byId.get(id); assert.ok(p && p.cn && p.lon === null && !seen.has(id),id); seen.add(id);
-      if (by.id) assert.equal(p.city,by.city); else assert.ok(byId.get('wh-wego') && Math.abs(by.lon - 122.12) < .2 && Math.abs(by.lat - 37.48) < .15,id);
+      const [a,b,c,d] = box[p.city || 'shanghai']; assert.ok(by.lon > a && by.lon < b && by.lat > c && by.lat < d,id); if (by.id) assert.equal(by.city || 'shanghai',p.city || 'shanghai',id);
       assert.ok(!Object.values(w.MALLS).some(word => p.address.includes(word)),`${id}는 건물 안`);
     }
   }
