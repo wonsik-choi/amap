@@ -16,7 +16,7 @@ a { color: var(--accent); }
 img { display: block; max-width: 100%; height: auto; border-radius: var(--r-cover); outline: 1px solid var(--cover-line); outline-offset: -1px; }
 button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-:is(main, #detail, #course, #talk, #ask, #spend, #way, #show):focus { outline: none; }
+:is(main, #detail, #course, #talk, #ask, #spend, #receipt, #answer, #way, #show):focus { outline: none; }
 .sub { font: var(--type-sub); color: var(--text-sub); }
 .pre { white-space: pre-wrap; }
 .keep-together { white-space: nowrap; }
@@ -760,3 +760,27 @@ details[open] > summary::before { rotate: 45deg; }
 .settle button { padding-inline: var(--s-4); }
 #trip-day > .btn-line:last-of-type { margin-top: var(--s-8); }
 #note-spend { border-top: 1px solid var(--line); }
+
+/* 일행 합류 카드. */
+.meet-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-12); }
+.meet-when .field { min-width: 0; }
+.meet-when input { min-width: 0; width: 100%; padding-inline: var(--s-8); }
+[data-view='meet'] .show .dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; justify-items: center; }
+.meet { gap: var(--s-12); }
+.meet-lead { font: var(--type-title); }
+.meet-time span, .meet-time strong { display: block; }
+.meet-time span { font: 500 1.25rem/1.4 var(--font-ui); }
+.meet-time strong { font: 800 clamp(2rem, 11vw, 3.5rem)/1.3 var(--font-ui); }
+.meet-note { font: var(--type-caption); }
+.meet-point { width: min(100%, 420px); margin: var(--s-16) auto 0; padding: var(--s-16); border-radius: var(--r-field); background: var(--on-fill); color: var(--text); font: 700 1.375rem/1.4 var(--font-ui); overflow-wrap: anywhere; text-wrap: balance; }
+.meet-name { font: var(--type-title); }
+.meet-name span { font-family: var(--font-zh); font-weight: 400; }
+
+/* 여행 영수증과 내가 다녀온 곳 질문. */
+.receipt-image { display: block; width: min(100%, 420px); height: auto; margin: var(--s-12) auto; border-radius: var(--r-field); }
+.receipt-memo { padding: var(--s-12) var(--s-16); border-radius: var(--r-field); background: var(--bg-box); overflow-wrap: anywhere; }
+fieldset.receipt-places.field { grid-template-columns: minmax(0, 1fr); gap: 0; cursor: default; }
+.receipt-places legend { font: var(--type-sub); font-weight: 600; }
+.receipt-places .field { margin-block: 0; }
+.receipt-places .field + .field { border-top: 1px solid var(--line); }
+#receipt > .dock { margin-top: var(--s-24); }

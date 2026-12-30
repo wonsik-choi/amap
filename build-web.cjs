@@ -2,7 +2,7 @@
 // node build-web.cjs : 인터넷 배포용 사본을 dist에 만든다. Vercel도 이 명령을 쓴다(vercel.json). 별점과 제보 서버는 api/에서 따로 돈다. 계정, 서버 코드, 설계 문서는 넣지 않는다.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const out = path.join(__dirname, 'dist');
-const files = ['index.html','tokens.css','styles.css','map.js','hello.js','near.js','talk.js','urgent.js','massage.js','snap.js','spend.js','plan.js','food.js','reply.js','cola.js','app.js','owner.js','reviews.js','report-rules.js','reports.js','ratings.js','asks.js','menus.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2','assets/Pretendard-LICENSE.txt',...fs.readdirSync(path.join(__dirname,'photos')).filter(f => f.endsWith('.webp')).sort().map(f => 'photos/' + f)];
+const files = ['index.html','tokens.css','styles.css','map.js','hello.js','near.js','talk.js','urgent.js','massage.js','snap.js','spend.js','meetup.js','receipt.js','plan.js','food.js','reply.js','cola.js','app.js','owner.js','reviews.js','report-rules.js','reports.js','ratings.js','asks.js','menus.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2','assets/Pretendard-LICENSE.txt',...fs.readdirSync(path.join(__dirname,'photos')).filter(f => f.endsWith('.webp')).sort().map(f => 'photos/' + f)];
 const edits = {
   'index.html': [
     ['<title>', '<meta name="robots" content="noindex">\n  <title>'],

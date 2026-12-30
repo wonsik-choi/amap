@@ -5,7 +5,7 @@
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button',text,cls); b.type = 'button'; b.onclick = fn; return b; };
   const HIDDEN = { hidden:'신고를 받아 다시 확인하고 있어요. 나에게만 보여요.', rejected:'공개하지 않기로 했어요. 나에게만 보여요.' };
-  const COMMON = { 식당:['얼마나 기다려요?','카드 돼요?','혼자 가도 돼요?','많이 매워요?'], 카페:['자리가 많아요?','카드 돼요?','와이파이 돼요?'], 숙소:['짐 맡길 수 있어요?','조식 괜찮아요?','근처에 편의점 있어요?'], '':['예약해야 해요?','얼마나 걸려요?','아이와 가도 돼요?','화장실 있어요?'] };
+  const COMMON = { 식당:['얼마나 기다려요?','카드 돼요?','혼자 가도 돼요?','많이 매워요?'], 카페:['자리가 많아요?','카드 돼요?','와이파이 돼요?'], 숙소:['짐 맡길 수 있어요?','조식 괜찮아요?','근처에 편의점 있어요?'], '':['입구가 어디예요?','많이 기다려요?','어떻게 결제해요?','예약해야 해요?','얼마나 걸려요?','아이와 가도 돼요?','화장실 있어요?'] };
 
   /* 이 기기에 두는 것: 도시별로 마지막에 받은 질문, 내 질문과 답, 누른 것, 본 답, 넘긴 질문, 쓰던 글. */
   const id = v => /^[a-f0-9]{32}$/.test(v), day = v => /^\d{4}-\d\d-\d\d$/.test(v), answered = v => Array.isArray(v) ? v.filter(a => a && id(a.id) && typeof a.text === 'string' && day(a.day)) : [];
@@ -75,14 +75,24 @@
     acts.append(button('몰라요',() => { keep({ skipped:[...kept.skipped,q.id].slice(-300) }); skipped(); },'btn-line')); box.append(acts,button('글로 답하기',() => replySheet(q,ctx,done),'btn-text'),status); return box;
   }
   // 내 수첩. 다녀온 도시의 질문이나 다녀온 장소의 질문 가운데 답이 없는 것을 하나 고른다. 어디를 다녀왔는지는 보내지 않는다.
+  const waits = ({ cities, been }) => cities.flatMap(city => openIn(city).filter(q => !HIDDEN[q.state] && !mineOf(q) && !q.answers.length && !replyTo(q) && !kept.skipped.includes(q.id) && (cityAsk(q.place) || been.has(q.place))).map(q => ({ q, city }))).sort((a,b) => b.q.same - a.q.same || a.q.day.localeCompare(b.q.day));
+  const askTitle = (q,city,{ cityName, find }) => `${cityAsk(q.place) ? cityName(city) : find(q.place)?.ko || cityName(city)}, 다녀온 분께 물어요`;
+  // 다녀온 곳에 남은 질문을 모두 모아 보여 준다. 먼저 다녀온 장소의 질문, 그다음 도시의 질문.
+  async function waiting(host, me) {
+    let state = me.cities.length ? '질문을 불러오고 있어요.' : '';
+    const fetchAll = async () => { const got = await Promise.allSettled(me.cities.map(pull)); state = got.some(r => r.status === 'rejected') ? '인터넷이 끊겨 마지막에 받은 질문을 보여 줘요.' : ''; if (host.isConnected) paint(); };
+    function paint() {
+      const all = waits(me).sort((a,b) => Boolean(cityAsk(a.q.place)) - Boolean(cityAsk(b.q.place))), again = () => { paint(); (host.querySelector('button') || host.closest('section')).focus({ preventScroll:true }); };
+      host.replaceChildren(...(state ? [el('p',state,'sub')] : []),...all.slice(0,20).map(({ q, city }) => favor(q,askTitle(q,city,me),me,async () => { await pull(city).catch(() => {}); again(); },again)));
+      if (!all.length && !state) host.append(el('p',me.cities.length ? '지금은 답을 기다리는 질문이 없어요.' : '장소에서 ‘다녀왔어요’를 남기거나 여행 영수증을 만들면 그곳의 질문이 여기에 모여요.','none'));
+    }
+    paint(); if (me.cities.length) await fetchAll();
+  }
   let helped = false; // 한 번 답하면 앱을 다시 열 때까지 더 부탁하지 않는다.
-  function askBack(host, { cities, been, cityName, find, ...ctx }) {
-    const next = () => {
-      for (const city of cities) {
-        const q = openIn(city).filter(q => !mineOf(q) && !q.answers.length && !replyTo(q) && !kept.skipped.includes(q.id) && (cityAsk(q.place) || been.has(q.place))).sort((a,b) => b.same - a.same || a.day.localeCompare(b.day))[0];
-        if (q) return host.replaceChildren(favor(q,`${cityAsk(q.place) ? cityName(city) : find(q.place)?.ko || cityName(city)}, 다녀온 분께 물어요`,ctx,async () => { helped = true; host.replaceChildren(); await pull(city).catch(() => {}); },() => { next(); (host.querySelector('button') || document.getElementById('main')).focus({ preventScroll:true }); }));
-      }
-      host.replaceChildren();
+  function askBack(host, me) {
+    const { cities } = me, next = () => {
+      const first = waits(me).sort((a,b) => cities.indexOf(a.city) - cities.indexOf(b.city))[0]; if (!first) return host.replaceChildren(); const { q, city } = first;
+      host.replaceChildren(favor(q,askTitle(q,city,me),me,async () => { helped = true; host.replaceChildren(); await pull(city).catch(() => {}); },() => { next(); (host.querySelector('button') || document.getElementById('main')).focus({ preventScroll:true }); }));
     };
     if (helped) return host.replaceChildren();
     if (host.contains(document.activeElement)) return; // 쓰는 동안 바꾸지 않는다.
@@ -182,5 +192,5 @@
     // 알림을 눌러 들어오면 그 질문으로 간다. 이미 열어 둔 장소라도 새 답을 표시한다.
     return { request, compose, open(q) { for (const m of kept.mine) if (here(m)) for (const a of fresh(m)) hot.add(a.id); paint(); requestAnimationFrame(() => { show(q); saw(here); }); refresh(); } };
   }
-  window.Asks = { usable, mount, askBack, load, label, news, peek, draft:(place, text) => keep({ draft:text ? { place, text } : null }) };
+  window.Asks = { usable, mount, askBack, waits, waiting, load, label, news, peek, draft:(place, text) => keep({ draft:text ? { place, text } : null }) };
 })();
