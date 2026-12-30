@@ -100,8 +100,8 @@ test('근처로 적은 가게는 위치가 없고, 기준이 되는 곳은 같�
 
 test('지점이 여럿인 가게는 주소나 근처 장소로 확인되는 동네만 검색에 붙인다', () => {
   const byId = new Map(w.PLACES.map(p => [p.id,p])), near = new Map(w.NEARBY.flatMap(([at,ids]) => ids.map(id => [id,Array.isArray(at) ? at[1] : byId.get(at).cn])));
-  for (const [id,[ko,cn]] of Object.entries(w.BRANCH)) {
-    const p = byId.get(id); assert.ok(p && p.lon === null,id); assert.match(ko,/^[가-힣 ]+$/,id);
+  for (const [id,[ko,cn,shown]] of Object.entries(w.BRANCH)) {
+    const p = byId.get(id); assert.ok(p && p.lon === null,id); for (const name of [ko,shown ?? ko]) assert.match(name,/^[가-힣 ]+$/,id);
     assert.ok(!p.cn.includes(cn) && !/[（(]/.test(p.cn),`${id}는 이름에 지점이 있음`); assert.ok(p.address.includes(cn) || near.get(id)?.includes(cn),`${id} ${cn}`);
   }
 });

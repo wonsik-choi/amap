@@ -61,7 +61,7 @@
   }
   const byText = p => `‘${p.by.ko}’ 근처예요`;
   // 지점이 여러 곳 나오는 가게(cities.js의 BRANCH)는 어느 지점을 고를지 알려 준다.
-  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); return b && `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`; };
+  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); return b && (b[2] ? `고덕지도에서 ‘${b[2]}(${b[1]})’ 지점을 고르세요.` : `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`); };
   // 지도에서는 건물 안의 가게나 같은 길의 가게를 핀 하나로 모은다.
   const pinOf = p => p.inside || (p.by?.id && p.by) || p;
   const floorOf = p => { const m = (p.address || '').match(/(B|负)?(\d+)[层楼]/); return m ? `${m[1] ? '지하 ' : ''}${m[2]}층` : ''; };
