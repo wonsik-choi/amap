@@ -61,7 +61,10 @@
   }
   const byText = p => `‘${p.by.ko}’ 근처예요`;
   // 지점이 여러 곳 나오는 가게(cities.js의 BRANCH)는 어느 지점을 고를지 알려 준다.
-  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); return b && (b[2] ? `고덕지도에서 ‘${b[2]}(${b[1]})’ 지점을 고르세요.` : `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`); };
+  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); if (b) return b[2] ? `고덕지도에서 ‘${b[2]}(${b[1]})’ 지점을 고르세요.` : `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`; if (window.FIND?.[p.id]) return '정확한 위치는 주소로 찾아요.'; const tail = isMine(p) ? null : tailOf(p); return tail && `여러 지점이 나오면 중국어로 ‘${tail}’이라고 적힌 곳을 고르세요.`; };
+  // 고덕지도 앱의 이름 검색에는 괄호를 뺀 이름을 넣는다. 괄호에 적힌 지점은 화면에서 알려 준다. 이름으로 나오지 않는 곳은 주소로 찾는다(cities.js의 FIND).
+  const findName = p => window.FIND?.[p.id] || p.cn.replace(/\s*[（(][^）)]*[）)]/g,'').trim() || p.cn;
+  const tailOf = p => p.cn?.match(/[（(]([^）)]*(?:店|三里屯|碧波岛|WellTown))[）)]$/)?.[1];
   // 지도에서는 건물 안의 가게나 같은 길의 가게를 핀 하나로 모은다.
   const pinOf = p => p.inside || (p.by?.id && p.by) || p;
   const floorOf = p => { const m = (p.address || '').match(/(B|负)?(\d+)[层楼]/); return m ? `${m[1] ? '지하 ' : ''}${m[2]}층` : ''; };
@@ -702,16 +705,16 @@
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
   const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州', weihai:'威海' };
-  // 검색어에는 도시와 이름만 넣는다. 동네까지 붙이면 고덕지도 앱에서 결과가 나오지 않았다(2026-12-30, 휴대폰에서 확인).
+  // 검색어에는 도시와 이름만 넣는다. 동네를 붙였을 때와 괄호가 있는 이름에서 고덕지도 앱의 결과가 나오지 않은 적이 있다(2026-12-30, 휴대폰에서 확인).
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
     const app = phoneOS();
     if (app) {
-      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${p.cn}`), a = el('a',text,cls);
+      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${findName(p)}`), a = el('a',text,cls);
       a.href = app === 'ios' ? `iosamap://poi?sourceApplication=webapp&name=${word}&dev=0` : `androidamap://poi?sourceApplication=webapp&keywords=${word}&dev=0`; return appLink(a);
     }
     const a = el('a',text,cls), u = new URL('https://uri.amap.com/search');
-    u.search = new URLSearchParams({ keyword:p.cn,city:CN_CITY[cityOf(p)],view:'list' });
+    u.search = new URLSearchParams({ keyword:findName(p),city:CN_CITY[cityOf(p)],view:'list' });
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
   }
   // 여러 곳을 순서대로 들르는 길. PC에서 4곳부터는 null.

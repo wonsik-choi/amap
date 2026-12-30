@@ -106,6 +106,15 @@ test('지점이 여럿인 가게는 주소나 근처 장소로 확인되는 동�
   }
 });
 
+test('고덕지도 검색어에는 괄호가 없고, 주소로 찾는 곳은 등록된 번지를 쓴다', () => {
+  for (const [id,word] of Object.entries(w.FIND)) { const p = w.PLACES.find(p => p.id === id); assert.ok(p && p.lon === null && p.address.endsWith(word),id); assert.match(word,/\d+号$/,id); assert.ok(!w.BRANCH[id],id); }
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8'), byId = id => w.PLACES.find(p => p.id === id);
+  const find = Function('window',`${app.match(/const findName = .*;/)[0]} return findName;`)(w), tail = Function(`${app.match(/const tailOf = .*;/)[0]} return tailOf;`)();
+  for (const p of w.PLACES) if (p.cn) { assert.ok(find(p),p.id); assert.doesNotMatch(find(p),/[（()）]/,p.id); }
+  assert.equal(find(byId('gz-minisoland-beijinglu')),'名创优品MINISO LAND'); assert.equal(tail(byId('gz-minisoland-beijinglu')),'北京路店');
+  assert.equal(find(byId('bj-wenyu')),'文宇奶酪店'); assert.equal(find(byId('gz-provisional-gov')),'恤孤院路12号'); assert.equal(tail(byId('qd-pichai-xiehuang')),undefined);
+});
+
 test('도시를 고르는 창에 모든 도시의 지역과 검색할 이름이 있다', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8'), codes = line => [...line.matchAll(/(\w+):\s*[\['"]/g)].map(m => m[1]).sort();
   const names = [...app.match(/const cities = new Map\((.*?)\), cityKey/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]).sort();
