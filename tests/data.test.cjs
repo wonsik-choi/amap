@@ -86,6 +86,18 @@ test('건물 안의 가게는 위치를 아는 건물에만 잇고, 같은 도�
   assert.equal(linked.get('wh-kfc-wanda'),'wh-wanda'); assert.ok(!linked.has('wh-xianzhi') && !linked.has('dl-mengge')); // 이름에 건물이 있어도 밖에 있는 가게
 });
 
+test('근처로 적은 가게는 위치가 없고, 기준이 되는 곳은 같은 도시에 있다', () => {
+  const byId = new Map(w.PLACES.map(p => [p.id,p])), seen = new Set();
+  for (const [at,ids] of w.NEARBY) {
+    const by = Array.isArray(at) ? { ko:at[0], cn:at[1], lon:at[2], lat:at[3] } : byId.get(at); assert.ok(by?.ko && by.cn && Number.isFinite(by.lon) && Number.isFinite(by.lat),String(at));
+    for (const id of ids) {
+      const p = byId.get(id); assert.ok(p && p.cn && p.lon === null && !seen.has(id),id); seen.add(id);
+      if (by.id) assert.equal(p.city,by.city); else assert.ok(byId.get('wh-wego') && Math.abs(by.lon - 122.12) < .2 && Math.abs(by.lat - 37.48) < .15,id);
+      assert.ok(!Object.values(w.MALLS).some(word => p.address.includes(word)),`${id}는 건물 안`);
+    }
+  }
+});
+
 test('도시를 고르는 창에 모든 도시의 지역과 검색할 이름이 있다', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8'), codes = line => [...line.matchAll(/(\w+):\s*[\['"]/g)].map(m => m[1]).sort();
   const names = [...app.match(/const cities = new Map\((.*?)\), cityKey/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]).sort();

@@ -54,6 +54,14 @@
     const mall = byId.get(id); if (!mall || !coords(mall)) continue;
     for (const p of places) if (!coords(p) && cityOf(p) === cityOf(mall) && (p.address || '').includes(word)) Object.assign(p,{ lon:mall.lon, lat:mall.lat, inside:mall });
   }
+  // 길이나 단지까지만 아는 가게(cities.js의 NEARBY). by가 있으면 거리는 그곳까지의 어림이고, 길찾기는 가게 이름으로 연다.
+  for (const [at,ids] of window.NEARBY || []) {
+    const by = Array.isArray(at) ? { ko:at[0], cn:at[1], lon:at[2], lat:at[3] } : byId.get(at);
+    if (by && coords(by)) for (const id of ids) { const p = byId.get(id); if (p && !coords(p)) Object.assign(p,{ lon:by.lon, lat:by.lat, by }); }
+  }
+  const byText = p => `‘${p.by.ko}’ 근처예요`;
+  // 지도에서는 건물 안의 가게나 같은 길의 가게를 핀 하나로 모은다.
+  const pinOf = p => p.inside || (p.by?.id && p.by) || p;
   const floorOf = p => { const m = (p.address || '').match(/(B|负)?(\d+)[层楼]/); return m ? `${m[1] ? '지하 ' : ''}${m[2]}층` : ''; };
   const insideText = p => `‘${p.inside.ko}’ ${floorOf(p) ? `${floorOf(p)}에` : '안에'} 있어요`;
   // 같은 이름의 지점이 도시에 여럿이고 주소도 없는 숙소. 이름만 보여 주면 다른 지점으로 갈 수 있다.
@@ -504,7 +512,7 @@
     const card = el('div',null,'hit'), ul = el('ul',null,'items'), nick = norm(p.ko) !== q && calls(p,q), port = gate(p), cls = 'btn-fill btn-big btn-wide';
     const road = port ? amap(port,'배 타는 곳 길찾기',cls) : coords(p) ? amap(p,'길찾기',cls) : p.cn ? amapFind(p,'고덕지도에서 찾기',cls) : null;
     ul.append(item(p,{ line:where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''), note:[nick ? also(nick) : why,status(p)].filter(Boolean).join('. '), end:keepButton(p) })); card.append(ul);
-    if (road) { road.setAttribute('aria-label',`${p.ko} ${road.textContent}`); card.append(road); if (p.inside) card.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub after')); }
+    if (road) { road.setAttribute('aria-label',`${p.ko} ${road.textContent}`); card.append(road); if (p.inside) card.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub after')); else if (p.by) card.append(el('p',`${byText(p)}. 정확한 위치는 가게 이름으로 찾아요.`,'sub after')); }
     return card;
   }
   // 찾는 곳이 목록에 없을 때 이어 갈 길.
@@ -586,9 +594,9 @@
     }
     if (held?.[1]) box.querySelector(`[data-${held[0]}="${CSS.escape(held[1])}"]`)?.focus({ preventScroll:true });
     const one = new Set(rows.map(r => cityOf(r.p))).size === 1;
-    if (around) { const close = byKm(rows.map(r => r.p),around).filter(r => r.km <= 20).slice(0,20).map(r => r.p.inside || r.p); window.WalkMap.render($('map'),[{ place:{ ...around, id:'origin', category:'' }, n:'' },...[...new Set(close)].map(place => ({ place, n:'' }))],{ onPick:p => p.id !== 'origin' && openDetail(p), dots:true }); }
+    if (around) { const close = byKm(rows.map(r => r.p),around).filter(r => r.km <= 20).slice(0,20).map(r => pinOf(r.p)); window.WalkMap.render($('map'),[{ place:{ ...around, id:'origin', category:'' }, n:'' },...[...new Set(close)].map(place => ({ place, n:'' }))],{ onPick:p => p.id !== 'origin' && openDetail(p), dots:true }); }
     else if (split && !area) window.WalkMap.render($('map'),areaPins(byArea(rows)),{ onPick:p => pickArea(p.id), near:8 });
-    else window.WalkMap.render($('map'),one && !showCourses ? [...new Set(rows.map(({ p }) => p.inside || p))].map(place => ({ place, n:'' })) : [],{ onPick:openDetail, dots:true });
+    else window.WalkMap.render($('map'),one && !showCourses ? [...new Set(rows.map(({ p }) => pinOf(p)))].map(place => ({ place, n:'' })) : [],{ onPick:openDetail, dots:true });
     // 지도에 나오지 않는 곳을 알린다. 건물 안의 가게는 건물 핀 하나로 줄인다.
     const blind = rows.filter(r => !coords(r.p)).length, shops = rows.filter(r => r.p.inside).length, tell = !q && !home && !showCourses && rows.length && (area || mapOn);
     $('map-note').textContent = !tell ? '' : around ? $('map').hidden ? '가까운 곳이 없어 지도는 뺐어요.' : '파란 점이 기준이에요. 가까운 20곳까지만 보여 줘요.' : $('map').hidden ? [shops && `가게 ${shops}곳이 한 건물 안에 있어요.`,blind && `${blind}곳은 지도 위치를 몰라요.`,'그래서 지도는 뺐어요.'].filter(Boolean).slice(shops || blind ? 0 : 3).join(' ') : [shops && area && `건물 안의 가게 ${shops}곳은 건물 핀 하나로 보여 줘요.`,blind && `지도 위치를 모르는 ${blind}곳은 지도에 없어요.`].filter(Boolean).join(' ');
@@ -665,7 +673,8 @@
   // 웹 링크(m.amap.com)는 휴대폰에서 빈 화면으로 남아서, 휴대폰에서는 고덕지도 앱을 바로 연다. AMap Global도 같은 앱이다.
   function amap(p,text,cls,{ from, via = [], mode = 'car' } = {}) {
     // 가까운 곳의 위치를 빌린 숙소는 그곳 이름으로 보낸다.
-    const label = p => { const at = p.inside || (p.near ? spot(p.near) || p : p); return (at.cn || at.ko).replace(/[,|]/g,' '); };
+    const label = p => { const at = p.inside || p.by || (p.near ? spot(p.near) || p : p); return (at.cn || at.ko).replace(/[,|]/g,' '); };
+    if (p.by && !from && !via.length) return amapFind(p,'고덕지도에서 찾기',cls);
     const a = el('a',text,cls), app = phoneOS();
     if (app) {
       const all = f => via.map(f).join('|');
@@ -792,7 +801,7 @@
       if (mine.length > 1) { const old = el('details'); old.open = kept; old.append(el('summary',`이전 기록 ${mine.length-1}건`),...mine.slice(1).map(v => visitCard(p,v))); records.append(old); }
       been.textContent = draft && solo ? '쓰던 기록 이어 쓰기' : '다녀왔어요'; paintLone(); paid.replaceChildren(goRow(button('',() => writeSpend({ place:p })),'여기서 쓴 돈 적기',spentAt(p)));
       const guide = guideTo(p,said.menus && menus); lead.replaceChildren(...advice(p) ? [rich('p',advice(p),'pre')] : [],...guide.lead);
-      about.replaceChildren(...guide.rest); if (advice(p) && (coords(p) || !isMine(p))) about.append(el('p',coords(p) && !p.inside ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after'));
+      about.replaceChildren(...guide.rest); if (advice(p) && (coords(p) || !isMine(p))) about.append(el('p',coords(p) && !p.inside && !p.by ? '지도 위치는 대략적이에요. 출입구와 운영 시간은 현장에서 확인하세요.' : '지금 영업하는지 확인하지 못했어요. 가기 전에 고덕지도에서 확인하세요.','sub after'));
       if (advice(p) && p.inside && p.cn) about.append(amapFind(p,'고덕지도에서 가게 찾기','btn-text undo'));
       paintPaths();
       const local = p.cn || p.address, tell = () => button('중국어로 보여주기',() => go('/show/' + p.id),(coords(p) || p.cn ? 'btn-line' : 'btn-fill') + ' btn-big');
@@ -800,6 +809,7 @@
       dock.replaceChildren(...[local && tell(),port ? amap(port,'배 타는 곳 길찾기','btn-fill btn-big') : close ? roadTo(p,from,'btn-fill btn-big') : coords(p) ? amap(p,'길찾기','btn-fill btn-big') : p.cn && amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'),!local && !coords(p) && button('주소와 위치 채우기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-fill btn-big')].filter(Boolean));
       if (port) dock.prepend(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub'));
       else if (p.inside) dock.prepend(el('p',`${insideText(p)}. ${close ? '걸어가기' : '길찾기'}를 누르면 건물까지 가요.`,'sub'));
+      else if (p.by) dock.prepend(el('p',`${byText(p)}. 정확한 위치는 가게 이름으로 찾아요.`,'sub'));
       else if (close) dock.prepend(el('p',`${originName(from)}에서 걸어서 약 ${walkMinutes(legKm(from,p))}분이에요.`,'sub'));
       else if (vague(p) && coords(p)) dock.prepend(el('p','같은 이름의 지점이 여럿이에요. 이름보다 길찾기로 가세요.','sub'));
       else if (!coords(p) && local) dock.prepend(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : '지도 위치가 없어 길찾기를 열 수 없어요.','sub'));
@@ -1095,8 +1105,8 @@
   const crosses = (a,b) => Boolean(gate(a)) !== Boolean(gate(b));
   // 두 곳 사이의 거리. 배로 건너는 구간은 배 타는 곳까지만 센다.
   const legKm = (a,b) => crosses(a,b) ? distance(gate(a) || a,gate(b) || b) : distance(a,b);
-  // 한 건물에 있는 두 곳. 위치가 같으므로 거리 대신 그렇게 알린다.
-  const together = (a,b) => Boolean(a.inside || b.inside) && (a.inside || a) === (b.inside || b);
+  // 한 건물이나 같은 길에 있는 두 곳. 위치가 같으므로 거리 대신 그렇게 알린다.
+  const together = (a,b) => (a.inside || b.inside) && (a.inside || a) === (b.inside || b) ? '같은 건물에 있어요' : (a.by || b.by) && (a.by || a) === (b.by || b) ? '바로 근처예요' : '';
   const far = km => km < .995 ? `${Math.max(10,Math.round(km*100)*10)}m` : `${km.toFixed(1)}km`;
   const NEAR = 1.5; // 이 거리(km)까지는 걷는 시간도 알려 준다.
 
@@ -1187,7 +1197,7 @@
     if (both) info.append(el('strong',`직선거리 ${far(km)}`),el('p',mode === 'walk' ? `걸어서 약 ${walkMinutes(km)}분 걸려요. 실제 길은 더 길 수 있어요.` : `걸리는 시간과 길은 고덕지도에서 확인하세요.${km <= NEAR ? ` 걸으면 약 ${walkMinutes(km)}분이에요.` : ''}`,'sub'));
     if (sea) info.append(el('p',gate(to) ? `배로만 들어가는 섬이에요. ‘${gate(to).ko}’까지 길을 찾아요.` : `섬에서 배로 나온 뒤 ‘${gate(from).ko}’에서 길을 찾아요.`,'sub'));
     if (from === HERE) info.append(el('p','현재 위치는 휴대폰의 고덕지도가 찾아요. PC에서는 출발지를 골라 주세요.','sub'));
-    for (const p of [from,to]) if (p?.near) info.append(el('p',`${p.ko}의 위치는 ${spot(p.near)?.ko || '가까운 장소'} 근처로 셈해요.`,'sub'));
+    for (const p of [from,to]) if (p?.by) info.append(el('p',`${p.ko}의 위치는 ‘${p.by.ko}’ 근처로 셈해요.`,'sub')); else if (p?.near) info.append(el('p',`${p.ko}의 위치는 ${spot(p.near)?.ko || '가까운 장소'} 근처로 셈해요.`,'sub'));
     if (mode === 'ride') info.append(el('p','자전거 길찾기는 휴대폰에서만 열려요.','sub'));
     const dock = el('div',null,'dock');
     if (from && to) {
@@ -1246,7 +1256,7 @@
   const byKm = (ps,o) => ps.filter(p => coords(p) && p.id !== o.id).map(p => ({ p, km:legKm(o,p) })).sort((a,b) => a.km - b.km);
   function howFar({ p, km },o) {
     const way = km < .03 ? '' : km <= NEAR ? `걸어서 약 ${walkMinutes(km)}분` : `직선거리 ${far(km)}`;
-    return crosses(o,p) ? `배 타는 곳까지 ${way || '바로'}` : way || (p.inside || o.inside ? '같은 건물에 있어요' : '바로 앞이에요');
+    return crosses(o,p) ? `배 타는 곳까지 ${way || '바로'}` : (p.by ? `${p.by.ko} 근처${way && ', ' + way}` : way) || (p.inside || o.inside ? '같은 건물에 있어요' : '바로 앞이에요');
   }
   // 위치를 읽고 그 도시로 옮긴다. 근처에 아는 장소가 없으면(한국에서 열었을 때) 기준으로 쓰지 않는다.
   async function findMe(done) {
@@ -1296,6 +1306,7 @@
   // 걸어서 15분 안쪽이면 걷기로, 그보다 멀거나 거리를 모르면 자동차로 연다.
   const onFoot = km => Number.isFinite(km) && walkMinutes(km) <= 15;
   function roadTo(p, o, cls = 'btn-text') {
+    if (p.by) { const a = amapFind(p,'이름으로 찾기',cls); a.setAttribute('aria-label',`${p.ko} 이름으로 찾기`); return a; }
     const to = o && gate(p) && crosses(o,p) ? gate(p) : p, foot = o && coords(o) && coords(to) && to === p && onFoot(legKm(o,p)), a = coords(to) ? amap(to,foot ? '걸어가기' : '길찾기',cls,{ ...(o && !o.me && { from:o }), mode:foot ? 'walk' : 'car' }) : amapFind(p,'이름으로 찾기',cls); a.setAttribute('aria-label',`${p.ko} ${a.textContent}`); return a;
   }
   const paintNear = () => basePath === '/eat' ? renderEat() : basePath === '/first' ? renderFirst() : renderNear();
@@ -1464,7 +1475,7 @@
     const name = el('p',p.ko,'meet-name'), when = el('time',null,'meet-time'); when.dateTime = c.time + ':00+08:00'; when.append(el('span',Meetup.dayText(c.time)),el('strong',Meetup.hourText(c.time)));
     if (p.cn) name.append(' ',zh('span',`(${p.cn.replace(/[（(]/g,' ').replace(/[）)]/g,'').trim()})`));
     face.append(el('p',gone ? '지난 약속이에요' : '여기서 만나요','meet-lead'),when,el('p','중국 시각이에요. 한국은 1시간 빨라요.','meet-note'),el('p',c.point,'meet-point'),name);
-    if (port) foot.append(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub')); else if (p.inside) foot.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub'));
+    if (port) foot.append(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub')); else if (p.inside) foot.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub')); else if (p.by) foot.append(el('p',`${byText(p)}. 정확한 위치는 가게 이름으로 찾아요.`,'sub'));
     const main = mine ? 'btn-line btn-big' : 'btn-fill btn-big', road = port ? amap(port,'배 타는 곳 길찾기',main) : coords(p) ? amap(p,'길찾기',main) : p.cn && amapFind(p,'고덕지도에서 찾기',main), send = button(mine ? '일행에게 보내기' : '다른 일행에게 보내기',() => sendMeet(p,c),mine ? 'btn-fill btn-big' : 'btn-line btn-big');
     foot.append(...(mine ? [send,road] : [road]).filter(Boolean)); if (p.cn || p.address) foot.append(button('기사에게 보여주기',() => go('/show/' + p.id),'btn-line btn-big')); if (!mine) foot.append(send);
     $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot);
@@ -1637,7 +1648,7 @@
       sum.append(button(!n ? '출발하기' : n < known.length ? '이어서 가기' : '다녀온 결과 보기',() => go('/walk'),`${far ? 'btn-line' : 'btn-fill'} btn-big btn-wide`));
     }
     // 섬의 장소는 배 타는 곳으로 바꾸고, 이어진 같은 곳은 하나로 친다.
-    const mapped = seq.map(p => gate(p) || p.inside || p).filter((p,i,all) => coords(p) && p !== all[i-1]), blanks = seq.filter(p => !coords(p) && !gate(p)).length;
+    const mapped = seq.map(p => gate(p) || pinOf(p)).filter((p,i,all) => coords(p) && p !== all[i-1]), blanks = seq.filter(p => !coords(p) && !gate(p)).length;
     if (!editing && ps.some(p => coords(p) || gate(p)) && mapped.length > 1) {
       const whole = amapRoute(mapped,'전체 경로 길찾기','btn-line btn-big btn-wide'), left = blanks, note = [], walk = sum.querySelector('button');
       // 택시로 다닐 일정이면 전체 경로를 먼저 권한다.
@@ -1656,7 +1667,7 @@
         const out = Boolean(gate(p)), far0 = out ? next : p, there = out ? '배로 나와요' : '배를 타고 들어가요';
         gap.append(el('span',far0 === port ? there : out ? `${there}. ${port.ko}에서 가요` : `${there}. ${port.ko}까지 가요`));
         if (far0 !== port && coords(far0)) { const open = out ? amap(next,'길찾기','btn-line btn-small',{ from:port }) : amap(port,'길찾기','btn-line btn-small',{ from:p }); open.setAttribute('aria-label',out ? `${port.ko}에서 ${next.ko}까지 길찾기` : `${p.ko}에서 ${port.ko}까지 길찾기`); gap.append(open); }
-      } else if (together(p,next)) gap.append(el('span','같은 건물에 있어요'));
+      } else if (together(p,next)) gap.append(el('span',together(p,next)));
       else if (coords(p) && coords(next)) {
         const km = distance(p,next), foot = onFoot(km), open = amap(next,foot ? '걸어가기' : '길찾기','btn-line btn-small',{ from:p, mode:foot ? 'walk' : 'car' }); open.setAttribute('aria-label',`${p.ko}에서 ${next.ko}까지 ${foot ? '걸어가기' : '길찾기'}`);
         gap.append(el('span',km <= NEAR ? `${to} 걸어서 약 ${walkMinutes(km)}분` : `${to} 직선거리 ${far(km)}`),open);
@@ -1821,7 +1832,7 @@
     for (let n = 1; n <= Plan.size(plan); n++) {
       const date = Plan.dateOf(plan,n), t = tripsOf(code).trips[dayIndex(code,date)], bed = t?.out && stayOf(code), others = filled(date).filter(r => r.code !== code).map(r => cities.get(r.code));
       const near = coords(p) ? [...bed ? [bed] : [],...(t?.ids || []).map(stop)].filter(x => x && x.id !== p.id && coords(x)).map(x => ({ x, km:distance(p,x) })).sort((a,b) => a.km - b.km)[0] : null, on = t?.ids.includes(p.id);
-      days.push({ n, date, on, km:near?.km ?? Infinity, sub:on ? '이날 가기로 했어요' : near ? together(p,near.x) ? `그날 가는 ${near.x.ko}, 같은 건물에 있어요` : `그날 가는 ${near.x.ko}에서 직선거리 ${far(near.km)}` : t?.ids.length ? `${t.ids.length}곳 가는 날이에요` : others.length ? `${others.join(', ')}에 가는 날이에요` : '아직 비어 있어요' });
+      days.push({ n, date, on, km:near?.km ?? Infinity, sub:on ? '이날 가기로 했어요' : near ? together(p,near.x) ? `그날 가는 ${near.x.ko}, ${together(p,near.x)}` : `그날 가는 ${near.x.ko}에서 직선거리 ${far(near.km)}` : t?.ids.length ? `${t.ids.length}곳 가는 날이에요` : others.length ? `${others.join(', ')}에 가는 날이에요` : '아직 비어 있어요' });
     }
     const ahead = days.filter(d => d.date >= today()), some = ahead.length ? ahead : days, best = some.reduce((a,d) => d.km < a.km ? d : a,some[0]);
     let pick = one || best.n; const ok = button('',() => {
@@ -2039,10 +2050,10 @@
       if (p.cn && p.cn !== p.ko) { const sign = paren(p.cn,'sub'); sign.prepend('간판 이름 '); content.append(sign); }
       content.append(el('p',where(p),'place-where'));
       if (spots) { const time = el('p',null,'walk-time'); time.append(...ship ? [el('strong',gate(p) ? '배를 타고 들어가요' : '배로 나와서 가요'),el('span',port ? `먼저 ${port.ko}까지 가세요.` : gate(p) ? '섬에 내린 뒤 길찾기를 누르세요.' : '배에서 내린 뒤 길찾기를 누르세요.','sub')]
-        : together(from,p) ? [el('strong','같은 건물에 있어요')]
+        : together(from,p) ? [el('strong',together(from,p))]
         : km <= NEAR ? [el('strong',`걸어서 약 ${walkMinutes(km)}분`),el('span',`${from.ko}에서 직선거리로 셈했어요.`,'sub')]
         : [el('strong',`직선거리 ${far(km)}`),el('span',`${from.ko}에서 걷기엔 멀어요. 길찾기를 누르면 자동차 길로 열려요.`,'sub')]); content.append(time); }
-      if (p.inside) content.append(el('p',insideText(p) + '.','sub'));
+      if (p.inside) content.append(el('p',insideText(p) + '.','sub')); else if (p.by) content.append(el('p',byText(p) + '. 거리는 어림이에요.','sub'));
       if (status(p)) content.append(el('p',status(p),'note-line'));
       if (!spots) content.append(...photoOf(p));
       if (advice(p)) content.append(rich('p',advice(p),'pre gap'));
