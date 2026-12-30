@@ -1407,6 +1407,31 @@
     'dl-parkland':'柏威年', 'dl-kaidan':'凯丹广场', 'dl-olympia66':'五四路66号恒隆广场', 'dl-intime':'银泰城', 'qd-mixc':'青岛万象城',
     'gz-zhengjia':'正佳广场', 'gz-mlive':'美林M·LIVE天地', 'sh-metrocity':'美罗城', 'sh-hongyi':'宏伊国际广场', 'bj-friendshipstore':'建国门外大街17号友谊商店', 'gz-baietan-mixc':'白鹅潭万象城', 'qd-yinhai':'银海大世界', 'sh-disneytown':'迪士尼小镇', 'bj-apm':'北京apm', 'bj-wfcentral':'王府中环', 'bj-sanlitun':'三里屯太古里'
   };
+  // 중국어 이름에 지점이 없는데 고덕지도에서 지점이 여러 곳 나오는 가게. 이름 뒤에 동네를 붙여 찾고, 화면에는 어느 지점을 고를지 적는다. [한국어, 중국어]이며 중국어는 등록된 주소나 근처 장소의 이름에 있는 말만 쓴다.
+  window.BRANCH = {
+    'bj-wenyu':['남라고항', '南锣鼓巷'],
+    'bj-huntunhou':['전문대가', '前门大街'],
+    'bj-gongdelin':['첸먼둥다제', '前门东大街'],
+    'bj-shaguoju':['시쓰난다제', '西四南大街'],
+    'gz-baohua':['바오화루', '宝华路'],
+    'gz-jianji':['창서우둥루', '长寿东路'],
+    'gz-chaoji':['북경로', '北京路'],
+    'dl-kungfu':['동관가', '东关街'],
+    'dl-ashui-minzhu':['민주광장', '民主广场'],
+    'yt-alibaba-zhifu-wanda':['완다 금가', '万达金街'],
+    'yt-shanbei':['소성리', '所城里'],
+    'yt-guangxing-suocheng':['소성리', '所城里'],
+    'yt-lanbai':['연태산', '烟台山'],
+    'sh-wangjiasha':['난징시루', '南京西路'],
+    'sh-xiesanbao':['인민광장', '人民广场'],
+    'sh-libaixie':['와이탄', '外滩'],
+    'qd-wanhechun-taidong':['타이둥바루', '台东八路'],
+    'qd-shuanghe-jiangxi':['장시루', '江西路'],
+    'qd-lvshi':['샹강중루', '香港中路'],
+    'qd-muye':['쓰핑루', '四平路'],
+    'wh-chaoyixing':['다중루', '大众路'],
+    'wh-zhenliwei-hanle':['한락방', '韩乐坊']
+  };
   // 가게의 위치는 모르지만 어느 길이나 단지에 있는지는 아는 곳. 그 길의 가운데로 거리를 셈하고 화면에는 근처라고 밝힌다. 길찾기는 가게 이름으로 연다.
   // 주소에 적힌 길이 1km 안쪽이거나 긴 길이라도 앞뒤 번지의 위치를 알 때만 넣는다. 앞 칸은 등록된 장소의 id나 [한국어 이름, 중국어 이름, 경도, 위도](OpenStreetMap, GCJ-02로 바꿈)다.
   window.NEARBY = [

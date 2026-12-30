@@ -60,6 +60,8 @@
     if (by && coords(by)) for (const id of ids) { const p = byId.get(id); if (p && !coords(p)) Object.assign(p,{ lon:by.lon, lat:by.lat, by }); }
   }
   const byText = p => `‘${p.by.ko}’ 근처예요`;
+  // 지점이 여러 곳 나오는 가게(cities.js의 BRANCH)는 어느 지점을 고를지 알려 준다.
+  const branchOf = p => window.BRANCH?.[p.id], pickText = p => { const b = branchOf(p); return b && `여러 지점이 나오면 ‘${b[0]}(${b[1]})’ 쪽을 고르세요.`; };
   // 지도에서는 건물 안의 가게나 같은 길의 가게를 핀 하나로 모은다.
   const pinOf = p => p.inside || (p.by?.id && p.by) || p;
   const floorOf = p => { const m = (p.address || '').match(/(B|负)?(\d+)[层楼]/); return m ? `${m[1] ? '지하 ' : ''}${m[2]}층` : ''; };
@@ -512,7 +514,7 @@
     const card = el('div',null,'hit'), ul = el('ul',null,'items'), nick = norm(p.ko) !== q && calls(p,q), port = gate(p), cls = 'btn-fill btn-big btn-wide';
     const road = port ? amap(port,'배 타는 곳 길찾기',cls) : coords(p) ? amap(p,'길찾기',cls) : p.cn ? amapFind(p,'고덕지도에서 찾기',cls) : null;
     ul.append(item(p,{ line:where(p) + (isMine(p) ? '. 내가 등록한 장소' : ''), note:[nick ? also(nick) : why,status(p)].filter(Boolean).join('. '), end:keepButton(p) })); card.append(ul);
-    if (road) { road.setAttribute('aria-label',`${p.ko} ${road.textContent}`); card.append(road); if (p.inside) card.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub after')); else if (p.by) card.append(el('p',`${byText(p)}. 정확한 위치는 이름으로 찾아요.`,'sub after')); }
+    if (road) { road.setAttribute('aria-label',`${p.ko} ${road.textContent}`); card.append(road); if (p.inside) card.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub after')); else if (p.by) card.append(el('p',`${byText(p)}. ${pickText(p) || '정확한 위치는 이름으로 찾아요.'}`,'sub after')); }
     return card;
   }
   // 찾는 곳이 목록에 없을 때 이어 갈 길.
@@ -702,13 +704,13 @@
   const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州', weihai:'威海' };
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
-    const app = phoneOS();
+    const app = phoneOS(), name = [p.cn,branchOf(p)?.[1]].filter(Boolean).join(' ');
     if (app) {
-      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${p.cn}`), a = el('a',text,cls);
+      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${name}`), a = el('a',text,cls);
       a.href = app === 'ios' ? `iosamap://poi?sourceApplication=webapp&name=${word}&dev=0` : `androidamap://poi?sourceApplication=webapp&keywords=${word}&dev=0`; return appLink(a);
     }
     const a = el('a',text,cls), u = new URL('https://uri.amap.com/search');
-    u.search = new URLSearchParams({ keyword:p.cn,city:CN_CITY[cityOf(p)],view:'list' });
+    u.search = new URLSearchParams({ keyword:name,city:CN_CITY[cityOf(p)],view:'list' });
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
   }
   // 여러 곳을 순서대로 들르는 길. PC에서 4곳부터는 null.
@@ -809,10 +811,10 @@
       dock.replaceChildren(...[local && tell(),port ? amap(port,'배 타는 곳 길찾기','btn-fill btn-big') : close ? roadTo(p,from,'btn-fill btn-big') : coords(p) ? amap(p,'길찾기','btn-fill btn-big') : p.cn && amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'),!local && !coords(p) && button('주소와 위치 채우기',() => editor('장소 정보 고치기',{ mode:'place', place:p }),'btn-fill btn-big')].filter(Boolean));
       if (port) dock.prepend(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub'));
       else if (p.inside) dock.prepend(el('p',`${insideText(p)}. ${close ? '걸어가기' : '길찾기'}를 누르면 건물까지 가요.`,'sub'));
-      else if (p.by) dock.prepend(el('p',`${byText(p)}. 정확한 위치는 이름으로 찾아요.`,'sub'));
+      else if (p.by) dock.prepend(el('p',`${byText(p)}. ${pickText(p) || '정확한 위치는 이름으로 찾아요.'}`,'sub'));
       else if (close) dock.prepend(el('p',`${originName(from)}에서 걸어서 약 ${walkMinutes(legKm(from,p))}분이에요.`,'sub'));
       else if (vague(p) && coords(p)) dock.prepend(el('p','같은 이름의 지점이 여럿이에요. 이름보다 길찾기로 가세요.','sub'));
-      else if (!coords(p) && local) dock.prepend(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : '지도 위치가 없어 길찾기를 열 수 없어요.','sub'));
+      else if (!coords(p) && local) dock.prepend(el('p',p.cn ? `지도 위치가 없어 중국어 이름으로 찾아요. ${pickText(p) || '여러 곳이 나오면 주소를 맞춰 보세요.'}` : '지도 위치가 없어 길찾기를 열 수 없어요.','sub'));
     }
     // 가는 길. 한 줄에 하나씩 두고, 숙소에서 걸리는 거리는 그 줄에 적는다.
     function paintPaths() {
@@ -1475,7 +1477,7 @@
     const name = el('p',p.ko,'meet-name'), when = el('time',null,'meet-time'); when.dateTime = c.time + ':00+08:00'; when.append(el('span',Meetup.dayText(c.time)),el('strong',Meetup.hourText(c.time)));
     if (p.cn) name.append(' ',zh('span',`(${p.cn.replace(/[（(]/g,' ').replace(/[）)]/g,'').trim()})`));
     face.append(el('p',gone ? '지난 약속이에요' : '여기서 만나요','meet-lead'),when,el('p','중국 시각이에요. 한국은 1시간 빨라요.','meet-note'),el('p',c.point,'meet-point'),name);
-    if (port) foot.append(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub')); else if (p.inside) foot.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub')); else if (p.by) foot.append(el('p',`${byText(p)}. 정확한 위치는 이름으로 찾아요.`,'sub'));
+    if (port) foot.append(el('p',`배로만 들어가는 섬이에요. 길찾기를 누르면 ‘${port.ko}’까지 가요.`,'sub')); else if (p.inside) foot.append(el('p',`${insideText(p)}. 길찾기를 누르면 건물까지 가요.`,'sub')); else if (p.by) foot.append(el('p',`${byText(p)}. ${pickText(p) || '정확한 위치는 이름으로 찾아요.'}`,'sub'));
     const main = mine ? 'btn-line btn-big' : 'btn-fill btn-big', road = port ? amap(port,'배 타는 곳 길찾기',main) : coords(p) ? amap(p,'길찾기',main) : p.cn && amapFind(p,'고덕지도에서 찾기',main), send = button(mine ? '일행에게 보내기' : '다른 일행에게 보내기',() => sendMeet(p,c),mine ? 'btn-fill btn-big' : 'btn-line btn-big');
     foot.append(...(mine ? [send,road] : [road]).filter(Boolean)); if (p.cn || p.address) foot.append(button('기사에게 보여주기',() => go('/show/' + p.id),'btn-line btn-big')); if (!mine) foot.append(send);
     $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot);
@@ -2063,7 +2065,7 @@
       if (spots && !together(from,p)) { const map = el('figure',null,'map'); content.append(map); window.WalkMap.render(map,[from,p].map(place => ({ place, n:ps.indexOf(place) + 1 })),{ route:true }); }
       const local = p.cn || p.address;
       if (port && !spots) dock.append(el('p',`배로만 들어가는 섬이에요. 먼저 ${port.ko}까지 가세요.`,'sub'));
-      else if (!coords(p) && !port) dock.append(el('p',p.cn ? '지도 위치가 없어 중국어 이름으로 찾아요. 여러 곳이 나오면 주소를 맞춰 보세요.' : local ? '지도 위치가 없어 길찾기를 열 수 없어요.' : '중국어 이름과 지도 위치가 아직 없어요. 장소 정보에서 채울 수 있어요.','sub'));
+      else if (!coords(p) && !port) dock.append(el('p',p.cn ? `지도 위치가 없어 중국어 이름으로 찾아요. ${pickText(p) || '여러 곳이 나오면 주소를 맞춰 보세요.'}` : local ? '지도 위치가 없어 길찾기를 열 수 없어요.' : '중국어 이름과 지도 위치가 아직 없어요. 장소 정보에서 채울 수 있어요.','sub'));
       if (local) dock.append(button('중국어로 보여주기',() => go('/show/' + p.id),(coords(p) ? 'btn-line' : 'btn-fill') + ' btn-big'));
       if (port) dock.append(amap(port,'배 타는 곳 길찾기','btn-fill btn-big')); else if (coords(p)) { const foot = gate(p) || onFoot(km); dock.append(amap(p,foot ? '걸어가기' : '길찾기','btn-fill btn-big',{ mode:foot ? 'walk' : 'car' })); } else if (p.cn) dock.append(amapFind(p,'고덕지도에서 찾기','btn-fill btn-big'));
       dock.append(button('도착했어요',() => step(x => { x.done = [...x.done.filter(d => d.id !== p.id),{ id:p.id, date:today() }]; x.here = p.id; }),'btn-line-accent btn-big all'));
