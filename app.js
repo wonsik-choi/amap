@@ -352,7 +352,7 @@
     }
     if (name === 'show') renderShow(place,detailOf(place)?.menu[b]);
     paintFrame(name);
-    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : path.startsWith('/talk/find') ? '급하게 찾기' : path.startsWith('/talk/massage') ? '마사지 받을 때' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
+    document.title = `${place ? place.ko : path === '/talk/reply' ? '택시 답장' : path.startsWith('/talk/find') ? '급하게 찾기' : path.startsWith('/talk/massage') ? '마사지 받을 때' : path.startsWith('/talk/photo') ? '사진 부탁하기' : name === 'ask' ? `${cities.get(city)}에 물어보기` : TITLES[name]} · 고답이`;
     const root = basePath.split('/')[1], side = [name,was.name].every(n => n === 'place' || n === root) && wasBase === base;
     if (!(wide.matches && side)) window.scrollTo(0,scrolls.get(s.k) ?? 0);
     if (was.k === null) return;
@@ -678,6 +678,7 @@
     if (facts.length) { const list = el('dl',null,'facts'); for (const [name,text] of facts) { const row = el('div'); row.append(el('dt',name),el('dd',text)); list.append(row); } out.push(list); }
     if (menus) out.push(menus); // 메뉴 칸은 menus.js가 그린다.
     if (/식당|카페/.test(p.category)) out.push(button('식당에서 쓰는 말',() => go('/talk/food'),'btn-line talk-open'));
+    if (/명소|산책/.test(p.category)) { const ul = el('ul',null,'items talk-open'); ul.append(photoRow()); out.push(ul); }
     if (more.fee || more.open || more.menu.some(m => m.price)) out.push(el('p','값과 시간은 2026년 12월에 찾아본 방문기와 여행 안내에서 옮겼어요. 바뀌었을 수 있어요.','sub after'));
     return { lead:[el('p',more.about,'pre after')], rest:out };
   }
@@ -825,6 +826,7 @@
     if (a === 'reply') return renderReply();
     if (a === 'find') return renderUrgent(here.path.split('/')[3]);
     if (a === 'massage') return renderMassage(here.path.split('/')[3]);
+    if (a === 'photo') return renderPhoto(here.path.split('/')[3]);
     const { GROUPS, phrase } = window.Talk; if (GROUPS.some(g => g[0] === a)) talkGroup = a;
     const top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), pills = el('div',null,'pills'), ul = el('ul',null,'items'), group = GROUPS.find(g => g[0] === talkGroup), box = $('talk'), held = box.contains(document.activeElement) && document.activeElement.closest('.pills');
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); pills.setAttribute('role','group'); pills.setAttribute('aria-label','상황');
@@ -833,11 +835,22 @@
       const s = phrase(talkGroup,i,people), li = el('li',null,'item'), row = button('',() => go(`/say/${talkGroup}/${i}`),'place'), text = el('span',null,'names');
       text.append(el('strong',s.ko)); if (s.note) text.append(el('span',s.note,'sub')); row.append(text); li.append(row); return li;
     }));
-    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,...(talkGroup === 'taxi' ? [button('기사에게 보낼 답장 고르기',() => go('/talk/reply'),'btn-line btn-big btn-wide gap')] : talkGroup === 'street' ? [button('마사지 받을 때 쓰는 말',() => go('/talk/massage'),'btn-line btn-big btn-wide gap')] : []),ul);
+    box.tabIndex = -1; box.replaceChildren(top,el('h1','자주 쓰는 말'),el('p','누르면 상대에게 보여 줄 중국어가 크게 나와요.','sub'),pills,...(talkGroup === 'taxi' ? [button('기사에게 보낼 답장 고르기',() => go('/talk/reply'),'btn-line btn-big btn-wide gap')] : talkGroup === 'street' ? [button('사진 부탁하기',() => go('/talk/photo'),'btn-line btn-big btn-wide gap'),button('마사지 받을 때 쓰는 말',() => go('/talk/massage'),'btn-line btn-big btn-wide gap')] : []),ul);
     if (held) pills.querySelector('[aria-pressed=true]').focus({ preventScroll:true });
   }
   /* 마사지 받을 때(massage.js). 고르기, 관리사에게 보여주기, 받는 중. 고른 것은 저장하지 않고 창을 닫으면 사라진다. */
-  const Massage = window.Massage, sayOf = (group,i) => group === 'massage' ? Massage.word(i) : window.Talk.phrase(group,i,people);
+  const Massage = window.Massage, Snap = window.Snap;
+  const SETS = { massage:[Massage,'/talk/massage/during'], photo:[Snap,'/talk/photo/again'] }; // 자주 쓰는 말 밖의 말 묶음과 돌아갈 화면
+  const sayOf = (group,i) => Object.hasOwn(SETS,group) ? SETS[group][0].word(i) : window.Talk.phrase(group,i,people);
+  // 누르면 크게 보이고 바로 소리로 말하는 버튼들. 앞의 여섯은 그림이 있는 큰 버튼이다.
+  function sayBoard(group,rows) {
+    const say = ([id,label,,cn,,,icon],cls) => { const b = button('',() => { if (chinese()) speak(cn); go(`/say/${group}/${id}`); },cls); if (icon) b.innerHTML = svg(icon); b.append(label); return b; };
+    const big = el('div',null,'rub-now'), more = el('div',null,'choices-list'), about = el('p',null,'sub');
+    const tell = () => { about.textContent = chinese() ? '누르면 중국어로 크게 보이고 소리로도 말해요.' : '누르면 중국어로 크게 보여요.'; }; tell();
+    if (!chinese() && 'speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged',tell,{ once:true });
+    big.append(...rows.slice(0,6).map(r => say(r,r[0] === 'hurt' ? 'btn-line is-hurt' : 'btn-line'))); more.append(...rows.slice(6).map(r => say(r,'btn-line btn-big')));
+    return [about,big,more];
+  }
   let rub = Massage.fresh();
   const massageRow = () => goRow(button('',() => go('/talk/massage')),'마사지 받을 때','세게 받을 곳과 건드리면 안 되는 곳을 골라 관리사에게 보여 줘요.');
   function renderMassage(step) {
@@ -850,12 +863,7 @@
       box.replaceChildren(top,el('h1','이 화면을 보여 주세요'),list,dock); return;
     }
     if (step === 'during') {
-      const say = ([id,label,,cn,,,icon],cls) => { const b = button('',() => { if (chinese()) speak(cn); go('/say/massage/' + id); },cls); if (icon) b.innerHTML = svg(icon); b.append(label); return b; };
-      const big = el('div',null,'rub-now'), more = el('div',null,'choices-list'), about = el('p',null,'sub');
-      const tell = () => { about.textContent = chinese() ? '누르면 중국어로 크게 보이고 소리로도 말해요.' : '누르면 중국어로 크게 보여요.'; }; tell();
-      if (!chinese() && 'speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged',tell,{ once:true });
-      big.append(...Massage.DURING.slice(0,6).map(r => say(r,r[0] === 'hurt' ? 'btn-line is-hurt' : 'btn-line'))); more.append(...Massage.DURING.slice(6).map(r => say(r,'btn-line btn-big')));
-      box.replaceChildren(top,el('h1','받는 중'),about,big,more); return;
+      box.replaceChildren(top,el('h1','받는 중'),...sayBoard('massage',Massage.DURING)); return;
     }
     const body = el('div',null,'rub-body'), asks = el('div',null,'choices'), clear = button('모두 지우기',() => { rub = Massage.fresh(); renderMassage(); box.focus({ preventScroll:true }); },'btn-text');
     const show = button('관리사에게 보여주기',() => Massage.any(rub) ? go('/talk/massage/show') : notice('부탁할 곳을 먼저 눌러 주세요.'),'btn-fill btn-big');
@@ -869,6 +877,30 @@
     asks.append(...Massage.ASKS.map(([id,ko]) => { const b = button(ko,() => { rub.asks = rub.asks.includes(id) ? rub.asks.filter(x => x !== id) : [...rub.asks,id]; b.setAttribute('aria-pressed',String(rub.asks.includes(id))); after(); },'btn-line'); b.setAttribute('aria-pressed',String(rub.asks.includes(id))); return b; }));
     top.append(clear); after(); dock.append(show,button('이미 받는 중이에요',() => go('/talk/massage/during'),'btn-line btn-big'));
     box.replaceChildren(top,el('h1','마사지 받을 때'),el('p','몸을 누를 때마다 세게, 살살, 안 돼요로 바뀌어요.','sub'),body,asks,dock);
+  }
+  /* 사진 부탁하기(snap.js). 마지막에 고른 구도는 이 기기에 기억한다. */
+  const SNAP = 'china.fieldnotes.snap.v1';
+  let snap; try { snap = Snap.clean(JSON.parse(localStorage.getItem(SNAP))); } catch { snap = Snap.clean(); }
+  const photoRow = () => goRow(button('',() => go('/talk/photo')),'사진 부탁하기','원하는 구도를 그림으로 보여 줘요');
+  function renderPhoto(step) {
+    const box = $('talk'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), dock = el('div',null,'dock rub-dock');
+    back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1;
+    if (step === 'again') { box.replaceChildren(top,el('h1','한 번 더 부탁하기'),...sayBoard('photo',Snap.AGAIN)); return; }
+    if (step === 'show') {
+      const card = el('div',null,'snap-card'), art = el('div',null,'snap-big'), says = Snap.lines(snap), want = zh('p',null,'snap-want');
+      art.innerHTML = Snap.scene(snap); want.append(...says.cn.map(t => el('span',t))); card.append(zh('p',Snap.HELLO.join('\n'),'snap-hello'),art,want,el('p',says.ko,'sub'));
+      dock.append(button('사진 보고 다시 부탁하기',() => go('/talk/photo/again'),'btn-fill btn-big'));
+      box.replaceChildren(top,el('h1','이 화면을 보여 주세요'),el('p','보여 준 다음 카메라를 켜서 건네세요.','sub'),card,dock); return;
+    }
+    const frames = el('div',null,'snap-frames'), ways = el('div',null,'choices'), more = el('div',null,'choices'), paints = [];
+    const keep = v => { snap = Snap.clean({ ...snap, ...v }); try { localStorage.setItem(SNAP,JSON.stringify(snap)); } catch { /* 이번만 쓴다. */ } paints.forEach(f => f()); };
+    const choice = (label,on,press) => { const b = button(label,press,'btn-line'); paints.push(() => b.setAttribute('aria-pressed',String(on()))); return b; };
+    const group = (name,node) => { node.setAttribute('role','group'); node.setAttribute('aria-label',name); return [el('h2',name,'area'),node]; };
+    frames.append(...Snap.FRAMES.map(([id,ko]) => { const b = choice('',() => snap.frame === id,() => keep({ frame:id })), art = el('span'); b.append(art,ko); paints.push(() => { art.innerHTML = Snap.scene({ ...snap, frame:id }); }); return b; }));
+    ways.append(...Snap.WAYS.map(([id,ko]) => choice(ko,() => snap.way === id,() => keep({ way:id }))));
+    more.append(...Snap.MORE.map(([id,ko]) => choice(ko,() => snap.more.includes(id),() => keep({ more:snap.more.includes(id) ? snap.more.filter(x => x !== id) : [...snap.more,id] }))));
+    paints.forEach(f => f()); dock.append(button('찍어 줄 사람에게 보여주기',() => go('/talk/photo/show'),'btn-fill btn-big'));
+    box.replaceChildren(top,el('h1','사진 부탁하기'),...group('어떻게 나오면 좋아요?',frames),...group('방향',ways),...group('더 부탁하기',more),dock);
   }
   /* 택시 답장(reply.js). 고르면 중국어를 복사한다. 번호와 붙여 넣은 말은 저장하지 않는다. */
   const reply = { heard:'', last:'', values:{}, city:'', picked:false };
@@ -919,7 +951,7 @@
   function speak(text) { const u = new SpeechSynthesisUtterance(text); u.voice = chinese(); u.lang = 'zh-CN'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); }
   function renderSay(group,i) {
     const s = sayOf(group,i), top = el('div',null,'detail-top'), face = el('div',null,group === 'massage' && i === 'hurt' ? 'plate is-hurt' : 'plate'), foot = el('div',null,'dock');
-    const back = button('',() => history.state?.d > 0 ? history.back() : go(group === 'massage' ? '/talk/massage/during' : '/talk/' + group,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
+    const back = button('',() => history.state?.d > 0 ? history.back() : go(Object.hasOwn(SETS,group) ? SETS[group][1] : '/talk/' + group,true),'btn-text back'); back.innerHTML = `${svg('<path d="M6 6l12 12M18 6 6 18"/>')}닫기`;
     top.append(back,el('p','상대에게 화면을 보여 주세요','sub')); face.append(zh('p',s.cn.replace(/。(?=.)/g,'。\n'),s.cn.length > 6 ? 'plate-name is-long' : 'plate-name'));
     if (s.ask.length) { const asks = el('div',null,'plate-asks'), row = el('div'); row.append(...s.ask.map(([cn,ko]) => { const n = el('span'); n.append(zh('b',cn),ko); return n; })); asks.append(zh('p','请用手指一下您的回答'),row); face.append(asks); }
     if (s.counts) {
@@ -1596,6 +1628,7 @@
       if (!spots) content.append(...photoOf(p));
       if (advice(p)) content.append(rich('p',advice(p),'pre gap'));
       if (/식당|카페/.test(p.category)) content.append(button('식당에서 쓰는 말',() => go('/talk/food'),'btn-line'));
+      if (/명소|산책/.test(p.category)) content.append(button('사진 부탁하기',() => go('/talk/photo'),'btn-line'));
       content.append(button('장소 정보 보기',() => openDetail(p),'btn-text undo'));
       if (spots && !together(from,p)) { const map = el('figure',null,'map'); content.append(map); window.WalkMap.render(map,[from,p].map(place => ({ place, n:ps.indexOf(place) + 1 })),{ route:true }); }
       const local = p.cn || p.address;

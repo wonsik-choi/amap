@@ -696,3 +696,25 @@ details[open] > summary::before { rotate: 45deg; }
 .rub-now > button { flex-direction: column; gap: var(--s-6); min-height: 96px; font: var(--type-title); }
 .rub-now > .is-hurt { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .plate.is-hurt { background: var(--danger); }
+
+/* 사진 부탁하기. 예시 그림은 snap.js가 만든다. */
+.snap-frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-8); margin-top: var(--s-8); }
+.snap-frames button { flex-direction: column; justify-content: flex-end; gap: var(--s-6); height: auto; padding: var(--s-8) var(--s-4); font: var(--type-sub); font-weight: 600; }
+.snap-frames span { display: grid; place-items: center; height: 104px; width: 100%; }
+.snap-frames .snap-art { width: auto; height: auto; max-width: 100%; max-height: 104px; }
+.snap-frames [aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+#talk .choices { margin-top: var(--s-8); }
+.snap-art { display: block; border-radius: var(--r-field); }
+.snap-sky { fill: var(--bg-subtle); }
+.snap-floor { fill: var(--line-box); }
+.snap-house { fill: var(--line-control); }
+.snap-man { fill: var(--accent); }
+.snap-edge { fill: none; stroke: var(--accent); stroke-width: 3; }
+.snap-frames .snap-edge { display: none; }
+.snap-card { display: grid; justify-items: center; gap: var(--s-12); margin-top: var(--s-12); text-align: center; }
+.snap-hello { font: 700 1.5rem/1.35 var(--font-zh); white-space: pre-line; }
+.snap-big { width: 100%; }
+.snap-big .snap-art { width: min(100%, 25.5dvh, 240px); height: auto; margin-inline: auto; }
+.snap-big .is-flat { width: min(100%, 45dvh, 420px); }
+.snap-want { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-6); font: 600 1.0625rem/1.4 var(--font-zh); }
+.snap-want span { padding: var(--s-4) var(--s-10); border-radius: var(--r-field); background: var(--accent-soft); color: var(--accent-strong); }
