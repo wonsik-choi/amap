@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>웨이하이 검색 시험 · 고답이</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    @font-face { font-family: 'Pretendard Variable'; src: url('assets/PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-display: swap; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 560px; padding: 24px 20px 120px; font: 16px/1.5 'Pretendard Variable', sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+    h1 { font-size: 22px; margin: 0 0 8px; } p { margin: 0 0 12px; } ol { list-style: none; margin: 20px 0 0; padding: 0; }
+    li { padding: 16px 0; border-top: 1px solid #ddd; } li b, li small { display: block; } small { color: #666; font-size: 14px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    a, button { min-height: 44px; padding: 9px 14px; border: 1px solid #999; border-radius: 10px; background: #fff; color: #222; font: inherit; text-decoration: none; }
+    button[aria-pressed="true"] { background: #222; border-color: #222; color: #fff; }
+    footer { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid #ddd; } footer div { max-width: 560px; margin: 0 auto; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    textarea { width: 100%; height: 160px; margin-top: 12px; font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>웨이하이 검색 시험</h1>
+  <p><b>찾기</b>를 누르면 고덕지도가 열려요. 돌아와서 그 가게가 나왔는지 골라 주세요. 다른 가게만 나오면 <b>안 나와요</b>예요.</p>
+  <p>고른 것은 이 휴대폰에만 남아요. 다 못 해도 괜찮아요. 아래 <b>결과 복사</b>를 눌러 붙여 주세요.</p>
+  <ol id="list"></ol>
+  <footer><div><span id="count" role="status"></span><button id="copy" type="button">결과 복사</button></div></footer>
+  <script src="near.js"></script>
+  <script>
+    'use strict';
+    // 이름 검색만 되는 웨이하이 장소가 휴대폰의 고덕지도에서 나오는지 보려고 잠깐 두는 화면이다. 앱에서는 연결하지 않는다. 결과를 받으면 지운다.
+    // [id, 한국어, 동네, 중국어, 앱이 넘기는 검색어, 찾을 자리의 위도, 경도, 범위, 번지]
+    const rows = [
+      ["wh-shuxiang","십이지 거리","위고광장","属相街","属相街",37.5049,122.1228,0.175,""],
+      ["wh-seafood-market","웨이하이 수산시장","위고광장","威海水产品批发市场","威海水产品批发市场",37.5049,122.1228,0.175,""],
+      ["wh-beifang-tongyi","북방교자왕 통일로점","위고광장","北方饺子王（统一路店）","北方饺子王",37.5049,122.1228,0.175,"统一路146号"],
+      ["wh-laoguoqiao","라오궈차오 해산물","위고광장","老锅桥海鲜酒楼","老锅桥海鲜酒楼",37.5049,122.1228,0.175,"海滨北路36号"],
+      ["wh-laoma","라오마 해물수제비","위고광장","老妈疙瘩汤（高山街店）","老妈疙瘩汤",37.5049,122.1228,0.175,""],
+      ["wh-chuanbo","촨보리강 통일로점","위고광장","船舶丽港（统一路店）","船舶丽港",37.5049,122.1228,0.175,"统一路前进街18号"],
+      ["wh-jinpangpang","진팡팡 한국식 고깃집","위고광장","金胖胖韩式烤肉","金胖胖韩式烤肉",37.5049,122.1228,0.175,""],
+      ["wh-youliaoer","유랴오얼","위고광장","有料儿","有料儿",37.5049,122.1228,0.175,"统一路188号"],
+      ["wh-huanan","화난 둥베이 마라탕","위고광장","桦楠","桦楠",37.5049,122.1228,0.175,"昆明路86号"],
+      ["wh-pizza-hello","니하오 피자","위고광장","你好披萨","你好披萨",37.5049,122.1228,0.175,"文化东路16-2号"],
+      ["wh-chaoyixing","차오이싱 웨이하이점","위고광장","超意兴","超意兴",37.5049,122.1228,0.175,""],
+      ["wh-corner","거자오 카페","위고광장","coffee corner拐角咖啡","coffee corner拐角咖啡",37.5049,122.1228,0.175,"文化东路16-2号"],
+      ["wh-haode","하오더 베이커리","위고광장","皓德烘焙","皓德烘焙",37.5049,122.1228,0.175,"民主巷4号"],
+      ["wh-vivis","비비스 커피","위고광장","Vivi's Coffee","Vivi's Coffee",37.5049,122.1228,0.175,"向阳街12号"],
+      ["wh-chuxin","추신 카페","위고광장","初心咖啡","初心咖啡",37.5049,122.1228,0.175,"顺河街214号"],
+      ["wh-tashan-market","탑산 아침시장","위해공원","塔山早市","塔山早市",37.4879,122.1403,0.175,""],
+      ["wh-haobao-park","하오바오 굴구이 위해공원점","위해공원","蚝堡·紫气东来","蚝堡·紫气东来",37.4879,122.1403,0.175,""],
+      ["wh-fangguo","팡궈 라오터우 만두","위해공원","方国老头包子","方国老头包子",37.4879,122.1403,0.175,"四方路22号"],
+      ["wh-shanhou","산허우 해물야채만두","위해공원","山后海菜包子","山后海菜包子",37.4879,122.1403,0.175,"塔山中路220号"],
+      ["wh-zaozuo","자오쭤 솥전","위해공원","灶座小锅烀饼","灶座小锅烀饼",37.4879,122.1403,0.175,""],
+      ["wh-laoguangji","라오광지 딤섬","위해공원","老广记","老广记",37.4879,122.1403,0.175,"青岛北路38号"],
+      ["wh-liangzi-haibin","화샤량쯔 해빈북로점","위해공원","华夏良子（威海旗舰店）","华夏良子",37.4879,122.1403,0.175,"海滨北路109号"],
+      ["wh-juran","쥐란웨거우몰","한락방","居然悦购MALL","居然悦购",37.4281,122.1545,0.175,"青岛中路78号"],
+      ["wh-huangguan-market","황관 아침시장","한락방","皇冠早市","皇冠早市",37.4281,122.1545,0.175,""],
+      ["wh-cenlaolao","천라오라오 훈툰","한락방","岑姥姥馄饨铺","岑姥姥馄饨铺",37.4281,122.1545,0.175,"海滨南路51号"],
+      ["wh-chuanyouji","촨유지","한락방","川友记","川友记",37.4281,122.1545,0.175,"海滨南路27-3号"],
+      ["wh-jinhaiwan-bridge","금해만 잔교","국제해수욕장","金海湾栈桥","金海湾栈桥",37.5293,122.0421,0.175,""],
+      ["wh-xintiandi","동방신천지 쇼핑몰","국제해수욕장","威海东方新天地购物中心","威海东方新天地购物中心",37.5293,122.0421,0.175,"文化西路173号"],
+      ["wh-choco-torch","초콜릿 어가 화거8번가점","국제해수욕장","巧克力渔家（火炬八街店）","巧克力渔家",37.5293,122.0421,0.175,""],
+      ["wh-beifang-torch","북방교자왕 화거8번가점","국제해수욕장","北方饺子王（火炬八街店）","北方饺子王",37.5293,122.0421,0.175,""],
+      ["wh-laocishen","라오츠선 해산물 고신구점","국제해수욕장","老刺参海鲜酒楼（高区店）","老刺参海鲜酒楼",37.5293,122.0421,0.175,"文化西路148号"],
+      ["wh-zhenliwei-shanda","전리웨이 감자탕 산둥대점","국제해수욕장","真利味（山大店）","真利味",37.5293,122.0421,0.175,"文化西路166-13号"],
+      ["wh-hanxiangfu","한샹푸 고깃집 문화서로점","국제해수욕장","韩香福烤肉庄园（文化西路店）","韩香福烤肉庄园",37.5293,122.0421,0.175,""],
+      ["wh-bibimbap-shanda","마마서우 비빔밥","국제해수욕장","妈妈手拌饭","妈妈手拌饭",37.5293,122.0421,0.175,"文化西路158号"],
+      ["wh-kafelaku","카페라쿠 동방신천지점","국제해수욕장","Kafelaku Coffee（威海东方新天地店）","Kafelaku Coffee",37.5293,122.0421,0.175,"文化西路173号"],
+      ["wh-yuecoffee","웨 커피","국제해수욕장","悦·coffee","悦·coffee",37.5293,122.0421,0.175,"文化西路186号"],
+      ["wh-banyuewan","반월만","환해로","半月湾","半月湾",37.536,122.1481,0.175,""],
+      ["wh-beishan","북산가","환해로","北山街","北山街",37.536,122.1481,0.175,""],
+      ["wh-zhongxiang","중샹 해산물 구이","환해로","众想海鲜烧烤渔家菜","众想海鲜烧烤渔家菜",37.536,122.1481,0.175,"北山路390号"],
+      ["wh-laoyang","라오양 해산물 구이","환해로","老杨海鲜烧烤","老杨海鲜烧烤",37.536,122.1481,0.175,"北海路30号"],
+      ["wh-dushi","두스 개불구이","환해로","都氏烤海肠","都氏烤海肠",37.536,122.1481,0.175,"北山路901-1号"],
+      ["wh-rc-jiahua","가화 쇼핑센터","룽청","荣成佳华购物中心","荣成佳华购物中心",37.4925,122.1396,0.5,""],
+      ["wh-haijingge","하이징거","룽청","成山·海景阁","成山·海景阁",37.4925,122.1396,0.5,"海湾南路98号"],
+      ["wh-xinghua","싱화룽 호텔 식당","성산두","兴华荣大酒店","兴华荣大酒店",37.4155,122.6337,0.175,""],
+      ["wh-jangbogo","장보고기념관","석도","张保皋传记馆","张保皋传记馆",36.9037,122.4286,0.175,""],
+      ["wh-tiecha","철차산","석도","铁槎山","铁槎山",36.9037,122.4286,0.175,""],
+      ["wh-zaobu","조부 부두","그 밖의 곳","皂埠码头","皂埠码头",37.4925,122.1396,0.175,""],
+      ["wh-jupeng","쥐펑 큰 삼치만두","그 밖의 곳","聚朋大鲅鱼饺子","聚朋大鲅鱼饺子",37.4925,122.1396,0.175,"吉林路13号"],
+      ["wh-haixianju","하이셴쥐 통일로점","그 밖의 곳","海鲜居（统一路店）","海鲜居",37.4925,122.1396,0.175,"统一路418号"],
+      ["wh-maji","마지 가정식","그 밖의 곳","马记家常菜","马记家常菜",37.4925,122.1396,0.175,""],
+      ["wh-wugu","우구펑덩 농가식당","그 밖의 곳","五谷丰登农家院","五谷丰登农家院",37.4925,122.1396,0.175,""],
+      ["wh-taibei","타이베이샤오청 재부광장점","그 밖의 곳","台北小城（财富广场店）","台北小城",37.4925,122.1396,0.175,""],
+      ["wh-xiaoxiangfeng","샤오샹펑","그 밖의 곳","晓湘逢","晓湘逢",37.4925,122.1396,0.175,"花园中路103号"],
+      ["wh-sixi","쓰시 뼈다귀왕","그 밖의 곳","四喜骨头王","四喜骨头王",37.4925,122.1396,0.175,""],
+      ["wh-haibin-yard","하이빈 샤오위안","그 밖의 곳","海滨小院（海滨路店）","海滨小院",37.4925,122.1396,0.175,""],
+      ["wh-haiyu","바다와 커피","그 밖의 곳","海与咖啡","海与咖啡",37.4925,122.1396,0.175,""]
+    ];
+    const KEY = 'china.fieldnotes.try-weihai.v1', app = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'android', $ = id => document.getElementById(id);
+    let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 이번에만 기억한다. */ }
+    const make = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n; };
+    const link = (text, word, at, name) => { const a = make('a', text); a.href = window.Near.appFind(app, word, at); a.setAttribute('aria-label', name + ' ' + text); return a; };
+    function count() { $('count').textContent = rows.length + '곳 중 ' + rows.filter(r => picks[r[0]]).length + '곳 확인'; }
+    function result() {
+      const of = v => rows.map((r, i) => [r, i]).filter(([r]) => picks[r[0]] === v).map(([r, i]) => (i + 1) + ' ' + r[1]).join(', ') || '없음';
+      return ['웨이하이 검색 시험 (' + app + ')', '나와요: ' + of('yes'), '주소로만 나와요: ' + of('address'), '안 나와요: ' + of('no'), '아직: ' + rows.filter(r => !picks[r[0]]).length + '곳'].join('\n');
+    }
+    rows.forEach(([id, ko, area, cn, word, lat, lon, half, address], i) => {
+      const li = make('li'), first = make('div'), second = make('div'), at = { lat, lon, half }, all = [];
+      const choice = (text, value) => { const b = make('button', text); b.type = 'button'; b.setAttribute('aria-label', ko + ' ' + text); b.onclick = () => { if (picks[id] === value) delete picks[id]; else picks[id] = value; try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch { /* 이번에만 기억한다. */ } paint(); }; all.push([b, value]); return b; };
+      const paint = () => { for (const [b, v] of all) b.setAttribute('aria-pressed', String(picks[id] === v || (v === 'no' && picks[id] === 'address'))); second.hidden = !address || !['no', 'address'].includes(picks[id]); second.style.display = second.hidden ? 'none' : ''; count(); };
+      first.className = second.className = 'acts';
+      first.append(link('찾기', word, at, ko), choice('나와요', 'yes'), choice('안 나와요', 'no'));
+      if (address) second.append(link('주소로 찾기', address, at, ko), choice('주소로는 나와요', 'address'));
+      li.append(make('b', (i + 1) + '. ' + ko), make('small', area + ', ' + cn), first, second); $('list').append(li); paint();
+    });
+    $('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(result()); $('copy').textContent = '복사했어요'; setTimeout(() => { $('copy').textContent = '결과 복사'; }, 2000); }
+      catch { let t = document.querySelector('textarea'); if (!t) { t = make('textarea'); t.readOnly = true; t.setAttribute('aria-label', '시험 결과'); $('list').after(t); } t.value = result(); t.focus(); t.select(); }
+    };
+  </script>
+</body>
+</html>
