@@ -38,6 +38,7 @@
     '산책': '<path d="M12 21v-7M12 14c-3.5 0-6-2.3-6-5.300S8.5 3 12 3s6 2.700 6 5.700S15.5 14 12 14zM7 21h10"/>',
     '카페': '<path d="M4 9h13v5.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8.500 6V3.500M12.500 6V3.500"/>',
     '숙소': '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.500" r="2"/>',
+    '코스': '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
     '': '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'
   };
   const svg = path => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
@@ -200,7 +201,7 @@
     if (held) (box.querySelector('button') || $('main')).focus({ preventScroll:true });
   }
   // 도시에 물어보기. 그 도시의 질문이 모이는 화면은 renderAsk가 그린다.
-  /* 찾기의 첫 화면. 검색창 아래에 가볼 곳, 급하게 찾기, 둘러보기만 둔다. 나머지 기능은 도구에 모은다. */
+  /* 찾기의 첫 화면. 검색창 아래에 둘러보기, 급하게 찾기, 가볼 곳만 이 순서로 둔다. 가볼 곳은 담아야 쓸모가 있어 맨 아래다. 나머지 기능은 도구에 모은다. */
   const KINDS = ['명소','식당','카페','숙소'];
   function browse(kind) { filter = kind; area = ''; go('/find/list'); }
   function renderHome(show) {
@@ -209,11 +210,12 @@
     const mine = Object.keys(choices).reverse().filter(id => choices[id].state === 'want').map(find).filter(p => p && cityOf(p) === city), some = mine.length ? mine.slice(0,3) : Hello.EXAMPLES[city].map(([id]) => byId.get(id)).filter(Boolean);
     const head = el('div',null,'head'), title = el('h2',mine.length ? '가볼 곳' : '먼저 볼 만한 곳'), ul = el('ul',null,'items'); title.id = 'home-want-title';
     if (mine.length > 3) title.append(el('span',String(mine.length)));
-    head.append(title,button('모두 보기',() => mine.length ? go('/notes/want') : browse('전체'),'btn-text'));
+    head.append(title); if (mine.length) head.append(button('모두 보기',() => go('/notes/want'),'btn-text'));
     ul.append(...some.map(p => item(p,{ line:mine.length ? [p.area,p.category].filter(Boolean).join(', ') : firstLine(p), note:status(p) }))); box.append(head,ul);
     if (held) (box.querySelector(`[data-id="${CSS.escape(held)}"]`) || $('main')).focus({ preventScroll:true });
-    const row = $('home-kinds-row'), some2 = cityCourses(city).length ? [button('코스',() => go('/find/courses'),'btn-line')] : [];
-    row.replaceChildren(...KINDS.map(k => button(k,() => browse(k),'btn-line')),...some2);
+    const tile = (name,act) => { const b = button('',act,'btn-line'); b.innerHTML = svg(ICONS[name]); b.append(name); return b; };
+    $('home-all').onclick = () => browse('전체');
+    $('home-kinds-row').replaceChildren(...KINDS.map(k => tile(k,() => browse(k))),...cityCourses(city).length ? [tile('코스',() => go('/find/courses'))] : []);
   }
   /* 급하게 찾기(urgent.js). 첫 화면의 네 칸, 모두 보기, 하나를 골랐을 때의 화면. */
   const Urgent = window.Urgent;

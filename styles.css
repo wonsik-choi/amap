@@ -657,9 +657,10 @@ details[open] > summary::before { rotate: 45deg; }
 /* 찾기의 첫 화면과 도구. */
 #home-want > .items > .item:first-child { border-top: 1px solid var(--line); }
 #home-want .names .line { -webkit-line-clamp: 1; line-clamp: 1; }
-#home-kinds { margin-top: var(--s-16); }
-#home-kinds > .near-quick { margin-block: var(--s-8) 0; }
-#home-kinds > .near-quick > * { min-height: 48px; padding-block: 0; font: var(--type-sub); font-weight: 600; }
+#home-kinds { margin-top: 0; }
+#home-kinds > .near-quick { margin-block: 0; }
+#home-kinds > .near-quick > * { min-height: 76px; font: var(--type-sub); font-weight: 600; }
+#home-want { margin-top: var(--s-12); }
 #home-want h2, #home-kinds h2 { font: var(--type-body); font-weight: 600; }
 #filter-row[hidden] { display: none; }
 .hit { margin-top: var(--s-12); }
