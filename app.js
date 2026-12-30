@@ -5,7 +5,7 @@
   const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
   const places = Array.isArray(window.PLACES) ? window.PLACES : [], byId = new Map(places.map(p => [p.id,p]));
   const courses = Array.isArray(window.COURSES) ? window.COURSES : [];
-  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우'],['weihai','웨이하이']]), cityKey = 'china.fieldnotes.city.v1', recentKey = 'china.fieldnotes.recent-cities.v1';
+  const cities = new Map([['shanghai','상하이'],['dalian','다롄'],['yantai','옌타이'],['beijing','베이징'],['qingdao','칭다오'],['guangzhou','광저우'],['weihai','웨이하이']]), cityKey = 'china.fieldnotes.city.v1', recentKey = 'china.fieldnotes.recent-cities.v1', linkKey = 'china.fieldnotes.link-city.v1';
   // 도시를 고르는 창에 보이는 지역이자 순서. 가까운 지역끼리 모아 둔다.
   const REGION = { weihai:'산둥', yantai:'산둥', qingdao:'산둥', dalian:'동북', beijing:'화북', shanghai:'화동', guangzhou:'화남' };
   // 화면에는 쓰지 않는다. 다른 표기나 한자로 도시를 찾을 때만 본다.
@@ -91,6 +91,7 @@
     const stored = localStorage.getItem(cityKey);
     if (cities.has(stored)) city = stored;
     else if (localStorage.getItem(key('shanghai')) !== null) city = 'shanghai';
+    else if (cities.has(localStorage.getItem(linkKey))) city = localStorage.getItem(linkKey);
   } catch { /* 저장소가 막혀도 이번 방문에는 쓸 수 있다. */ }
   function tripsOf(code) {
     let state = sessions.get(code);
@@ -343,12 +344,12 @@
     else if (name === 'meet') {
       const c = Meetup.parse(path); place = c && find(c.id); if (!place) return missing(s,path);
       if (!c.time) { go('/place/' + place.id,true); notice('약속을 읽을 수 없어요. 보낸 사람에게 링크를 다시 받아 주세요.'); return; }
-      if (first && cityOf(place) !== city) switchCity(cityOf(place),false); renderMeet(place,c,path);
+      if (first && cityOf(place) !== city) visitCity(cityOf(place)); renderMeet(place,c,path);
     }
     else if (name === 'course') { if (!courseAt(a,b)) return go('/find',true); }
-    else if (name === 'find' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/find',true); }
-    else if (name === 'first' && cities.has(a)) { Hello.see('start'); switchCity(a,false); return go('/first',true); }
-    else if (name === 'ask') { if (!window.Asks?.usable) return go('/find',true); if (!cities.has(a)) return go('/ask/' + city,true); Hello.see('start'); if (a !== city) switchCity(a,false); }
+    else if (name === 'find' && cities.has(a)) { Hello.see('start'); visitCity(a); return go('/find',true); }
+    else if (name === 'first' && cities.has(a)) { Hello.see('start'); visitCity(a); return go('/first',true); }
+    else if (name === 'ask') { if (!window.Asks?.usable) return go('/find',true); if (!cities.has(a)) return go('/ask/' + city,true); Hello.see('start'); if (a !== city) visitCity(a); }
     else if (!['find','near','trip','walk','tools','notes','settings','way','talk','eat','first','spend','receipt'].includes(name) && !(name === 'answer' && window.Asks?.usable) && !(name === 'say' && sayOf(a,b)) && !(name === 'desk' && window.Reports?.usable)) return go('/find',true);
     if (name === 'walk' && !current().ids.some(find)) return go('/trip',true);
     if (path === '/talk/massage/show' && !Massage.any(rub)) return go('/talk/massage',true);
@@ -378,7 +379,7 @@
     if (name === 'desk') window.Reports.desk($('desk'),{ find:id => byId.get(id), cityName, goPlace:p => go('/place/' + p.id), notice });
     if (name === 'course') renderCourse(courseAt(a,b));
     if (name === 'place') {
-      if (base === 'find' && !was.path && cityOf(place) !== city) switchCity(cityOf(place),false);
+      if (base === 'find' && !was.path && cityOf(place) !== city) visitCity(cityOf(place));
       if (first && Hello.fresh('start')) landed = a;
       if (openPlace?.id !== a) renderDetail(place); else openPlace.paint(); // 그사이 기준이 바뀌었을 수 있다.
       if (askedFor) { const q = askedFor; askedFor = ''; openPlace.asks?.open(q); }
@@ -2199,6 +2200,8 @@
     input.oninput = paint; input.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); const found = hits(); if (norm(input.value) && found.length === 1) choose(found[0]); } };
     paint(); body.append(label,list);
   }
+  // 링크로 연 도시. 직접 고른 도시가 없을 때만 다음에 열 때 쓴다. 고른 도시와 최근 도시는 바꾸지 않는다.
+  function visitCity(code) { try { localStorage.setItem(linkKey,code); } catch { /* 이번 방문에는 그대로 쓸 수 있다. */ } switchCity(code,false); }
   function switchCity(next, remember = true) {
     if (!cities.has(next)) return;
     city = next;
