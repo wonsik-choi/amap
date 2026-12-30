@@ -1,5 +1,5 @@
 'use strict';
-const prefix = 'shanghai-notes:'+self.registration.scope+':', version = prefix+'82', photos = prefix+'photos';
+const prefix = 'shanghai-notes:'+self.registration.scope+':', version = prefix+'83', photos = prefix+'photos';
 const files = ['index.html','design-guide.html','tokens.css','styles.css','map.js','hello.js','near.js','talk.js','urgent.js','massage.js','snap.js','spend.js','meetup.js','receipt.js','plan.js','food.js','reply.js','cola.js','app.js','owner.js','membership.js','reviews.js','report-rules.js','reports.js','ratings.js','asks.js','menus.js','data.js','destinations.js','cities.js','hotels.js','details.js','details2.js','photos.js','terrain.js','icon.svg','icon-192.png','icon-512.png','manifest.webmanifest','assets/PretendardVariable.woff2'].map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version&&k!==photos).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

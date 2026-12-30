@@ -702,15 +702,16 @@
   }
   // 지도 위치가 없는 곳은 고덕지도에서 중국어 이름으로 찾는다. 길찾기는 거기서 이어 간다.
   const CN_CITY = { shanghai:'上海', dalian:'大连', yantai:'烟台', beijing:'北京', qingdao:'青岛', guangzhou:'广州', weihai:'威海' };
+  // 검색어에는 도시와 이름만 넣는다. 동네까지 붙이면 고덕지도 앱에서 결과가 나오지 않았다(2026-12-30, 휴대폰에서 확인).
   // 웹 검색은 +86 로그인을 요구해서, 휴대폰에서는 고덕지도 앱의 검색을 바로 연다.
   function amapFind(p,text,cls) {
-    const app = phoneOS(), name = [p.cn,branchOf(p)?.[1]].filter(Boolean).join(' ');
+    const app = phoneOS();
     if (app) {
-      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${name}`), a = el('a',text,cls);
+      const word = encodeURIComponent(`${CN_CITY[cityOf(p)]} ${p.cn}`), a = el('a',text,cls);
       a.href = app === 'ios' ? `iosamap://poi?sourceApplication=webapp&name=${word}&dev=0` : `androidamap://poi?sourceApplication=webapp&keywords=${word}&dev=0`; return appLink(a);
     }
     const a = el('a',text,cls), u = new URL('https://uri.amap.com/search');
-    u.search = new URLSearchParams({ keyword:name,city:CN_CITY[cityOf(p)],view:'list' });
+    u.search = new URLSearchParams({ keyword:p.cn,city:CN_CITY[cityOf(p)],view:'list' });
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
   }
   // 여러 곳을 순서대로 들르는 길. PC에서 4곳부터는 null.
