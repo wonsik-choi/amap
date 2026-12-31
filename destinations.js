@@ -233,7 +233,7 @@
     { city: 'yantai', title: '월량만에서 동포대를 지나 제2해수욕장까지', ids: ['yt-moon-bay', 'yt-dongpaotai', 'yt-haiyun', 'yt-second-beach'] }
   );
 
-  // 가는 법 화면에서만 고르는 역, 공항, 여객터미널. 좌표 출처와 변환은 위와 같다.
+  // 길찾기 화면에서만 고르는 역, 공항, 여객터미널. 좌표 출처와 변환은 위와 같다.
   const hub = (city, id, ko, cn, lon, lat, category, aliases = []) => ({ id: 'hub-' + id, city, ko, cn, lon, lat, category, aliases, hub: true });
   window.HUBS = [
     hub('dalian', 'dl-station', '다롄역', '大连站', 121.6327, 38.9225, '기차역'),

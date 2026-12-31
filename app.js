@@ -320,7 +320,7 @@
   }
 
   /* 화면 이동. 주소가 바뀌면 화면이 바뀌고, 뒤로 가기는 전 화면과 스크롤을 되살린다. */
-  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'일정 따라가기', tools:'도구', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', first:'첫날 준비', way:'가는 법', talk:'자주 쓰는 말', ask:'물어보기', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인', spend:'쓴 돈', receipt:'여행 영수증', diary:'여행 기록', story:'여행 기록', answer:'내가 다녀온 곳 질문', meet:'일행 합류 카드' };
+  const TITLES = { find:'찾기', near:'지금 여기', trip:'일정', walk:'일정 따라가기', tools:'도구', notes:'내 수첩', settings:'설정', course:'추천 코스', eat:'뭐 먹지?', first:'첫날 준비', way:'길찾기', talk:'자주 쓰는 말', ask:'물어보기', say:'중국어로 보여주기', place:'장소', show:'중국어로 보여주기', desk:'제보 확인', spend:'쓴 돈', receipt:'여행 영수증', diary:'여행 기록', story:'여행 기록', answer:'내가 다녀온 곳 질문', meet:'일행 합류 카드' };
   const scrolls = new Map();
   let seq = Date.now(), here = { k:null, path:'', name:'' }, base = 'find', basePath = '/find', openPlace = null;
   history.scrollRestoration = 'manual';
@@ -545,7 +545,7 @@
     const away = r => Number(cityOf(r.p) !== city), beds = q ? findHotels(LODGING.test(q) ? hotelsIn(city) : lodgings,asked).sort((a,b) => away(a) - away(b)) : hotelsIn(city).map(p => ({ p }));
     // 이름이 맞은 곳을 먼저, 그 안에서는 고른 도시를 먼저 보여 준다. 숙소는 같은 순위의 장소 뒤에 둔다. 검색하지 않을 때는 ‘숙소’를 골라야 나온다.
     let spots = q ? search(all,asked,true) : all.filter(p => cityOf(p) === city).map(p => ({ p }));
-    // 역과 공항은 검색할 때만 나온다. 누르면 가는 법이 열린다.
+    // 역과 공항은 검색할 때만 나온다. 누르면 길찾기 화면이 열린다.
     const ports = q && !LODGING.test(q) ? search(hubs.filter(h => !sameAsPlace(h)),asked) : [], named = r => r.rank < 2;
     if (q && !spots.length && !beds.length && !ports.length && !Urgent.asked(typed)) spots = similar(all,asked).sort((a,b) => away(a) - away(b));
     const found = q ? LODGING.test(q) ? [...beds,...spots] : [...ports.filter(named),...spots,...beds,...ports.filter(r => !named(r))].sort((a,b) => (a.rank > 1) - (b.rank > 1) || away(a) - away(b) || a.rank - b.rank) : filter === '숙소' ? [...spots.filter(r => r.p.category === '숙소'),...beds] : spots;
@@ -583,7 +583,7 @@
       ul.append(goRow(button('',() => go(`/say/${group}/${i}`)),window.Talk.phrase(group,String(i)).ko,'누르면 상대에게 보여 줄 중국어가 크게 나와요.')); if (say.id === 'massage') ul.append(massageRow()); box.append(card,ul); if (!rows.length) $('find-title').textContent = `‘${typed}’ 찾기`;
     }
     if (q) {
-      const listOf = rs => { const ul = el('ul',null,'items'); ul.append(...rs.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) && !p.hub ? '. 내가 등록한 장소' : ''), note:[why,p.hub && '누르면 가는 법이 열려요',status(p)].filter(Boolean).join('. '), end:p.hub ? null : keepButton(p) }))); return ul; };
+      const listOf = rs => { const ul = el('ul',null,'items'); ul.append(...rs.map(({ p, why }) => item(p,{ line:where(p) + (isMine(p) && !p.hub ? '. 내가 등록한 장소' : ''), note:[why,p.hub && '누르면 길찾기가 열려요',status(p)].filter(Boolean).join('. '), end:p.hub ? null : keepButton(p) }))); return ul; };
       // 어느 곳인지 분명하면 맨 위에 크게 두고 바로 길찾기를 누르게 한다.
       const first = [...same,...near.length ? near : others], sure = clearHit(first,q);
       if (sure) box.append(hitCard(sure,q)); const rest = first.filter(r => r !== sure); if (rest.length) { if (sure) { const h = el('h2','다른 결과','area'); h.append(el('span',String(rest.length))); box.append(h); } box.append(listOf(rest)); }
@@ -1227,7 +1227,7 @@
     $('show').tabIndex = -1; $('show').replaceChildren(top,face,foot);
   }
 
-  /* 가는 법. 출발지와 도착지를 골라 고덕지도로 넘긴다. 경로는 고덕지도가 찾는다. */
+  /* 길찾기 화면(#/way). 출발지와 도착지를 골라 고덕지도로 넘긴다. 경로는 고덕지도가 찾는다. */
   const HERE = { id:'here', ko:'현재 위치' }, hubs = Array.isArray(window.HUBS) ? window.HUBS : [];
   const MODES = [['car','택시·자동차'],['bus','대중교통'],['walk','걷기'],['ride','자전거']];
   let way = null; // null이면 숙소나 현재 위치에서 출발하는 새 화면으로 시작한다.
@@ -1244,7 +1244,7 @@
   const far = km => km < .995 ? `${Math.max(10,Math.round(km*100)*10)}m` : `${km.toFixed(1)}km`;
   const NEAR = 1.5; // 이 거리(km)까지는 걷는 시간도 알려 준다.
 
-  /* 숙소. 도시마다 한 곳을 정해 두고 가는 법의 출발지로 쓴다. */
+  /* 숙소. 도시마다 한 곳을 정해 두고 길찾기 화면의 출발지로 쓴다. */
   const areaNear = (p,within = 3) => { let best = null, least = within; for (const q of places) if (cityOf(q) === cityOf(p) && q.area && coords(q)) { const km = distance(p,q); if (km < least) { least = km; best = q; } } return best ? `${best.area} 근처` : ''; };
   function stayOf(code) { const s = Object.hasOwn(stays,code) ? stays[code] : null; return s && { ...s, id:'stay-' + code, city:code, category:'숙소', stay:true }; }
   const stayLine = s => s.near ? `${spot(s.near)?.ko || '가까운 장소'} 근처로 등록했어요` : !coords(s) ? '지도 위치는 몰라요. 이름으로 찾아요' : areaNear(s) || '등록한 숙소';
@@ -1340,7 +1340,7 @@
       const start = sea && gate(from) || from, end = sea && gate(to) || to;
       if (start.id !== end.id) dock.append(amap(end,'고덕지도로 보기','btn-fill btn-big',{ from:start === HERE ? null : start, mode }));
     } else dock.append(button(`${to ? '출발' : '도착'}지 고르기`,() => pickEnd(to ? 'from' : 'to'),'btn-fill btn-big'));
-    $('way').tabIndex = -1; $('way').replaceChildren(top,el('h1','가는 법'),el('p',`${cities.get(city)} 안에서 찾아요.`,'sub'),box,modes,info,dock);
+    $('way').tabIndex = -1; $('way').replaceChildren(top,el('h1','길찾기'),el('p',`${cities.get(city)} 안에서 찾아요.`,'sub'),box,modes,info,dock);
   }
   function pickEnd(side) {
     const other = way[side === 'from' ? 'to' : 'from'], body = sheet(side === 'from' ? '출발지 고르기' : '도착지 고르기');
@@ -1565,7 +1565,7 @@
       ['내 기록',[['여행 기록',to('/diary')],['쓴 돈',to('/spend')],['내 수첩',to('/notes')],['여행 영수증',to('/receipt')],window.Asks?.usable && ['다녀온 곳 질문',to('/answer'),n]]],
       ['급하거나 궁금할 때',[['급하게 찾기',to('/talk/find')],window.Asks?.usable && [`${cities.get(city)}에 물어보기`,to('/ask/' + city)]]],
       ['말이 막힐 때',[['자주 쓰는 말',to('/talk')],['택시 답장',to('/talk/reply')],['사진 부탁하기',to('/talk/photo')],['마사지 받을 때',to('/talk/massage')]]],
-      ['가기, 먹기',[['첫날 준비',to('/first')],['가는 법',() => openWay()],['뭐 먹지?',to('/eat')],['일행 합류 카드',() => pickPlace('어디서 만날까요?',p => writeMeet(p))]]]
+      ['가기, 먹기',[['첫날 준비',to('/first')],['길찾기',() => openWay()],['뭐 먹지?',to('/eat')],['일행 합류 카드',() => pickPlace('어디서 만날까요?',p => writeMeet(p))]]]
     ];
     const box = $('tool-list'), held = box.contains(document.activeElement) && document.activeElement.dataset.tool;
     box.replaceChildren(...groups.map(([title,rows]) => {
