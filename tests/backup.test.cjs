@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8'), spendCode = fs.readFileSync(path.join(__dirname,'..','spend.js'),'utf8'), planCode = fs.readFileSync(path.join(__dirname,'..','plan.js'),'utf8'), receiptCode = fs.readFileSync(path.join(__dirname,'..','receipt.js'),'utf8'), albumCode = fs.readFileSync(path.join(__dirname,'..','album.js'),'utf8');
+const code = fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8'), spendCode = fs.readFileSync(path.join(__dirname,'..','spend.js'),'utf8'), planCode = fs.readFileSync(path.join(__dirname,'..','plan.js'),'utf8'), receiptCode = fs.readFileSync(path.join(__dirname,'..','receipt.js'),'utf8'), albumCode = fs.readFileSync(path.join(__dirname,'..','album.js'),'utf8'), purseCode = fs.readFileSync(path.join(__dirname,'..','purse.js'),'utf8');
 function open(init) {
   const m = new Map(Object.entries(init || {})), localStorage = { getItem:k => m.has(k) ? m.get(k) : null, setItem:(k,v) => m.set(k,v), removeItem:k => m.delete(k) };
   const window = { localStorage, addEventListener() {}, dispatchEvent() {} };
@@ -8,6 +8,7 @@ function open(init) {
   vm.runInNewContext(spendCode,{ window },{ filename:'spend.js' });
   vm.runInNewContext(receiptCode,{ window },{ filename:'receipt.js' });
   vm.runInNewContext(albumCode,{ window, crypto:globalThis.crypto },{ filename:'album.js' });
+  vm.runInNewContext(purseCode,{ window },{ filename:'purse.js' });
   vm.runInNewContext(code,{ window, crypto:globalThis.crypto, Event:class {} },{ filename:'owner.js' });
   return { spend:window.Spend, receipt:window.Receipt, guide:window.OwnerGuide, get:k => JSON.parse(m.get(k)) };
 }
@@ -22,7 +23,7 @@ const none = { format:'china.fieldnotes.spend.v1', rate:0, items:[] }, paid = { 
 const noCards = { format:'china.fieldnotes.receipt.v1', items:[] }, card = { id:'receipt-00000000-0000-4000-8000-000000000001', city:'weihai', from:'2026-12-29', to:'2026-12-30', places:[{ id:'wh-wego', ko:'위고광장' }], best:'wh-wego', memo:'' };
 test('새 백업과 예전 형식을 모두 읽는다', () => {
   const { guide } = open(), read = doc => plain(guide.parseBackup(JSON.stringify(doc)));
-  assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{}, spent:none, cards:noCards, album:{ format:'china.fieldnotes.album.v1', items:{} } });
+  assert.deepEqual(read(owner),{ owner, items:{}, more:{}, beds:{}, plans:{}, spent:none, cards:noCards, album:{ format:'china.fieldnotes.album.v1', items:{} }, purse:{ format:'china.fieldnotes.purse.v1', budgets:[], cash:[] } });
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v2', owner, choices }).items,items);
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v3', owner, choices, again }).items,items);
   assert.deepEqual(read({ format:'china.fieldnotes.backup.v4', owner, choices, again, stays }).plans,{});
@@ -81,4 +82,12 @@ test('사진을 더 넣은 기록은 백업할 것으로 다시 세고, 예전�
   const t = JSON.stringify(entry); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; // 사진 자리가 생기기 전의 지문
   const saved = { 'china.fieldnotes.backup-state.v1':JSON.stringify({ at:1, seen:{ [v]:h.toString(36) } }) }, table = { 'china.fieldnotes.album.v1':JSON.stringify({ format:'china.fieldnotes.album.v1', items:{ [v]:['shot-00000000-0000-4000-8000-000000000001'] } }) };
   assert.equal(open({ ...mine, ...saved }).guide.backupState().pending,0); assert.equal(open({ ...mine, ...saved, ...table }).guide.backupState().pending,1);
+});
+test('예산과 현금, 지출 사진을 백업에 담고, 예산이 없던 형식 9도 읽는다', () => {
+  const u = n => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`, purse = { format:'china.fieldnotes.purse.v1', budgets:[{ id:`budget-${u(1)}`, from:'2026-12-29', to:'2026-12-31', fen:200000 }], cash:[{ id:`cash-${u(1)}`, date:'2026-12-29', fen:50000, kind:'in' }] };
+  const album = { format:'china.fieldnotes.album.v1', items:{ [paid.items[0].id]:[{ id:`shot-${u(1)}`, data:'data:image/jpeg;base64,/9j/AAAA' }] } }, doc = { format:'china.fieldnotes.backup.v10', owner, choices, again, stays, trips, spend:paid, plan:null, receipt:noCards, album, purse }, { purse:_, ...old } = doc, { guide } = open(), read = d => plain(guide.parseBackup(JSON.stringify(d)));
+  assert.deepEqual(read(doc).purse,purse); assert.deepEqual(read(doc).album,album); assert.deepEqual(read({ ...old, format:'china.fieldnotes.backup.v9' }).purse.budgets,[]); assert.throws(() => read(old)); assert.throws(() => read({ ...doc, purse:{ ...purse, budgets:[{ ...purse.budgets[0], fen:0 }] } }));
+  const raw = { 'china.fieldnotes.spend.v1':JSON.stringify(paid) }, t = JSON.stringify(paid.items[0]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; // 지출 사진이 생기기 전의 지문
+  const saved = { 'china.fieldnotes.backup-state.v1':JSON.stringify({ at:1, seen:{ [paid.items[0].id]:h.toString(36) } }) }, table = { 'china.fieldnotes.album.v1':JSON.stringify({ format:album.format, items:{ [paid.items[0].id]:[`shot-${u(1)}`] } }) };
+  assert.equal(open({ ...raw, ...saved }).guide.backupState().pending,0); assert.equal(open({ ...raw, ...saved, ...table }).guide.backupState().pending,1); assert.equal(open({ ...raw, ...saved, 'china.fieldnotes.purse.v1':JSON.stringify(purse) }).guide.backupState().pending,2);
 });

@@ -865,3 +865,21 @@ body[data-view='story'] .show { min-height: 0; padding: 0; }
 .story-side:focus-visible { outline: 2px solid var(--on-fill); outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) { .story-bars .is-now i { width: 100%; animation: none; } }
 :is(.diary-day, .diary-list) .beside { flex-wrap: nowrap; justify-content: space-between; align-items: center; }
+/* 가계부: 예산, 현금, 셈, 지출 사진 */
+.purse { margin-top: var(--s-12); }
+.purse .spend-bar { width: 100%; height: 8px; margin-block: var(--s-6); }
+.spend-bar.is-over span { background: var(--danger); }
+.purse-left { font: var(--type-h2); font-variant-numeric: tabular-nums; }
+.purse-more { margin-top: var(--s-16); }
+.purse-log .item { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); padding-block: var(--s-8); }
+.purse-log .names strong { font-variant-numeric: tabular-nums; }
+.spend-ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin-block: calc(var(--s-8) * -1) var(--s-16); }
+.spend-ops button { min-height: 44px; padding: 0; font: var(--type-tab); }
+.spend-ops + .sub { min-height: 1.25rem; margin-block: calc(var(--s-8) * -1) var(--s-8); text-align: center; }
+.spend-photo { display: grid; gap: var(--s-8); margin-block: var(--s-8) var(--s-16); }
+.spend-photo img { width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--r-cover); background: var(--bg-subtle); }
+.spend-photo .pick-add.is-wide { min-height: 56px; }
+#spend .has-photo { width: 44px; height: 44px; overflow: hidden; border-radius: var(--r-cover); }
+#spend .has-photo img { width: 100%; height: 100%; object-fit: cover; }
+.purse-note { margin-bottom: var(--s-20); }
+.sub + .spend-total { margin-top: var(--s-4); }

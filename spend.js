@@ -26,6 +26,22 @@
     const m = /^(\d{1,7})(?:\.(\d{0,2}))?$/.exec(String(typed ?? '').replace(/[,\s위안元¥]/g,'')); if (!m) return null;
     const fen = +m[1] * 100 + +(m[2] || '').padEnd(2,'0'); return fen > 0 && fen <= MOST ? fen : null;
   }
+  // 금액 칸의 셈. `38+12`, `480÷4`처럼 적으면 곱하기와 나누기를 먼저 셈해 펀으로 바꾼다. 끝에 남은 부호는 무시한다. 읽을 수 없으면 null.
+  const isSum = typed => /\d\s*[+\-−×x*÷/]/i.test(String(typed ?? ''));
+  function calc(typed) {
+    const s = String(typed ?? '').replace(/[,\s위안元¥]/g,'').replace(/[x*]/gi,'×').replace(/\//g,'÷').replace(/−/g,'-').replace(/[+\-×÷]$/,'');
+    if (!/[+\-×÷]/.test(s)) return amount(s);
+    if (s.length > 60 || !/^\d{1,7}(\.\d{0,2})?([+\-×÷]\d{1,7}(\.\d{0,2})?)+$/.test(s)) return null;
+    const part = t => { const [w,r = ''] = t.split('.'); return BigInt(w) * 100n + BigInt(r.padEnd(2,'0')); }; // 100을 곱한 정수
+    let top = 0n, low = 1n; // 분수로 더해 나누어떨어지지 않아도 오차가 쌓이지 않는다.
+    for (const [,sign,term] of s.matchAll(/(^|[+-])([^+-]+)/g)) {
+      const [first,...rest] = term.split(/(?=[×÷])/); let a = part(first), b = 100n;
+      for (const r of rest) { const n = part(r.slice(1)); if (r[0] === '×') { a *= n; b *= 100n; } else { if (!n) return null; a *= 100n; b *= n; } }
+      top = top * b + (sign === '-' ? -a : a) * low; low *= b;
+    }
+    if (top <= 0n) return null;
+    const fen = Number((top * 200n + low) / (low * 2n)); return fen > 0 && fen <= MOST ? fen : null;
+  }
   function rateOf(typed) { const s = String(typed ?? '').replace(/[,\s원]/g,''); if (!s) return 0; const n = /^\d{1,5}(\.\d{1,2})?$/.test(s) ? +s : NaN; return okRate(n) ? n : null; }
   const yuan = fen => { const whole = Math.floor(fen / 100).toLocaleString('en-US'), rest = fen % 100; return rest ? `${whole}.${String(rest).padStart(2,'0').replace(/0$/,'')}` : whole; };
   const won = (fen,rate) => rate ? `약 ${(Math.round(fen * rate / 1000) * 10).toLocaleString('en-US')}원` : '';
@@ -72,7 +88,7 @@
       add:from => { const mine = read(), ids = new Set(mine.items.map(r => r.id)), fresh = validate(from).items.filter(r => !ids.has(r.id)); if (fresh.length || !mine.rate && from.rate) write(doc => ({ ...doc, rate:doc.rate || from.rate, items:[...doc.items,...fresh] })); return fresh.length; }
     };
   }
-  const parts = { KEY, KINDS, PAYS, empty, validate, amount, rateOf, yuan, won, trips, days, kinds, titleOf, about, dayText, report, kindFor, open };
+  const parts = { KEY, KINDS, PAYS, empty, validate, amount, calc, isSum, rateOf, yuan, won, trips, days, kinds, titleOf, about, dayText, report, kindFor, open };
   if (typeof module === 'object') module.exports = parts;
   else window.Spend = Object.freeze({ ...parts, ...open(() => window.localStorage) });
 })();

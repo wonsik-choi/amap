@@ -1,8 +1,8 @@
 'use strict';
-// 기록에 넣은 사진. 글은 owner.js가 저장하고, 사진은 자리가 넓은 IndexedDB에 둔다. 어느 기록에 어떤 사진이 있는지는 차례표(KEY)가 정한다. 설계는 SCREENS.md 4.7-0.
+// 기록과 쓴 돈에 넣은 사진. 글은 owner.js와 spend.js가 저장하고, 사진은 자리가 넓은 IndexedDB에 둔다. 어느 기록에 어떤 사진이 있는지는 차례표(KEY)가 정한다. 설계는 SCREENS.md 4.7-0.
 (() => {
   const KEY = 'china.fieldnotes.album.v1', DB = 'china.fieldnotes.album', STORE = 'shots', EACH = 10, SIZE = 240000, MOST = 3000, DAY = 864e5;
-  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', visitId = new RegExp(`^visit-${uuid}$`), shotId = new RegExp(`^shot-${uuid}$`);
+  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', visitId = new RegExp(`^(?:visit|spend)-${uuid}$`), shotId = new RegExp(`^shot-${uuid}$`);
   const fail = text => { throw new Error(text); };
   const plain = o => o && typeof o === 'object' && !Array.isArray(o);
   const isPhoto = s => typeof s === 'string' && s.length <= SIZE && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]*={0,2}$/.test(s);

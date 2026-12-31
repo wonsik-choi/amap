@@ -1012,14 +1012,82 @@
     box.replaceChildren(top,el('h1','사진 부탁하기'),...group('어떻게 나오면 좋아요?',frames),...group('방향',ways),...group('더 부탁하기',more),dock);
   }
   /* 쓴 돈(spend.js). 날짜별로 적고 모아 본다. 이 기기에만 저장하고 백업에 넣는다. */
-  const Spend = window.Spend;
+  const Spend = window.Spend, Purse = window.Purse;
   const dayNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const shortDay = s => { const [,m,d] = s.split('-'); return `${+m}월 ${+d}일`; };
   const tripName = t => t.cities.map(c => cities.get(c) || c).join(', '), tripSpan = t => t.from === t.to ? shortDay(t.from) : `${shortDay(t.from)}부터 ${shortDay(t.to)}까지`;
   let spendTrip = ''; // 보고 있는 여행의 첫날. 비어 있으면 가장 최근 여행.
   const readSpend = () => { try { return Spend.read(); } catch (e) { return { rate:0, items:[], error:e.message }; } };
+  const readPurse = () => { try { return Purse.read(); } catch (e) { return { budgets:[], cash:[], error:e.message }; } };
   const spentAt = p => { const last = Spend.trips(readSpend().items).flatMap(t => t.items).find(r => r.place === p.id); return last ? `지난번에 여기서 ${Spend.yuan(last.fen)}위안 (${shortDay(last.date)})` : ''; };
   const saveSpend = run => { try { run(); } catch (e) { notice(e.message); return false; } window.dispatchEvent(new Event('owner-guide-change')); return true; };
+  // 금액 한 칸. 읽은 값(펀)을 돌려주고, 읽을 수 없으면 칸 아래에 알린다.
+  function moneyField(title,fen,{ zero = false } = {}) {
+    const label = el('label',title,'field spend-money'), input = el('input'), wrong = el('span',null,'error'); input.type = 'text'; input.inputMode = 'decimal'; input.maxLength = 12; input.autocomplete = 'off'; input.placeholder = '0'; input.value = fen ? Spend.yuan(fen) : '';
+    wrong.hidden = true; wrong.setAttribute('role','alert'); input.addEventListener('input',() => { wrong.hidden = true; input.removeAttribute('aria-invalid'); }); label.append(input,wrong);
+    const say = text => { wrong.textContent = text; wrong.hidden = false; input.setAttribute('aria-invalid','true'); input.focus(); };
+    return { label, input, say, get() { const n = zero && /^0+$/.test(input.value.trim()) ? 0 : Spend.amount(input.value); if (n === null) say('금액을 숫자로 적어 주세요.'); return n; } };
+  }
+  const budgetLine = s => s.left >= 0 ? `예산 ${Spend.yuan(s.left)}위안 남았어요` : `예산보다 ${Spend.yuan(-s.left)}위안 더 썼어요`;
+  const cashLine = s => s.left >= 0 ? `현금 ${Spend.yuan(s.left)}위안 남았어요` : `적은 현금보다 ${Spend.yuan(-s.left)}위안 더 썼어요`;
+  // 쓴 돈 위의 예산과 현금. 지난 여행을 볼 때는 그 여행의 예산만 보인다.
+  function purseRows(t,latest,items) {
+    const { budgets, cash, error } = readPurse(); if (error) return [el('p',error,'error')];
+    const today = dayNow(), shown = [...new Set([Purse.budgetFor(budgets,t),latest && Purse.budgetNext(budgets,today)])].filter(Boolean), ul = el('ul',null,'items purse');
+    for (const b of shown) {
+      const s = Purse.budgetState(b,items,today), li = goRow(button('',() => writeBudget(b,t)),budgetLine(s),`${tripSpan(b)}, ${Spend.yuan(b.fen)}위안 중 ${Spend.yuan(s.spent)}위안 썼어요`), names = li.querySelector('.names'), bar = el('span',null,'spend-bar'), fill = el('span');
+      fill.style.width = `${Math.min(100,s.spent / b.fen * 100)}%`; bar.classList.toggle('is-over',s.left < 0); bar.append(fill); names.append(bar);
+      if (s.when === 'during' && s.left > 0) { const free = Math.floor(s.today / 100) * 100; names.append(el('span',`${s.remain > 1 ? `오늘까지 넣어 ${s.remain}일 남았어요. ` : '오늘이 마지막 날이에요. '}${free > 0 ? `오늘 ${Spend.yuan(free)}위안 더 쓸 수 있어요.` : '오늘 몫은 다 썼어요.'}`,'sub')); }
+      ul.append(li);
+    }
+    if (latest) {
+      if (!shown.some(b => b.to >= today)) ul.append(goRow(button('',() => writeBudget(null,t)),shown.length ? '다음 여행 예산 정하기' : '여행 예산 정하기','남은 돈과 오늘 더 쓸 수 있는 돈을 보여 줘요'));
+      const c = Purse.cashState(cash,items); ul.append(goRow(button('',() => writeCash()),c ? cashLine(c) : '환전한 현금 적기',c ? `넣은 ${Spend.yuan(Math.max(0,c.put))}위안 중 현금으로 ${Spend.yuan(c.spent)}위안 썼어요` : '현금으로 쓴 돈을 빼서 남은 현금을 보여 줘요'));
+    }
+    return ul.children.length ? [ul] : [];
+  }
+  function writeBudget(row,t) {
+    const { budgets, error } = readPurse(); if (error) return notice(error);
+    const body = sheet(row ? '예산 고치기' : '예산 정하기'), form = el('form'), { rate } = readSpend(), money = moneyField('이번 여행에 얼마까지 쓸까요? (위안)',row?.fen), worth = el('p',null,'sub'), pair = el('div',null,'meet-when'), late = el('span',null,'error'), today = dayNow();
+    // 날짜는 여행 날짜, 지금 적고 있는 여행, 오늘부터 나흘 순서로 채운다.
+    const free = x => x && x.to >= today && !budgets.some(b => b.from <= x.to && x.from <= b.to) && x, span = row || free(plan) || t && free({ from:t.from, to:t.to < today ? Plan.addDays(t.to,7) >= today ? today : t.to : t.to }) || { from:today, to:Plan.addDays(today,3) };
+    const day = (title,value) => { const label = el('label',title,'field'), n = el('input'); n.type = 'date'; n.value = value; n.onchange = () => { late.hidden = true; }; label.append(n); pair.append(label); return n; }, from = day('가는 날',span.from), to = day('오는 날',span.to);
+    const paint = () => { const fen = Spend.amount(money.input.value); worth.textContent = fen ? Spend.won(fen,rate) : ''; }; money.input.addEventListener('input',paint); paint(); worth.hidden = !rate; late.hidden = true; late.setAttribute('role','alert');
+    const save = button('저장',null,'btn-fill btn-big btn-wide spend-save'); save.type = 'submit'; form.noValidate = true;
+    form.onsubmit = e => {
+      e.preventDefault(); const fen = money.get(); if (fen === null) return; const bad = Purse.wrong(from.value,to.value); if (bad) { late.textContent = bad; late.hidden = false; to.focus(); return; }
+      if (saveSpend(() => Purse.putBudget({ id:row?.id || `budget-${newUuid()}`, from:from.value, to:to.value, fen }))) { $('sheet').close(); notice(`예산을 ${Spend.yuan(fen)}위안으로 정했어요.`); }
+    };
+    form.append(money.label,worth,pair,late,el('p','이 날짜 사이에 쓴 돈만 예산에서 빼요.','sub purse-note'));
+    if (row) form.append(button('예산 지우기',() => { if (!confirm('이 예산을 지울까요? 쓴 돈은 그대로 남아요.')) return; if (saveSpend(() => Purse.drop(row.id))) { $('sheet').close(); notice('예산을 지웠어요.'); } },'btn-text btn-danger btn-wide'));
+    form.append(save); body.append(form); money.input.focus();
+  }
+  // 현금 지갑. 환전하거나 뽑은 돈을 넣고, 세어 본 돈과 다르면 맞춘다.
+  function writeCash() {
+    const { cash, error } = readPurse(), { items, error:broken } = readSpend(); if (error || broken) return notice(error || broken);
+    const body = sheet('현금'), s = Purse.cashState(cash,items), form = el('form'), money = moneyField('환전하거나 뽑은 돈 (위안)'), when = el('label','날짜','field'), date = el('input'); date.type = 'date'; date.value = dayNow(); when.append(date);
+    const put = (fen,kind,day,text) => { if (saveSpend(() => Purse.putCash({ id:`cash-${newUuid()}`, date:day, fen, kind }))) { writeCash(); notice(text); } };
+    const save = button('현금 넣기',null,'btn-fill btn-big btn-wide'); save.type = 'submit'; form.noValidate = true;
+    form.onsubmit = e => { e.preventDefault(); const fen = money.get(); if (fen === null) return; if (!Purse.isDate(date.value)) { notice('날짜를 골라 주세요.'); date.focus(); return; } put(fen,'in',date.value,`현금 ${Spend.yuan(fen)}위안을 넣었어요.`); };
+    form.append(money.label,when,save);
+    if (s) body.append(el('p',cashLine(s),'purse-left'),el('p',`${shortDay(s.since)}부터 현금으로 쓴 돈을 빼요.`,'sub'));
+    else body.append(el('p','환전한 돈을 넣어 두고 쓴 돈을 적을 때 결제에서 현금을 고르면, 남은 현금을 셈해 줘요.','sub'));
+    body.append(form);
+    if (s) {
+      const fix = el('form'), count = moneyField('지금 지갑에 있는 돈 (위안)',0,{ zero:true }), set = button('이 금액으로 맞추기',null,'btn-line btn-big btn-wide'), more = el('details',null,'purse-more'); set.type = 'submit'; fix.noValidate = true;
+      fix.onsubmit = e => { e.preventDefault(); const fen = count.get(); if (fen === null) return; if (fen === s.left) { notice('이미 맞아요.'); return; } put(fen - s.left,'fix',dayNow(),`남은 현금을 ${Spend.yuan(fen)}위안으로 맞췄어요.`); };
+      fix.append(count.label,set); more.append(el('summary','세어 본 돈과 다를 때'),fix); body.append(more);
+      const ul = el('ul',null,'items purse-log'); ul.append(...[...cash].sort((a,b) => a.date < b.date ? 1 : -1).map(c => { const li = el('li',null,'item'), text = el('span',null,'names'), what = c.kind === 'in' ? '넣은 돈' : '맞춘 돈', much = `${c.fen < 0 ? '-' : ''}${Spend.yuan(Math.abs(c.fen))}위안`, del = button('지우기',() => { if (!confirm(`${shortDay(c.date)}에 ${what} ${much}을 지울까요?`)) return; if (saveSpend(() => Purse.drop(c.id))) { writeCash(); notice('지웠어요.'); } },'btn-text btn-danger'); text.append(el('strong',much),el('span',`${shortDay(c.date)}, ${what}`,'sub')); del.setAttribute('aria-label',`${shortDay(c.date)} ${what} ${much} 지우기`); li.append(text,del); return li; }));
+      body.append(el('h3','넣은 기록','area'),ul);
+    }
+    if (!s) money.input.focus();
+  }
+  // 지출에 붙인 사진. 넓은 자리에만 두므로 읽기 전에는 종류 그림이 보인다.
+  function thumbOf(r,face) {
+    if (!Album.ids(r.id).length) return;
+    const put = list => { const d = list?.[0]?.data; if (!goodShot(d)) return; const img = el('img'); img.alt = ''; img.src = d; face.replaceChildren(img); face.classList.add('has-photo'); }, now = Album.peek(r.id);
+    if (now) return put(now); face.fill = () => Album.load(r.id).then(put).catch(() => { /* 종류 그림이 그대로 보인다. */ }); if (near) near.observe(face); else face.fill();
+  }
   function renderSpend(tab) {
     const box = $('spend'), top = el('div',null,'detail-top'), back = button('',goBack,'btn-text back'), dock = el('div',null,'dock'), { rate, items, error } = readSpend(), list = Spend.trips(items), t = list.find(t => t.from === spendTrip) || list[0], all = tab === 'all';
     back.innerHTML = `${svg('<path d="m15 5-7 7 7 7"/>')}뒤로`; top.append(back); box.tabIndex = -1;
@@ -1034,26 +1102,37 @@
       box.replaceChildren(top,el('h1','모아 보기'),el('p',`${tripName(t)}, ${tripSpan(t)}`,'sub'),el('p','하루 평균','sub gap'),el('p',`약 ${Spend.yuan(mean)}위안`,'spend-total'),el('p',[Spend.won(mean,rate),`적은 날 ${days.length}일 기준`].filter(Boolean).join(', '),'sub'),el('h2','어디에 썼나','area'),bars,label,button('글로 복사하기',() => copy(Spend.report(t,rate,tripName(t))),'btn-line btn-big btn-wide')); return;
     }
     dock.append(button('쓴 돈 적기',() => writeSpend(),'btn-fill btn-big'));
-    if (!t) { box.replaceChildren(top,el('h1','쓴 돈'),el('p','금액만 적으면 날짜별로 모아 더해 줘요. 이 기기에만 저장해요.','sub'),dock); return; }
+    if (!t) { box.replaceChildren(top,el('h1','쓴 돈'),el('p','금액만 적으면 날짜별로 모아 더해 줘요. 이 기기에만 저장해요.','sub'),...purseRows(null,true,items),dock); return; }
     top.append(button('모아 보기',() => go('/spend/all'),'btn-text'));
     const parts = [top,el('h1','쓴 돈')];
     if (list.length > 1) { const label = el('label',null,'field spend-trip'), pick = el('select'); pick.setAttribute('aria-label','여행 고르기'); pick.append(...list.map(x => { const o = el('option',`${tripName(x)}, ${x.from.slice(0,4)}년 ${tripSpan(x)}`); o.value = x.from; return o; })); pick.value = t.from; pick.onchange = () => { spendTrip = pick.value; renderSpend(); $('spend').querySelector('select').focus(); }; label.append(pick); parts.push(label); }
     else parts.push(el('p',`${tripName(t)}, ${tripSpan(t)}`,'sub'));
-    parts.push(el('p',`${Spend.yuan(t.total)}위안`,'spend-total'),rate ? el('p',Spend.won(t.total,rate),'sub') : button('원으로도 보기',() => go('/spend/all'),'btn-text undo'));
+    parts.push(el('p',`${Spend.yuan(t.total)}위안`,'spend-total'),rate ? el('p',Spend.won(t.total,rate),'sub') : button('원으로도 보기',() => go('/spend/all'),'btn-text undo'),...purseRows(t,t === list[0],items));
     for (const d of Spend.days(t.items)) {
       const h = el('h2',d.date === dayNow() ? `오늘, ${Spend.dayText(d.date)}` : Spend.dayText(d.date),'area spend-day'), ul = el('ul',null,'items'); h.append(el('span',`${Spend.yuan(d.total)}위안`));
-      ul.append(...d.items.map(r => { const li = el('li',null,'item'), row = button('',() => writeSpend({ row:r }),'place'), face = el('span',null,'cat'), text = el('span',null,'names'); face.innerHTML = svg(Spend.KINDS.find(k => k[0] === r.kind)[2]); text.append(el('strong',Spend.titleOf(r)),el('span',Spend.about(r),'sub')); row.append(face,text,el('span',Spend.yuan(r.fen),'end spend-sum')); row.setAttribute('aria-label',`${Spend.titleOf(r)}, ${Spend.yuan(r.fen)}위안, ${Spend.about(r)}. 고치기`); li.append(row); return li; })); parts.push(h,ul);
+      ul.append(...d.items.map(r => { const li = el('li',null,'item'), row = button('',() => writeSpend({ row:r }),'place'), face = el('span',null,'cat'), text = el('span',null,'names'); face.innerHTML = svg(Spend.KINDS.find(k => k[0] === r.kind)[2]); thumbOf(r,face); text.append(el('strong',Spend.titleOf(r)),el('span',Spend.about(r),'sub')); row.append(face,text,el('span',Spend.yuan(r.fen),'end spend-sum')); row.setAttribute('aria-label',`${Spend.titleOf(r)}, ${Spend.yuan(r.fen)}위안, ${Spend.about(r)}. 고치기`); li.append(row); return li; })); parts.push(h,ul);
     }
     box.replaceChildren(...parts,dock);
   }
   // 적기와 고치기. 금액만 적으면 저장된다.
   function writeSpend({ row = null, place = null, day = '' } = {}) {
     const doc = readSpend(); if (doc.error) return notice(doc.error);
-    const body = sheet(row ? '쓴 돈 고치기' : '쓴 돈 적기'), form = el('form'), money = el('label','얼마 썼어요? (위안)','field spend-money'), input = el('input'), worth = el('p',null,'sub'), wrong = el('span',null,'error');
+    const body = sheet(row ? '쓴 돈 고치기' : '쓴 돈 적기'), form = el('form'), money = el('label','얼마 썼어요? (위안)','field spend-money'), input = el('input'), worth = el('p',null,'sub'), wrong = el('span',null,'error'), ops = el('div',null,'spend-ops');
     const last = doc.items.at(-1), code = row ? row.city : place ? cityOf(place) : city, draft = row ? { ...row } : { kind:Spend.kindFor(place?.category) || 'eat', pay:last?.pay || 'alipay', place:place?.id || '', name:place?.ko || '', memo:'', date:day || dayNow() };
-    let touched = Boolean(row || place); worth.hidden = !doc.rate;
-    input.type = 'text'; input.inputMode = 'decimal'; input.maxLength = 12; input.autocomplete = 'off'; input.placeholder = '0'; input.value = row ? Spend.yuan(row.fen) : ''; wrong.hidden = true; wrong.setAttribute('role','alert');
-    const paintWorth = () => { const fen = Spend.amount(input.value); worth.textContent = fen && doc.rate ? Spend.won(fen,doc.rate) : ''; }; input.oninput = () => { wrong.hidden = true; input.removeAttribute('aria-invalid'); paintWorth(); }; paintWorth(); money.append(input,wrong);
+    let touched = Boolean(row || place); worth.setAttribute('aria-live','polite');
+    input.type = 'text'; input.inputMode = 'decimal'; input.maxLength = 60; input.autocomplete = 'off'; input.placeholder = '0'; input.value = row ? Spend.yuan(row.fen) : ''; wrong.hidden = true; wrong.setAttribute('role','alert');
+    const paintWorth = () => { const fen = Spend.calc(input.value); worth.textContent = fen ? [Spend.isSum(input.value) && `= ${Spend.yuan(fen)}위안`,Spend.won(fen,doc.rate)].filter(Boolean).join(', ') : ''; }; input.oninput = () => { wrong.hidden = true; input.removeAttribute('aria-invalid'); paintWorth(); }; paintWorth(); money.append(input,wrong);
+    // 휴대폰의 숫자 자판에는 셈 부호가 없어 버튼으로 넣는다. 자판이 내려가지 않게 칸의 초점을 지킨다.
+    ops.setAttribute('role','group'); ops.setAttribute('aria-label','셈하기');
+    for (const [sign,name] of [['+','더하기'],['-','빼기'],['×','곱하기'],['÷','나누기']]) { const b = button(sign === '-' ? '−' : sign,() => { const s = input.value.trim().replace(/[+\-−×x*÷/]+$/i,''); if (s) input.value = s + sign; input.focus(); input.setSelectionRange(input.value.length,input.value.length); input.oninput(); },'btn-line'); b.setAttribute('aria-label',name); b.onpointerdown = e => e.preventDefault(); ops.append(b); }
+    // 사진 한 장. 새로 고르거나 뺐을 때만 저장할 때 건드린다.
+    const pics = el('div',null,'spend-photo'), had = row ? Album.ids(row.id).length > 0 : false; let shot = null, swapped = false, url = '';
+    const paintShot = () => {
+      const src = shot?.file ? url ||= URL.createObjectURL(shot.file) : shot?.data, label = el('label',src ? '사진 바꾸기' : '영수증이나 산 것 사진 넣기','pick-add is-wide'), file = el('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; label.append(file);
+      const drop = () => { if (url) URL.revokeObjectURL(url); url = ''; }; file.onchange = () => { if (!file.files[0]) return; drop(); shot = { file:file.files[0] }; swapped = true; paintShot(); }; if (!src) { pics.replaceChildren(label); return; }
+      const img = el('img'); img.src = src; img.alt = '이 지출의 사진'; img.onerror = () => { if (!shot?.file) return; drop(); shot = null; paintShot(); notice('사진을 열 수 없어요.'); }; pics.replaceChildren(img,label,button('사진 빼기',() => { drop(); shot = null; swapped = true; paintShot(); pics.querySelector('input').focus(); },'btn-text'));
+    };
+    if (Album.usable) { paintShot(); if (had) Album.load(row.id).then(list => { if (!swapped && list[0]) { shot = list[0]; paintShot(); } }).catch(() => { /* 사진을 못 읽어도 금액은 고칠 수 있다. */ }); }
     const chips = (name,list,key) => { const box = el('div',null,'choices'), all = list.map(([id,ko,icon]) => { const b = button('',() => { draft[key] = id; if (key === 'kind') touched = true; paint(); },'btn-line'); if (icon) b.innerHTML = svg(icon); b.append(ko); b.dataset.id = id; return b; }), paint = () => all.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.id === draft[key]))); box.setAttribute('role','group'); box.setAttribute('aria-label',name); box.append(...all); paint(); return [box,paint]; };
     const [kinds,paintKinds] = chips('종류',Spend.KINDS,'kind'), [pays] = chips('결제',Spend.PAYS,'pay'); kinds.classList.add('spend-kinds');
     // 어디서: 일정과 가볼 곳에서 고른다. 장소에서 열었으면 그 장소가 들어 있다.
@@ -1066,15 +1145,23 @@
     const when = el('label','날짜','field'), date = el('input'); date.type = 'date'; date.required = true; date.value = draft.date; date.onchange = () => { draft.date = date.value; }; when.append(date);
     const memo = el('label','메모 (안 적어도 돼요)','field'), note = el('input'); note.maxLength = 100; note.autocomplete = 'off'; note.value = draft.memo; memo.append(note);
     const save = button('저장',null,'btn-fill btn-big btn-wide spend-save'); save.type = 'submit'; form.noValidate = true;
-    form.onsubmit = e => {
-      e.preventDefault(); const fen = Spend.amount(input.value);
+    form.onsubmit = async e => {
+      e.preventDefault(); if (save.disabled) return; const fen = Spend.calc(input.value);
       if (!fen) { wrong.textContent = '쓴 금액을 숫자로 적어 주세요.'; wrong.hidden = false; input.setAttribute('aria-invalid','true'); input.focus(); return; }
       if (!date.value) { notice('날짜를 골라 주세요.'); date.focus(); return; }
       const next = { id:row?.id || `spend-${newUuid()}`, city:code, date:date.value, fen, kind:draft.kind, pay:draft.pay, place:draft.place, name:draft.name, memo:note.value.trim() };
-      $('sheet').close(); if (!saveSpend(() => Spend.put(next))) return; if (here.name === 'spend') { spendTrip = Spend.trips(readSpend().items).find(t => t.items.some(r => r.id === next.id))?.from || ''; renderSpend(); } notice(`${Spend.yuan(fen)}위안을 ${row ? '고쳤어요' : '적었어요'}.`);
+      let album = null;
+      if (swapped && (shot || had)) {
+        save.disabled = true; save.textContent = '사진을 담고 있어요';
+        try { album = await Album.put(next.id,shot ? [{ data:await window.OwnerGuide.resizePhoto(shot.file) }] : []); } catch (err) { save.disabled = false; save.textContent = '저장'; notice(err.message); return; }
+      }
+      if (!saveSpend(() => Spend.put(next))) { try { await album?.undo(); } catch { /* 남은 사진은 여행 기록을 열 때 치운다. */ } save.disabled = false; save.textContent = '저장'; return; }
+      await album?.done(); if (form.isConnected) $('sheet').close(); if (here.name === 'spend') { spendTrip = Spend.trips(readSpend().items).find(t => t.items.some(r => r.id === next.id))?.from || ''; renderSpend(); } 
+      const { budgets, cash } = readPurse(), rows = readSpend().items, b = budgets.find(x => x.from <= next.date && next.date <= x.to), c = next.pay === 'cash' && Purse.cashState(cash,rows);
+      notice([row ? `${Spend.yuan(fen)}위안으로 고쳤어요.` : `${Spend.yuan(fen)}위안을 적었어요.`,b && `${budgetLine(Purse.budgetState(b,rows,dayNow()))}.`,c && `${cashLine(c)}.`].filter(Boolean).join(' '));
     };
-    form.append(money,worth,kinds,where,when,el('p','결제','spend-pay'),pays,memo);
-    if (row) form.append(button('지우기',() => { if (!confirm(`‘${Spend.titleOf(row)}’ ${Spend.yuan(row.fen)}위안을 지울까요?`)) return; $('sheet').close(); if (saveSpend(() => Spend.drop(row.id))) notice('지웠어요.'); },'btn-text btn-danger btn-wide'));
+    form.append(money,ops,worth,kinds,where,when,el('p','결제','spend-pay'),pays,memo,...Album.usable ? [pics] : []);
+    if (row) form.append(button('지우기',() => { if (!confirm(`‘${Spend.titleOf(row)}’ ${Spend.yuan(row.fen)}위안을 지울까요?`)) return; $('sheet').close(); if (saveSpend(() => Spend.drop(row.id))) { Album.drop(row.id).catch(() => { /* 남은 사진은 여행 기록을 열 때 치운다. */ }); notice('지웠어요.'); } },'btn-text btn-danger btn-wide'));
     form.append(save); body.append(form); input.focus();
   }
   const newUuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = Array.from(b,x => x.toString(16).padStart(2,'0')).join(''); return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`; };

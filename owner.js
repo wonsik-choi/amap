@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const KEY = 'china.fieldnotes.owner.v1';
-  const CHOICES = 'china.fieldnotes.choices.v1', SAVED = 'china.fieldnotes.backup-state.v1', AGAIN = 'china.fieldnotes.again.v1', STAYS = 'china.fieldnotes.stays.v1', BACKUP = 'china.fieldnotes.backup.v9', BACKUP8 = 'china.fieldnotes.backup.v8', BACKUP7 = 'china.fieldnotes.backup.v7', BACKUP6 = 'china.fieldnotes.backup.v6', BACKUP5 = 'china.fieldnotes.backup.v5', BACKUP4 = 'china.fieldnotes.backup.v4', BACKUP3 = 'china.fieldnotes.backup.v3', BACKUP2 = 'china.fieldnotes.backup.v2';
+  const CHOICES = 'china.fieldnotes.choices.v1', SAVED = 'china.fieldnotes.backup-state.v1', AGAIN = 'china.fieldnotes.again.v1', STAYS = 'china.fieldnotes.stays.v1', BACKUP = 'china.fieldnotes.backup.v10', BACKUP9 = 'china.fieldnotes.backup.v9', BACKUP8 = 'china.fieldnotes.backup.v8', BACKUP7 = 'china.fieldnotes.backup.v7', BACKUP6 = 'china.fieldnotes.backup.v6', BACKUP5 = 'china.fieldnotes.backup.v5', BACKUP4 = 'china.fieldnotes.backup.v4', BACKUP3 = 'china.fieldnotes.backup.v3', BACKUP2 = 'china.fieldnotes.backup.v2';
   const LIMIT = 2 * 1024 * 1024; // UTF-16 저장 크기 상한: 4 MiB
   const PHOTO = 240000, EDGE = 1200; // 예전에 저장한 사진과 백업에서 받아들이는 크기
   // 새로 넣는 사진은 넓은 자리(album.js)에 담고, 기록에는 작은 대표 사진만 남긴다. 그 자리를 못 쓰는 브라우저에서는 예전처럼 기록에 한 장만 넣는다.
@@ -62,7 +62,7 @@
     try { return window.localStorage.getItem(KEY); } catch { fail('브라우저가 개인 저장소 읽기를 차단했어요.'); }
   }
   const notify = () => window.dispatchEvent(new Event('owner-guide-change'));
-  window.addEventListener('storage', ev => { if ([KEY,CHOICES,AGAIN,STAYS,SAVED,window.Spend.KEY,window.Plan.KEY,window.Receipt.KEY,window.Album.KEY,null].includes(ev.key)) notify(); });
+  window.addEventListener('storage', ev => { if ([KEY,CHOICES,AGAIN,STAYS,SAVED,window.Spend.KEY,window.Plan.KEY,window.Receipt.KEY,window.Album.KEY,window.Purse.KEY,null].includes(ev.key)) notify(); });
   async function commit(base, doc) {
     const raw = JSON.stringify(validate(doc));
     check(raw.length <= LIMIT, '저장 공간이 가득 찼어요. 사진을 빼고 저장하거나, 백업한 뒤 예전 기록의 사진을 빼 주세요.');
@@ -210,20 +210,20 @@
   const hasDraft = key => Object.hasOwn(drafts(), key);
   // 백업한 뒤 새로 생기거나 바뀐 것을 세려고 줄마다 짧은 지문만 남긴다.
   const print = row => { const t = JSON.stringify(row); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
-  const prints = (doc, items, more, beds, plans, spent, dates, cards, shots) => Object.fromEntries([...doc.places, ...doc.entries].map(r => [r.id, print({ ...r, again: more[r.id], shots: shots[r.id] })]).concat(Object.entries(items).map(([id, c]) => ['choice:' + id, print(c)]), Object.entries(beds).map(([city, s]) => ['stay:' + city, print(s)]), Object.entries(plans).flatMap(([city, list]) => list.map(t => [`trip:${city}:${print(t)}`, 1])), [...spent.items, ...cards.items].map(r => [r.id, print(r)]), dates ? [['plan', print(dates)]] : []));
+  const prints = (doc, items, more, beds, plans, spent, dates, cards, shots, purse) => Object.fromEntries([...doc.places, ...doc.entries].map(r => [r.id, print({ ...r, again: more[r.id], shots: shots[r.id] })]).concat(Object.entries(items).map(([id, c]) => ['choice:' + id, print(c)]), Object.entries(beds).map(([city, s]) => ['stay:' + city, print(s)]), Object.entries(plans).flatMap(([city, list]) => list.map(t => [`trip:${city}:${print(t)}`, 1])), [...spent.items, ...cards.items, ...purse.budgets, ...purse.cash].map(r => [r.id, print(shots[r.id] ? { ...r, shots: shots[r.id] } : r)]), dates ? [['plan', print(dates)]] : []));
   function savedState() {
     try { const s = JSON.parse(window.localStorage.getItem(SAVED)); if (Number.isFinite(s?.at) && s.seen && typeof s.seen === 'object') return s; } catch { /* 표시용 자료라 없으면 새로 센다. */ }
     return { at: 0, seen: {} };
   }
   function markSaved(seen, at) { try { window.localStorage.setItem(SAVED, JSON.stringify({ at, seen })); } catch { /* 백업 파일 자체에는 영향이 없다. */ } }
   function backupState() {
-    const { at, seen } = savedState(), now = Object.entries(prints(parse(read()), choices(), again(), stays(), trips(), window.Spend.read(), window.Plan.read(), window.Receipt.read(), window.Album.index()));
+    const { at, seen } = savedState(), now = Object.entries(prints(parse(read()), choices(), again(), stays(), trips(), window.Spend.read(), window.Plan.read(), window.Receipt.read(), window.Album.index(), window.Purse.read()));
     return { at, total: now.length, pending: now.filter(([id, h]) => seen[id] !== h).length };
   }
   const BIG = 250 * 1024 * 1024; // 사진이 함께 들어 있다.
   const pics = album => Object.fromEntries(Object.entries(album.items).map(([v, list]) => [v, list.map(x => x.id)]));
   function parseBackup(text) {
-    const out = parseDoc(text); return { ...out, album: out.album || window.Album.empty() };
+    const out = parseDoc(text); return { ...out, album: out.album || window.Album.empty(), purse: out.purse || window.Purse.empty() };
   }
   function parseDoc(text) {
     check(text.length <= BIG, '백업 파일이 너무 커요.');
@@ -234,9 +234,9 @@
     if (doc?.format === BACKUP4) { shape(doc, ['format','owner','choices','again','stays']); return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items, plans: {}, spent, cards }; }
     if (doc?.format === BACKUP5) { shape(doc, ['format','owner','choices','again','stays','trips']); return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items, plans: validateTripDoc(doc.trips), spent, cards }; }
     if (doc?.format === BACKUP6) { shape(doc, ['format','owner','choices','again','stays','trips','spend']); return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items, plans: validateTripDoc(doc.trips), spent: window.Spend.validate(doc.spend), cards }; }
-    if (![BACKUP, BACKUP8, BACKUP7].includes(doc?.format)) return { owner: validate(doc), items: {}, more: {}, beds: {}, plans: {}, spent, cards }; // 맨 처음 백업 형식
-    shape(doc, ['format','owner','choices','again','stays','trips','spend','plan', ...(doc.format === BACKUP7 ? [] : ['receipt']), ...(doc.format === BACKUP ? ['album'] : [])]);
-    return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items, plans: validateTripDoc(doc.trips), spent: window.Spend.validate(doc.spend), dates: window.Plan.validate(doc.plan), cards: doc.format === BACKUP7 ? cards : window.Receipt.validate(doc.receipt), ...(doc.format === BACKUP && { album: window.Album.validate(doc.album) }) };
+    if (![BACKUP, BACKUP9, BACKUP8, BACKUP7].includes(doc?.format)) return { owner: validate(doc), items: {}, more: {}, beds: {}, plans: {}, spent, cards }; // 맨 처음 백업 형식
+    shape(doc, ['format','owner','choices','again','stays','trips','spend','plan', ...(doc.format === BACKUP7 ? [] : ['receipt']), ...([BACKUP, BACKUP9].includes(doc.format) ? ['album'] : []), ...(doc.format === BACKUP ? ['purse'] : [])]);
+    return { owner: validate(doc.owner), items: validateChoices(doc.choices).items, more: validateAgain(doc.again).items, beds: validateStays(doc.stays).items, plans: validateTripDoc(doc.trips), spent: window.Spend.validate(doc.spend), dates: window.Plan.validate(doc.plan), cards: doc.format === BACKUP7 ? cards : window.Receipt.validate(doc.receipt), ...([BACKUP, BACKUP9].includes(doc.format) && { album: window.Album.validate(doc.album) }), ...(doc.format === BACKUP && { purse: window.Purse.validate(doc.purse) }) };
   }
   async function image(url) {
     const img = new Image(); img.src = url;
@@ -421,18 +421,18 @@
       const state = backupState();
       panel.append(box('p','sub',!state.total ? '아직 백업할 내용이 없어요.' : state.pending ? `백업하지 않은 내용이 ${state.pending}건 있어요.` : `${new Date(state.at).toLocaleDateString('ko-KR', { dateStyle: 'long' })}에 모두 백업했어요.`));
       action(panel,'백업 내려받기', () => guard(async () => {
-        const owner = parse(read()), items = choices(), more = again(), beds = stays(), plans = trips(), spent = window.Spend.read(), dates = window.Plan.read(), cards = window.Receipt.read(), had = new Set(owner.entries.map(e => e.id));
+        const owner = parse(read()), items = choices(), more = again(), beds = stays(), plans = trips(), spent = window.Spend.read(), dates = window.Plan.read(), cards = window.Receipt.read(), purse = window.Purse.read(), had = new Set([...owner.entries, ...spent.items].map(e => e.id));
         tell('백업 파일을 만들고 있어요.'); const album = await window.Album.copy(v => had.has(v)), short = Object.entries(window.Album.index()).some(([v, ids]) => had.has(v) && album.items[v]?.length !== ids.length);
-        const url = URL.createObjectURL(new Blob([JSON.stringify({ format: BACKUP, owner, choices: { format: CHOICES, items }, again: { format: AGAIN, items: more }, stays: { format: STAYS, items: beds }, trips: { format: TRIPS, items: plans }, spend: spent, plan: dates, receipt: cards, album })], { type: 'application/json' }));
+        const url = URL.createObjectURL(new Blob([JSON.stringify({ format: BACKUP, owner, choices: { format: CHOICES, items }, again: { format: AGAIN, items: more }, stays: { format: STAYS, items: beds }, trips: { format: TRIPS, items: plans }, spend: spent, plan: dates, receipt: cards, album, purse })], { type: 'application/json' }));
         try { const a = node('a'); a.href = url; a.download = `china-trip-${today()}.json`; a.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 30000); }
-        markSaved(prints(owner, items, more, beds, plans, spent, dates, cards, window.Album.index()), Date.now()); notify(); backup(); tell(short ? '백업 파일을 내려받았어요. 읽지 못한 사진 몇 장은 대표 사진만 들어갔어요.' : '백업 파일을 내려받았어요. 안전한 곳에 옮겨 두세요.');
+        markSaved(prints(owner, items, more, beds, plans, spent, dates, cards, window.Album.index(), purse), Date.now()); notify(); backup(); tell(short ? '백업 파일을 내려받았어요. 읽지 못한 사진 몇 장은 대표 사진만 들어갔어요.' : '백업 파일을 내려받았어요. 안전한 곳에 옮겨 두세요.');
       }), 'btn-fill gap');
       const picker = field(panel,'가져올 백업 파일','file'); picker.accept = '.json,application/json';
       action(panel,'백업 가져오기', () => guard(async () => {
         const file = picker.files[0]; check(file && file.size <= BIG, '250MB 이하의 백업 파일을 고르세요.');
         const incoming = parseBackup(await file.text());
         raw = read(); doc = parse(raw); const mine = choices(), told = again(), slept = stays(), plans = newTrips(trips(), incoming.plans), planned = Object.values(plans).flat().length;
-        window.Spend.read(); window.Receipt.read(); window.Album.index(); let paid = 0, kept = 0; // 이 기기의 쓴 돈이나 영수증을 읽을 수 없으면 아무것도 가져오지 않는다.
+        window.Spend.read(); window.Receipt.read(); window.Album.index(); window.Purse.read(); let paid = 0, kept = 0; // 이 기기의 쓴 돈이나 영수증을 읽을 수 없으면 아무것도 가져오지 않는다.
         for (const e of incoming.owner.entries) {
           check(ownId.test(e.placeId) || seed(e.placeId)?.id === e.placeId, '알 수 없는 기본 장소의 방문 기록이에요.');
           if (e.photo) { const img = await image(e.photo); check(Math.max(img.naturalWidth,img.naturalHeight) <= EDGE, '백업 사진의 해상도가 너무 커요.'); }
@@ -461,15 +461,17 @@
         catch (err) { notify(); fail(`다른 기록은 가져왔지만 쓴 돈은 저장하지 못했어요. ${err.message}`); }
         try { kept = window.Receipt.add(incoming.cards); }
         catch (err) { notify(); fail(`다른 기록은 가져왔지만 여행 영수증은 저장하지 못했어요. ${err.message}`); }
-        let shown = 0;
-        try { shown = await window.Album.add(incoming.album, id => result.entries.some(e => e.id === id)); }
+        try { kept += window.Purse.add(incoming.purse); }
+        catch (err) { notify(); fail(`다른 기록은 가져왔지만 예산과 현금은 저장하지 못했어요. ${err.message}`); }
+        let shown = 0; const spends = new Set(window.Spend.read().items.map(r => r.id));
+        try { shown = await window.Album.add(incoming.album, id => spends.has(id) || result.entries.some(e => e.id === id)); }
         catch (err) { notify(); fail(`다른 기록은 가져왔지만 사진 일부는 저장하지 못했어요. ${err.message}`); }
         let dated = 0; // 이 기기에서 이미 정한 여행 날짜는 그대로 둔다.
         if (incoming.dates && !window.Plan.read()) { try { window.Plan.write(incoming.dates.from, incoming.dates.to); dated = 1; } catch (err) { notify(); fail(`다른 기록은 가져왔지만 여행 날짜는 저장하지 못했어요. ${err.message}`); } }
-        const old = savedState(); markSaved({ ...old.seen, ...prints(incoming.owner, incoming.items, incoming.more, incoming.beds, incoming.plans, incoming.spent, incoming.dates, incoming.cards, pics(incoming.album)) }, old.at || Date.now()); notify(); backup();
+        const old = savedState(); markSaved({ ...old.seen, ...prints(incoming.owner, incoming.items, incoming.more, incoming.beds, incoming.plans, incoming.spent, incoming.dates, incoming.cards, pics(incoming.album), incoming.purse) }, old.at || Date.now()); notify(); backup();
         const n = (added || fresh.length ? added + fresh.length : Object.keys(answers).length) + beds.length + planned + paid + kept + dated || shown; tell(n ? `${n}건을 추가했어요. 기존 자료는 그대로예요.` : '모두 이미 있는 자료라 바꾸지 않았어요.');
       }));
-      panel.append(box('p','help after','방문 기록, 사진, ‘또 갈까요?’, 등록한 장소, 가볼 곳과 안 갈 곳, 숙소, 일정, 여행 날짜, 쓴 돈, 여행 영수증이 들어가요. 공개를 요청한 글과 걷기 진행은 들어가지 않아요. 내용이 서로 다른 기록이 있으면 아무것도 가져오지 않아요.'));
+      panel.append(box('p','help after','방문 기록, 사진, ‘또 갈까요?’, 등록한 장소, 가볼 곳과 안 갈 곳, 숙소, 일정, 여행 날짜, 쓴 돈, 예산과 현금, 여행 영수증이 들어가요. 공개를 요청한 글과 걷기 진행은 들어가지 않아요. 내용이 서로 다른 기록이 있으면 아무것도 가져오지 않아요.'));
     }
     try {
       raw = read(); doc = parse(raw);
@@ -478,7 +480,7 @@
       else backup();
     } catch (err) { tell(err.message, true); }
   }
-  window.OwnerGuide = Object.freeze({
+  window.OwnerGuide = Object.freeze({ resizePhoto: file => resize(file, FULL),
     places: () => parse(read()).places,
     visits: () => parse(read()).entries,
     again, choices, wantAll, choose, stays, setStay, backupState, hasDraft, parseBackup, newTrips, addTrips, mount
